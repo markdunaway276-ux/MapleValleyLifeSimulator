@@ -46,6 +46,8 @@ export const KENNEY_INNER = {
 };
 export const FLOOR_Y = 0.02;
 export const CEILING_Y = 3.0;
+export const SECOND_FLOOR_Y = 3.08;
+export const STAIRWELL = { minX: -0.58, maxX: 0.60, minZ: -15.55, maxZ: -11.35 };
 /** Extra collider clearance on each side of the front doorway. */
 export const DOORWAY_PAD = 0.1;
 export const INTERIOR_SPAWN = { x: 0.03, z: -7.25, yaw: 0 };
@@ -285,8 +287,16 @@ export function buildMainHouseInterior({ shadows = false, outer, doorX, doorZ, d
     const d = r.z1 - r.z0;
     parts.surface('wood');
     plane(parts, FLOOR, '+y', w, d, (r.x0 + r.x1) / 2, fy, (r.z0 + r.z1) / 2);
-    plane(lampParts, CEIL, '-y', w, d, (r.x0 + r.x1) / 2, cy, (r.z0 + r.z1) / 2); // lit with the interior lamps
   }
+  // Front room ceiling (solid).
+  plane(lampParts, CEIL, '-y', K.frontRoomEast - K.west, K.front - K.notchWall, (K.west + K.frontRoomEast) / 2, cy, (K.notchWall + K.front) / 2);
+  // Rear block ceiling split into 4 panels around the open STAIRWELL cutout.
+  const S = STAIRWELL;
+  const ceilRect = (x0, x1, z0, z1) => plane(lampParts, CEIL, '-y', x1 - x0, z1 - z0, (x0 + x1) / 2, cy, (z0 + z1) / 2);
+  ceilRect(K.west, S.minX, K.back, K.notchWall);           // west of stairwell
+  ceilRect(S.maxX, K.east, K.back, K.notchWall);           // east of stairwell
+  ceilRect(S.minX, S.maxX, K.back, S.minZ);                // north of stairwell (top landing)
+  ceilRect(S.minX, S.maxX, S.maxZ, K.notchWall);           // south of stairwell (entry)
   parts.surface('plaster');
 
   // --- inward-facing outer walls ----------------------------------------
@@ -330,7 +340,7 @@ export function buildMainHouseInterior({ shadows = false, outer, doorX, doorZ, d
   pane('+z', [K.back, sx(-3.6741)], sx(-2.1859), 1.1111, 1.8519); // back window (bedroom)
   pane('+z', [K.back, sx(2.25)], sx(3.7333), 1.1111, 1.8519); // back window (kitchen)
 
-  // decorative doors: back door and the double door to the side porch
+  // decorative back door (kitchen south wall is kept as a clean plain wall)
   const decoDoor = (facing, a, b, w0, w1) => {
     const isZ = facing[1] === 'z';
     const sign = facing[0] === '+' ? 1 : -1;
@@ -340,11 +350,6 @@ export function buildMainHouseInterior({ shadows = false, outer, doorX, doorZ, d
     plane(parts, DOOR_BROWN, facing, w1 - w0, 2.0 - fy, ...p);
   };
   decoDoor('+z', K.back, 0, doorX - halfDoor, doorX + halfDoor); // back door
-  decoDoor('-z', K.notchWall, 0, sx(2.0296), sx(3.9556)); // side double door
-  {
-    const p = [(sx(2.3259) + sx(3.5852)) / 2, (1.3333 + 1.6296) / 2, K.notchWall - 0.014];
-    plane(emissive, GLASS, '-z', sx(3.5852) - sx(2.3259), 1.6296 - 1.3333, ...p);
-  }
 
   // --- partitions (thin boxes, solid colliders) -------------------------
   parts.surface('plaster');

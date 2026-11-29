@@ -8,6 +8,16 @@
 
 export const CHANGELOG = [
   {
+    version: '0.27',
+    date: '2026-11-28',
+    title: 'Two-Story House, Crisp 3D Textures & Backyard Patio',
+    notes: [
+      'Texture Sharpness Fix: enabled high anisotropic filtering (up to 16×) across all downloaded 3D GLB/glTF models so buildings, vehicles, furniture, and props stay crisp instead of blurring at angles.',
+      'Full Two-Story House: added a walkable 3D hardwood staircase with handrail rising into a cozy Second-Floor Loft with safety railings, a wide Maple Lane lookout window, reading bench, bookcase, trophy credenza, and lounge daybed.',
+      'Kitchen, Shower & Backyard Patio: removed the painted side/garage door from the kitchen wall, added an interactive Bathroom Shower (+35 Clean, +10 Energy), and built a cedar Backyard Patio Deck with lounge seating and cafe string lights.'
+    ]
+  },
+  {
     version: '0.26',
     date: '2026-11-28',
     title: 'Cozy Home Interior & Curb Appeal Overhaul',

@@ -203,6 +203,9 @@ export function buildMainHouse(scene, quality) {
         if (c.gate) {
           // Blocks the doorway only while the door is closed (and nobody is standing in it).
           Object.defineProperty(added, 'disabled', { get: () => interior.gateDisabled(colliders), enumerable: true });
+        } else if (c.id && c.id.startsWith('main-int-')) {
+          // Ground-floor interior partitions & furniture only collide on the ground floor.
+          Object.defineProperty(added, 'disabled', { get: () => (scene.userData.playerFloorY || 0) >= 2.1, enumerable: true });
         }
       });
       scene.userData.interior = {
@@ -272,7 +275,8 @@ export function buildMainHouse(scene, quality) {
       tv.userData.scene = scene;
       pickups.add(tv);
       scene.userData.tv = tv;
-      colliders.addHouse(tvCollider(tv));
+      const tvBox = colliders.addHouse(tvCollider(tv));
+      Object.defineProperty(tvBox, 'disabled', { get: () => (scene.userData.playerFloorY || 0) >= 2.1, enumerable: true });
 
       const seats = createSeats();
       for (let i = 0; i < seats.length; i++) pickups.add(seats[i]);
@@ -283,6 +287,11 @@ export function buildMainHouse(scene, quality) {
       const upgrades = buildHouseInteriorUpgrades(quality, scene.userData.lightPool);
       pickups.add(upgrades.group);
       scene.userData.houseUpgrades = upgrades;
+      scene.userData.getFloorHeight = upgrades.getFloorHeight;
+      for (const c of upgrades.upstairsColliders) {
+        const added = colliders.addHouse(c);
+        Object.defineProperty(added, 'disabled', { get: () => (scene.userData.playerFloorY || 0) < 2.1, enumerable: true });
+      }
       for (const entry of upgrades.interactables) {
         scene.userData.interactables = (scene.userData.interactables || []).filter((e) => e.id !== entry.id);
         scene.userData.interactables.push(entry);

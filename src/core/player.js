@@ -82,18 +82,12 @@ export function createPlayer(camera, scene) {
     this.running = move.lengthSq() > 0 && (this.keys.run || stick > 0.92);
     if (move.length() > 0) move.normalize().multiplyScalar((this.running ? this.runSpeed : this.speed) * delta);
 
-    // Simple gravity + jump
-    this.velocity.y -= 20 * delta;
-    if (this.keys.jump && this.onGround) {
-      this.velocity.y = this.jumpSpeed;
-      this.onGround = false;
-    }
-    this.position.y += this.velocity.y * delta;
-    if (this.position.y < 1.6) {
-      this.position.y = 1.6;
-      this.velocity.y = 0;
-      this.onGround = true;
-    }
+    const getFloor = scene.userData && typeof scene.userData.getFloorHeight === 'function'
+      ? scene.userData.getFloorHeight
+      : null;
+    const prevFloorY = Math.max(0, this.position.y - 1.6);
+    const currentFloorY = getFloor ? getFloor(this.position.x, this.position.z, prevFloorY) : 0;
+    if (scene.userData) scene.userData.playerFloorY = currentFloorY;
 
     const world = scene.userData && scene.userData.colliders;
     if (world && typeof world.resolveMove === 'function') {
@@ -104,6 +98,27 @@ export function createPlayer(camera, scene) {
     } else {
       this.position.x += move.x;
       this.position.z += move.z;
+    }
+
+    const targetFloorY = getFloor ? getFloor(this.position.x, this.position.z, currentFloorY) : 0;
+    const minEyeY = targetFloorY + 1.6;
+    if (scene.userData) scene.userData.playerFloorY = targetFloorY;
+
+    // Simple gravity + jump (also follows stairs smoothly up and down)
+    this.velocity.y -= 20 * delta;
+    if (this.keys.jump && this.onGround) {
+      this.velocity.y = this.jumpSpeed;
+      this.onGround = false;
+    }
+    this.position.y += this.velocity.y * delta;
+    if (this.onGround && Math.abs(targetFloorY - currentFloorY) > 0.001 && Math.abs(targetFloorY - currentFloorY) < 0.85) {
+      // Smoothly step up/down stairs without bouncing or falling through.
+      this.position.y = minEyeY;
+      this.velocity.y = 0;
+    } else if (this.position.y < minEyeY) {
+      this.position.y = minEyeY;
+      this.velocity.y = 0;
+      this.onGround = true;
     }
     camera.position.copy(this.position);
   };
