@@ -182,7 +182,7 @@ export function createRoadTrip(g, onFinish, wave) {
         const deerTarget = target.set(-170.0, 1.0, STREET.roadCenterZ + 10.5).sub(camera.position).normalize();
         forward.lerp(deerTarget, glanceBack * 0.35);
       }
-      forward.lerp(target.set(0.0,1.5,-4.40).sub(camera.position).normalize(), arrivalLook);
+      forward.lerp(target.set(0.55,1.5,-4.65).sub(camera.position).normalize(), arrivalLook);
       camera.lookAt(target.copy(camera.position).add(forward));
       g.actions.drive(g.cabin.grips);
     } else {
@@ -300,11 +300,11 @@ export function createRoadTrip(g, onFinish, wave) {
 
       // Two timed texts from Rita during the drive.
       const notice1 = smooth(at,12,12.4)-smooth(at,15.6,16.4);
-      const notice2 = smooth(at,35.2,35.6)-smooth(at,39.8,40.6);
+      const notice2 = smooth(at,31.6,32.1)-smooth(at,36.0,36.6);
       if (notice2 > 0.01) {
         if (notice.dataset.n !== '2') {
           notice.dataset.n = '2';
-          notice.textContent = "Rita · Don't mind the porch — last tenant left in a hurry.";
+          notice.textContent = "Rita · I’m on the porch. Remind me about the kitchen drawer.";
         }
         notice.style.opacity = String(notice2);
       } else {

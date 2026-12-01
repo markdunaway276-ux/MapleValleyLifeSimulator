@@ -459,7 +459,7 @@ const parcelDelivery = createParcelDelivery({
   minimap,
   mode,
   isMobile,
-  isDayOneUnloadActive: () => g.dayOne?.stage === 'unload',
+  isDayOneUnloadActive: () => g.dayOne?.pickupHasMovingBoxes(),
   save,
   saved: saveData.parcelDelivery
 });

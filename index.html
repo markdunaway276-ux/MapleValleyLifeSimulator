@@ -40,6 +40,12 @@
     body.mobile .day-one h2 { font-size: 11px; margin: 0 0 2px; }
     body.mobile .day-one p { font-size: 10px; line-height: 1.25; }
     body.mobile .day-one button { min-height: 22px; min-width: 22px; padding: 2px 6px; font-size: 11px; line-height: 1; }
+    .day-one-choices { display: flex; flex-wrap: wrap; gap: 5px; }
+    .day-one-choices:not(:empty) { margin-top: 6px; }
+    .day-one-photo { display: block; width: 100%; max-width: 320px; height: auto; margin-top: 8px; border-radius: 2px; }
+    .day-one-photo[hidden] { display: none; }
+    body.mobile .day-one-choices button { min-height: 32px; }
+    body.mobile .day-one.showing-photo { width: min(320px, calc(100vw - 24px)); }
     .day-one-cinematic { top: auto; bottom: 0; left: 0; width: 100%; transform: none; padding: 14px max(18px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)); border-radius: 0; }
     .day-one-cinematic h2 { font: 600 clamp(22px, 4vw, 34px) Georgia, serif; }
     .road-trip { --bar: max(9vh, calc((100vh - 100vw / 2.35) / 2)); position: fixed; inset: 0; z-index: 200; color: #f4e7ce; font-family: Georgia, serif; overflow: hidden; }

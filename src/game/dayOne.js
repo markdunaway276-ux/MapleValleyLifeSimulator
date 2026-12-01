@@ -5,6 +5,7 @@ import { createNpc } from '../world/npc.js';
 import { STORY_NPCS } from '../data/npcs.js';
 import { toggleDoor } from '../systems/doors.js';
 import { DESK_CENTER } from '../world/interior.js';
+import { BRIDGE_DATE, KEEPSAKES, bridgePoint, createMoveInProps, drawBridgePhoto, drawerPoint, lampPoint } from './moveInProps.js';
 
 /**
  * Day One: the move-in story for a new game, then a short tutorial.
@@ -13,13 +14,18 @@ import { DESK_CENTER } from '../world/interior.js';
  *
  * Stages (saved): realtor (front door locked until Rita hands you the keys)
  * -> unload (carry BOXES boxes from the trunk into the living room)
- * -> unpack (open each box) -> phone (Rita's welcome text) -> market -> day -> done.
+ * -> evening (optional first-night goals). Older saves can finish the original unpack/phone/market flow.
  * Sam and June greet you as the new neighbour the first time you talk to them.
  * Saves from before the story (no dayOne, or the old 'walk' stage) skip it.
  */
 
-const STAGES = ['realtor', 'unload', 'unpack', 'phone', 'market', 'day', 'done'];
+const STAGES = ['realtor', 'unload', 'unpack', 'evening', 'phone', 'market', 'day', 'done'];
 const BOXES = 3;
+const RITA_PORCH = { x: 0.55, z: -4.65 };
+const EVENING_PLANS = { market: 'Meet Vince', park: 'Follow the photo', home: 'Settle in' };
+const owns = (options, value) => Object.hasOwn(options, value);
+const PHOTO_MESSAGE = 'Maple Lane Pond, west end of the footbridge. Someone circled the first railing post. — Kyle';
+const BRIDGE_MESSAGE = `The brass maple leaf reads: East Creek Survey · ${BRIDGE_DATE}. Ask Walt at the Trailer Park what Kyle knew about it.`;
 const UNPACK_SECONDS = 2.4;
 /** Box pile in the living room: along the front wall, west of the door, clear of the sofa & coffee table. */
 const PILE = { x: -2.45, z: -6.50 };
@@ -67,7 +73,7 @@ function makeBoxMesh(seed = 0) {
 }
 
 export function createDayOne(g, saveData, beginPlay) {
-  const { camera, isMobile, player, scene } = g;
+  const { isMobile, player, scene } = g;
   const fresh = Object.keys(saveData).length === 0;
   const saved = readSaved(saveData.dayOne);
   let stage = fresh ? 'realtor' : (saved && STAGES.includes(saved.stage) ? saved.stage : 'done');
@@ -79,6 +85,19 @@ export function createDayOne(g, saveData, beginPlay) {
   const greeted = new Set(Array.isArray(saved?.greeted) ? saved.greeted : []);
   const seenIntros = new Set(Array.isArray(saved?.seenIntros) ? saved.seenIntros : []);
   let doorUnlocked = saved?.doorUnlocked ?? (stage !== 'realtor' && stage !== 'unload');
+  const revised = fresh || saved?.revised === true;
+  let keepsake = owns(KEEPSAKES, saved?.keepsake) ? saved.keepsake : null;
+  let evening = owns(EVENING_PLANS, saved?.evening) ? saved.evening : null;
+  let eveningDone = !!saved?.eveningDone;
+  let drawerRead = !!saved?.drawerRead;
+  let bridgeRead = !!saved?.bridgeRead;
+  let lampOn = !!saved?.lampOn;
+  let photoOpen = false;
+  const moveInProps = revised ? createMoveInProps(scene) : null;
+  function syncMoveInProps() {
+    moveInProps?.update({ active: doorUnlocked, drawerRead, keepsake, lampOn });
+  }
+  syncMoveInProps();
   let arriving = false;
   let marketWaypointSet = false;
   let unpacking = null; // performance.now() when the current box was opened
@@ -133,6 +152,8 @@ export function createDayOne(g, saveData, beginPlay) {
         }
         if (!doorUnlocked) {
           doorUnlocked = true;
+          syncMoveInProps();
+          renderTask();
           ctx?.toast?.('Unlocked the front door.');
           g.sfx?.play?.('pickup');
           toggleDoor(door);
@@ -154,13 +175,12 @@ export function createDayOne(g, saveData, beginPlay) {
   function spawnRita() {
     if (rita) return;
     const baseDef = STORY_NPCS.find(n => n.id === 'rita');
-    const ritaDef = stage === 'unload' && baseDef
-      ? {
-        ...baseDef,
-        patrol: { ...baseDef.patrol, x0: RITA_SIDE_SPOT.x, x1: RITA_SIDE_SPOT.x, startX: RITA_SIDE_SPOT.x, z: RITA_SIDE_SPOT.z },
-        stationary: { ...(baseDef.stationary || {}), yaw: RITA_SIDE_SPOT.yaw }
-      }
-      : baseDef;
+    const spot = stage === 'unload' ? RITA_SIDE_SPOT : revised ? RITA_PORCH : null;
+    const ritaDef = spot ? {
+      ...baseDef,
+      patrol: { ...baseDef.patrol, x0: spot.x, x1: spot.x, startX: spot.x, z: spot.z },
+      stationary: { ...baseDef.stationary, yaw: spot.yaw ?? 0 }
+    } : baseDef;
     rita = createNpc(ritaDef, { scene, shadows: !!g.quality?.shadows });
     g.npcs.list.push(rita);
   }
@@ -277,7 +297,7 @@ export function createDayOne(g, saveData, beginPlay) {
       const box = makeBoxMesh(i);
       box.position.set(x, y, z);
       box.rotation.y = angle;
-      box.visible = (stage === 'realtor' || stage === 'unload') && i < trunk;
+      box.visible = (stage === 'realtor' || stage === 'unload' || (revised && doorUnlocked)) && i < trunk;
       cargo.add(box);
     }
   }
@@ -356,15 +376,18 @@ export function createDayOne(g, saveData, beginPlay) {
   pileSpot.name = 'day-one-pile';
   pileSpot.position.set(PILE.x + 0.28, 1.2, PILE.z);
   scene.add(pileSpot);
-  pileSpot.userData.getPrompt = () => stage === 'unload'
+  const canMoveBoxes = () => stage === 'unload' || (revised && doorUnlocked);
+  const pickupHasMovingBoxes = () => canMoveBoxes() && trunk > 0 && !g.parcelDelivery?.active;
+  const canUnpack = () => stage === 'unpack' || (revised && doorUnlocked && stage !== 'realtor');
+  pileSpot.userData.getPrompt = () => carrying() === 'box'
     ? prompt('set the box down')
     : (unpacking ? 'Unpacking…' : prompt(`unpack a box (${pile} left)`));
   pileSpot.userData.interact = () => {
-    if (stage === 'unload' && carrying() === 'box') {
+    if (canMoveBoxes() && carrying() === 'box' && !g.parcelDelivery?.holdingParcel && !unpacking) {
       g.actions.setCarry(null);
       pile += 1;
       syncPile();
-      if (pile + unpacked >= BOXES) {
+      if (stage === 'unload' && (revised || pile + unpacked >= BOXES)) {
         stage = 'unpack';
         ritaLeaves();
         g.hud?.toast?.('Rita waves from the street and heads off.');
@@ -372,7 +395,7 @@ export function createDayOne(g, saveData, beginPlay) {
       renderTask();
       return 'setBoxDown';
     }
-    if (stage === 'unpack' && pile > 0 && !unpacking) {
+    if (canUnpack() && pile > 0 && !unpacking) {
       unpacking = performance.now();
       g.actions.play('unpack', { duration: UNPACK_SECONDS });
       return true;
@@ -384,10 +407,63 @@ export function createDayOne(g, saveData, beginPlay) {
   interactables.push(
     { id: 'day-one-trunk', kind: 'trunk', object: trunkSpot, range: 2.4,
       getPoint: () => trunkTarget(),
-      enabled: () => stage === 'unload' && trunk > 0 && carrying() !== 'box' && !g.mode.driving() && behindCar() },
+      enabled: () => pickupHasMovingBoxes() && !unpacking && carrying() !== 'box' && !g.mode.driving() && behindCar() },
     { id: 'day-one-pile', kind: 'boxes', object: pileSpot, range: 2.0,
-      enabled: () => (stage === 'unload' && carrying() === 'box') || (stage === 'unpack' && pile > 0) }
+      enabled: () => (canMoveBoxes() && carrying() === 'box' && !g.parcelDelivery?.holdingParcel) || (canUnpack() && pile > 0) }
   );
+
+  function openTrail() {
+    g.inbox?.add({ id: 'last-tenant-note', from: 'Kyle (Previous Tenant)', body: TENANT_NOTE });
+    g.storyQuest?.onNoteFound?.();
+  }
+
+  function completeEvening(plan) {
+    if (evening !== plan || eveningDone) return false;
+    eveningDone = true;
+    if (plan === 'home') g.needs?.add?.('energy', 5);
+    clearWaypoint();
+    renderTask();
+    return true;
+  }
+
+  function registerMoveInSpot(id, point, verb, enabled, interact) {
+    const object = new THREE.Object3D();
+    object.name = id;
+    object.position.set(point.x, point.y, point.z);
+    object.userData.getPrompt = () => prompt(verb);
+    object.userData.interact = interact;
+    scene.add(object);
+    interactables.push({ id, kind: 'clue', object, range: 1.65, enabled });
+  }
+
+  if (revised) {
+    registerMoveInSpot('day-one-drawer', drawerPoint, 'open the kitchen drawer', () => doorUnlocked, () => {
+      if (!drawerRead) g.inbox?.add({ id: 'footbridge-photo', from: 'Old Footbridge Photo', body: PHOTO_MESSAGE });
+      drawerRead = true;
+      photoOpen = !photoOpen;
+      syncMoveInProps();
+      g.sfx?.play?.('click');
+      renderTask();
+      return true;
+    });
+    registerMoveInSpot('day-one-bridge', bridgePoint, 'inspect the brass maple leaf', () => drawerRead, ({ toast }) => {
+      if (!bridgeRead) {
+        bridgeRead = true;
+        g.inbox?.add({ id: 'brass-leaf', from: 'Footbridge Inscription', body: BRIDGE_MESSAGE });
+        openTrail();
+      }
+      completeEvening('park');
+      toast?.(`East Creek Survey · ${BRIDGE_DATE}. Ask Walt about Kyle's clue.`);
+      return true;
+    });
+    registerMoveInSpot('day-one-lamp', lampPoint, 'switch the desk lamp', () => !!keepsake, ({ toast }) => {
+      lampOn = !lampOn;
+      syncMoveInProps();
+      g.sfx?.play?.('click');
+      if (lampOn && completeEvening('home')) toast?.('The room feels like yours now. +5 Energy');
+      return true;
+    });
+  }
 
   function triggerSamDoorKnock() {
     // Rhythmic knock-knock-knock at the front door, and position Sam on your front walk.
@@ -415,7 +491,18 @@ export function createDayOne(g, saveData, beginPlay) {
     } else if (unpacked === 2) {
       g.hud?.toast?.('Set up your desk.');
     }
-    if (pile === 0) {
+    if (revised) {
+      if (unpacked === 1 && stage === 'unpack') {
+        stage = 'evening';
+        g.inbox?.add({ id: 'rita-welcome', from: 'Rita (Maple Lane Realty)',
+          body: 'Vince is at the Market if you need dinner. The kitchen drawer can wait, and so can the other boxes. Enjoy your first night. — Rita' });
+      }
+      if (unpacked === BOXES) {
+        openTrail();
+        g.hud?.toast?.('Found a folded note from Kyle. Check your Phone.');
+        window.setTimeout(triggerSamDoorKnock, 2400);
+      }
+    } else if (pile === 0) {
       stage = 'phone';
       g.inbox?.add({ id: 'rita-welcome', from: 'Rita (Maple Lane Realty)', body: RITA_TEXT });
       g.inbox?.add({ id: 'last-tenant-note', from: 'Folded Note (Under Floorboard)', body: TENANT_NOTE });
@@ -447,15 +534,33 @@ export function createDayOne(g, saveData, beginPlay) {
     if (id === 'rita') {
       if (stage === 'realtor') {
         return [
-          { lines: ["You made it! I'm Rita, from Maple Lane Realty.", "Previous tenant cleared out in a hurry, so you got the place cheap."] },
-          { lines: ["Bills come due fast out here, so meet Vince at the Market and Dottie at the Laundromat if you need cash.", "All the paperwork's signed — just one thing left."],
+          { lines: ["You made it! I'm Rita, from Maple Lane Realty.", revised
+            ? "Kyle left a photo in the kitchen drawer. He said someone would know what to do with it."
+            : "Previous tenant cleared out in a hurry, so you got the place cheap."] },
+          { lines: [revised ? "Vince is at the Market if you need dinner. Take tonight at your own pace."
+            : "Bills come due fast out here, so meet Vince at the Market and Dottie at the Laundromat if you need cash.",
+            "All the paperwork's signed. Ready for the keys?"],
             action: { label: 'Take the keys', run: giveKeys },
             response: ["There you go. Front door, and the little one's for the mailbox.",
-              'Get those boxes out of the truck bed and make yourself at home.'] }
+              revised ? 'Unlock the front door, then bring in one box. The others can wait.'
+                : 'Get those boxes out of the truck bed and make yourself at home.'] }
         ];
       }
       return [{ lines: ["I'd help with the boxes, but my back's retired even if I'm not.",
         'Vince at the Market and Dottie at the Laundromat are good folks to know first.'] }];
+    }
+    if (id === 'vince' && evening === 'market' && !eveningDone) {
+      return [{
+        lines: ["Rita said you'd moved in. I'm Vince. Here's a little something toward your first dinner."],
+        action: { label: 'Accept $5 grocery credit', run: () => {
+          if (eveningDone || evening !== 'market') return false;
+          g.money?.add(5, { category: 'Story', label: 'First evening grocery credit' });
+          completeEvening('market');
+          g.save();
+          return true;
+        } },
+        response: ["Come back tomorrow if you want the grand tour. Tonight, just get yourself fed."]
+      }];
     }
     if (WELCOME[id] && !greeted.has(id) && stage !== 'realtor') {
       greeted.add(id);
@@ -479,6 +584,15 @@ export function createDayOne(g, saveData, beginPlay) {
   copy.append(title, text);
   const action = document.createElement('button');
   action.type = 'button';
+  const choices = document.createElement('div');
+  choices.className = 'day-one-choices';
+  const photo = document.createElement('canvas');
+  photo.className = 'day-one-photo';
+  photo.setAttribute('role', 'img');
+  photo.setAttribute('aria-label', 'An old photo of Maple Lane Pond. The first railing post at the west end of the footbridge is circled.');
+  photo.hidden = true;
+  if (revised) drawBridgePhoto(photo);
+  copy.append(choices, photo);
   panel.append(copy, action);
   document.body.append(panel);
   for (const type of ['pointerdown', 'touchstart']) {
@@ -491,8 +605,35 @@ export function createDayOne(g, saveData, beginPlay) {
     if (action.textContent !== label) action.textContent = label;
   }
 
-  const press = isMobile ? 'tap the prompt' : 'press E';
+  function offerChoices(options, select) {
+    for (const [index, [value, label]] of Object.entries(options).entries()) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = isMobile ? label : `${index + 1}. ${label}`;
+      button.setAttribute('aria-keyshortcuts', String(index + 1));
+      button.addEventListener('click', () => {
+        select(value);
+        renderTask();
+        g.save();
+      });
+      choices.append(button);
+    }
+  }
+
+  function setEvening(value) {
+    evening = value;
+    if (value === 'home' && lampOn && completeEvening('home')) g.hud?.toast?.('The room feels like yours now. +5 Energy');
+    if (value === 'park' && bridgeRead) completeEvening('park');
+  }
   function renderTask() {
+    choices.replaceChildren();
+    panel.classList.toggle('showing-photo', photoOpen);
+    photo.hidden = !photoOpen;
+    if (photoOpen) {
+      show('Photo from the kitchen drawer', bridgeRead ? BRIDGE_MESSAGE : PHOTO_MESSAGE, isMobile ? '×' : 'Close [X]');
+      action.setAttribute('aria-label', 'Put photo down');
+      return;
+    }
     const dismiss = isMobile ? '×' : 'Skip [X]';
     action.setAttribute('aria-label', stage === 'day' ? 'Finish tutorial' : 'Skip tutorial');
     switch (stage) {
@@ -506,12 +647,35 @@ export function createDayOne(g, saveData, beginPlay) {
           : 'Walk with WASD, look with mouse. Cross to your house and press E to talk to Rita.'), dismiss);
         break;
       case 'unload':
+        if (revised && !doorUnlocked) {
+          show('Unlock your front door', 'Use Rita’s key at the porch door.', dismiss);
+          break;
+        }
         show('Unload truck', carrying() === 'box'
           ? `Set box by living-room wall (${trunk} left).`
           : `Take a box from the truck bed (${trunk} left).`, dismiss);
         break;
       case 'unpack':
-        show('Unpack', `Open each box inside (${pile} left).`, dismiss);
+        show('Unpack', revised ? 'Open your first box by the living-room wall.' : `Open each box inside (${pile} left).`, dismiss);
+        break;
+      case 'evening':
+        if (!keepsake) {
+          show('Make it yours', 'Choose what to set out on your desk.', dismiss);
+          offerChoices(KEEPSAKES, value => { keepsake = value; syncMoveInProps(); });
+        } else if (!evening) {
+          show('Your first evening', 'The other boxes can wait. What would you like to do?', dismiss);
+          offerChoices(EVENING_PLANS, setEvening);
+        } else if (!eveningDone) {
+          const guidance = {
+            market: 'Talk to Vince inside the Market about your first dinner.',
+            park: drawerRead ? 'Inspect the first railing post at the west end of the footbridge.'
+              : 'Find Kyle’s photo in the kitchen drawer.',
+            home: 'Switch on the lamp at your living-room desk.'
+          };
+          show(EVENING_PLANS[evening], guidance[evening], dismiss);
+        } else {
+          show('First evening complete', 'Explore, unpack another box, or turn in for the night.', isMobile ? '×' : 'Done [X]');
+        }
         break;
       case 'phone':
         show('Check Phone', 'New message from Rita & a folded note from Kyle.', dismiss);
@@ -530,7 +694,11 @@ export function createDayOne(g, saveData, beginPlay) {
   const guides = {
     rita: { id: 'day-one-rita', name: 'Rita', position: () => (rita ? { x: rita.position.x, z: rita.position.z } : { x: 0.0, z: -4.40 }) },
     trunk: { id: 'day-one-trunk', name: 'Your pickup', position: () => { const p = trunkPoint(); return { x: p.x, z: p.z }; } },
-    home: { id: 'day-one-home', name: 'Your front door', position: () => ({ x: 0, z: -5.2 }) }
+    home: { id: 'day-one-home', name: 'Your front door', position: () => ({ x: 0, z: -5.2 }) },
+    market,
+    drawer: { id: 'day-one-drawer', name: 'Kitchen drawer', position: () => drawerPoint },
+    bridge: { id: 'day-one-bridge', name: 'Footbridge', position: () => bridgePoint },
+    lamp: { id: 'day-one-lamp', name: 'Desk lamp', position: () => lampPoint }
   };
   let guideKey = null;
   function guide(key) {
@@ -548,8 +716,10 @@ export function createDayOne(g, saveData, beginPlay) {
   function finishTutorial() {
     if (stage === 'realtor') giveKeys();
     doorUnlocked = true;
+    photoOpen = false;
+    syncMoveInProps();
     // Leave boxes already delivered to the living room in place.
-    if (cargo) for (const box of cargo.children) box.visible = false;
+    cargo?.children.forEach((box, index) => { box.visible = revised && index < trunk; });
     dragBoxAnim = null;
     pendingHideBox = null;
     if (tailgateOpen) animateTailgate(0, 0, 420);
@@ -575,12 +745,18 @@ export function createDayOne(g, saveData, beginPlay) {
   const intro = createRoadTrip(g, () => beginTutorial(true), (weight, time) => rita?.wave(weight, time));
 
   action.addEventListener('click', () => {
-    finishTutorial();
+    if (photoOpen) {
+      photoOpen = false;
+      renderTask();
+    } else finishTutorial();
   });
   window.addEventListener('keydown', event => {
-    if (event.code === 'KeyX' && !intro.active && !panel.hidden && !event.repeat && !event.ctrlKey && !event.metaKey && !event.altKey &&
-        !event.target?.closest?.('input, textarea, [contenteditable]')) {
-      action.click();
+    if (intro.active || panel.hidden || event.repeat || event.ctrlKey || event.metaKey || event.altKey ||
+        event.target?.closest?.('input, textarea, [contenteditable]')) return;
+    if (event.code === 'KeyX') action.click();
+    else if (!g.mode.menuOpen() && !g.cutscene?.isActive?.()) {
+      const number = /^Digit([1-3])$/.exec(event.code);
+      if (number) choices.children[Number(number[1]) - 1]?.click();
     }
   });
 
@@ -646,14 +822,18 @@ export function createDayOne(g, saveData, beginPlay) {
         }
         if (progress >= 1) finishUnpacking();
       }
-      if (!g.mode.started() || stage === 'done') return;
+      if (!g.mode.started()) return;
+      if (stage === 'done' && !photoOpen) {
+        panel.hidden = true;
+        return;
+      }
       if (arriving && !g.mode.driving()) {
         arriving = false;
         showChapterBanner();
         // Gently face across the street toward Rita and your new house.
         if (player?.rotation) {
-          const dx = 0.0 - player.position.x;
-          const dz = -4.40 - player.position.z;
+          const dx = (rita?.position.x ?? 0) - player.position.x;
+          const dz = (rita?.position.z ?? -4.40) - player.position.z;
           player.rotation.y = Math.atan2(-dx, -dz);
         }
         renderTask();
@@ -663,7 +843,10 @@ export function createDayOne(g, saveData, beginPlay) {
       const prior = stage;
       if (stage === 'phone' && phoneOpen) stage = 'market';
       if (stage === 'realtor') guide('rita');
-      else if (stage === 'unload') guide(carrying() === 'box' ? 'home' : 'trunk');
+      else if (stage === 'unload') guide((revised && !doorUnlocked) || carrying() === 'box' ? 'home' : 'trunk');
+      else if (stage === 'evening') guide(eveningDone ? null : {
+        market: 'market', park: drawerRead ? 'bridge' : 'drawer', home: 'lamp'
+      }[evening] ?? null);
       else if (stage === 'unpack') guide(null);
       if (stage === 'market' && !phoneOpen) {
         if (!marketWaypointSet) {
@@ -695,6 +878,10 @@ export function createDayOne(g, saveData, beginPlay) {
     refresh: renderTask,
     hide() { if (!intro.active) panel.hidden = true; },
     get stage() { return stage; },
-    serialize: () => ({ stage, pile, unpacked, doorUnlocked, greeted: [...greeted], seenIntros: [...seenIntros] })
+    pickupHasMovingBoxes,
+    serialize: () => ({
+      stage, pile, unpacked, doorUnlocked, greeted: [...greeted], seenIntros: [...seenIntros],
+      ...(revised ? { revised, keepsake, evening, eveningDone, drawerRead, bridgeRead, lampOn } : {})
+    })
   };
 }

@@ -8,6 +8,16 @@
 
 export const CHANGELOG = [
   {
+    version: '0.27',
+    date: '2026-11-30',
+    title: 'Your First Evening on Maple Lane',
+    notes: [
+      'Meet Rita on the porch, unlock your front door, and unpack one box to choose a keepsake for your desk.',
+      'Find Kyle’s old photo in the kitchen drawer, then follow it to a brass maple leaf at the park footbridge.',
+      'Choose how to spend your first evening: meet Vince for grocery credit, follow the footbridge clue, or switch on your lamp at home. The remaining boxes can wait.'
+    ]
+  },
+  {
     version: '0.26.1',
     date: '2026-11-30',
     title: 'Night Sky and Startup',
