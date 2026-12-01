@@ -15,43 +15,169 @@ import { buildClinic } from './clinic.js';
 import { buildGasStation } from './gasStation.js';
 import { buildPark } from './park.js';
 import { buildTrailerPark } from './trailerPark.js';
+import { buildPostOffice } from './postOffice.js';
 import { createWorldState } from '../systems/interactables.js';
 import { sampleLighting } from './daynight.js';
 import { HOUSE, LOOK, TEXTURE } from './palette.js';
 import { createGrassTexture, createRoadTexture, createSidewalkTexture } from './textures.js';
+import { applyPbrSurface, applyRoadAsphaltPbr } from './pbrTextures.js';
 import { buildContactGeometry, contactMaterial, createContactBlob, createContactShadows } from './contact.js';
 import { CURB_WIDTH, DRIVEWAY, GARAGE_LOT, NORTH_FRONTAGE_OFFSET, STREET, SURFACE_Y, drivewayWalkHeight, surfaceHeightAt } from './street.js';
 import { createLightPool } from './lightPool.js';
+import { useWorldGrit } from './surfaces.js';
+import { buildValleyHorizon, buildStreetDetails, createAmbientParticles } from './atmosphere.js';
+import { buildGroundFoliage } from './foliage.js';
+import { buildLivingWorld } from './livingWorld.js';
+import { buildValleyGraphics } from './valleyGraphics.js';
+import { buildTownTraffic } from './traffic.js';
 
 export { STREET, gradeMainHouse };
 
-/** Large inverted dome, fog disabled, drawn behind the world. */
+/** Large inverted dome, fog disabled, drawn behind the world: gradient + drifting clouds + sun/moon glow + stars + distant valley ridges. */
 function createSkyDome(quality, look) {
-  const radius = quality.far * 0.85;
-  const geometry = new THREE.SphereGeometry(radius, 16, 12);
+  const radius = Math.max(40, (quality.far || 120) * 0.85);
+  const geometry = new THREE.SphereGeometry(radius, 32, 20);
+  const sunDir = new THREE.Vector3(...(look.sunPos || [22, 32, 16])).normalize();
   const uniforms = {
     topColor: { value: new THREE.Color(look.skyTop) },
     bottomColor: { value: new THREE.Color(look.skyBottom) },
-    exponent: { value: look.exponent }
+    exponent: { value: look.exponent },
+    sunDir: { value: sunDir },
+    sunColor: { value: new THREE.Color(look.sun || 0xffe4bc) },
+    time: { value: 0 },
+    nightFactor: { value: look.interior || 0 },
+    cloudCover: { value: 0.42 }
   };
   const material = new THREE.ShaderMaterial({
     uniforms,
-    vertexShader: `
-      varying float vSky;
+    vertexShader: /* glsl */`
+      varying vec3 vDir;
       void main() {
-        vec4 w = modelMatrix * vec4(position, 1.0);
-        vSky = normalize(w.xyz).y;
+        // Local unit direction so moving sky.position with the camera never warps the sky.
+        vDir = normalize(position);
         gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
       }
     `,
-    fragmentShader: `
+    fragmentShader: /* glsl */`
       uniform vec3 topColor;
       uniform vec3 bottomColor;
       uniform float exponent;
-      varying float vSky;
+      uniform vec3 sunDir;
+      uniform vec3 sunColor;
+      uniform float time;
+      uniform float nightFactor;
+      uniform float cloudCover;
+      varying vec3 vDir;
+
+      float hash21(vec2 p) {
+        p = fract(p * vec2(127.1, 311.7));
+        p += dot(p, p + 34.53);
+        return fract(p.x * p.y);
+      }
+
+      float vnoise(vec2 p) {
+        vec2 i = floor(p);
+        vec2 f = fract(p);
+        f = f * f * (3.0 - 2.0 * f);
+        float a = hash21(i);
+        float b = hash21(i + vec2(1.0, 0.0));
+        float c = hash21(i + vec2(0.0, 1.0));
+        float d = hash21(i + vec2(1.0, 1.0));
+        return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+      }
+
+      float fbm(vec2 p) {
+        float v = 0.0;
+        v += 0.52 * vnoise(p);
+        v += 0.28 * vnoise(p * 2.05 + vec2(4.1, 1.7));
+        v += 0.14 * vnoise(p * 4.2 + vec2(9.3, 5.2));
+        return v;
+      }
+
+      float ridge(float a, float seed) {
+        return 0.045
+          + 0.022 * sin(a * 3.0 + seed)
+          + 0.013 * sin(a * 7.0 - seed * 1.6)
+          + 0.006 * cos(a * 13.0 + seed * 0.7);
+      }
+
       void main() {
-        float t = pow(max(vSky, 0.0), exponent);
-        gl_FragColor = vec4(mix(bottomColor, topColor, t), 1.0);
+        vec3 dir = normalize(vDir);
+        float h = max(dir.y, 0.0);
+        vec3 col = mix(bottomColor, topColor, pow(h, exponent));
+
+        // Sun atmospheric Mie/Rayleigh horizon scattering + crisp sun disc.
+        vec3 sDir = normalize(sunDir);
+        float sDot = max(dot(dir, sDir), 0.0);
+        float dayAmt = 1.0 - smoothstep(0.55, 0.92, nightFactor);
+        float horizonBand = pow(1.0 - h, 3.6);
+        // Warm sunlit horizon scatter (strongest at dawn and golden hour).
+        col += sunColor * horizonBand * pow(sDot, 2.5) * 0.34 * dayAmt;
+        float halo = pow(sDot, 8.0) * 0.28 * dayAmt + pow(sDot, 64.0) * 0.36 * dayAmt;
+        float disc = smoothstep(0.9985, 0.9995, sDot) * (0.95 * dayAmt);
+        col += sunColor * (halo + disc);
+
+        // Crisp moon disc + soft lunar halo at night.
+        if (nightFactor > 0.15) {
+          float mDot = max(dot(dir, sDir), 0.0);
+          float moonHalo = pow(mDot, 16.0) * 0.16 + pow(mDot, 120.0) * 0.22;
+          float moonDisc = smoothstep(0.9982, 0.9991, mDot) * 0.92;
+          col += vec3(0.84, 0.90, 1.0) * (moonHalo + moonDisc) * smoothstep(0.15, 0.72, nightFactor);
+        }
+
+        // Two-layer clouds: high wispy cirrus + billowing cumulus with sunlit silver linings.
+        float cloudMask = 0.0;
+        if (dir.y > 0.015) {
+          float horizonFade = smoothstep(0.015, 0.22, dir.y);
+          vec2 proj = dir.xz / (dir.y + 0.24);
+
+          // High wispy cirrus streaks.
+          vec2 cirrusUv = proj * 0.72 + vec2(time * 0.004, -time * 0.002);
+          float cirrus = fbm(cirrusUv * vec2(1.8, 0.65));
+          float cirrusMask = smoothstep(0.56, 0.84, cirrus) * horizonFade * 0.26 * (1.0 - nightFactor * 0.5);
+          col = mix(col, mix(bottomColor * 1.15, sunColor * 1.1, 0.45), cirrusMask);
+
+          // Main billowing cumulus layer with directional self-shadowing toward the sun.
+          vec2 uv = proj * 1.12 + vec2(time * 0.0085, time * 0.0032);
+          float n = fbm(uv);
+          float nSun = fbm(uv + sDir.xz * 0.14);
+          float thresh = mix(0.60, 0.33, clamp(cloudCover, 0.0, 1.0));
+          cloudMask = smoothstep(thresh, thresh + 0.23, n) * horizonFade;
+
+          // Cloud lighting: warm backlit silver lining near sun + cool shaded undersides.
+          float litDelta = clamp((n - nSun) * 2.2 + 0.45, 0.0, 1.0);
+          float silverLining = pow(sDot, 6.0) * smoothstep(thresh, thresh + 0.12, n) * (1.0 - smoothstep(thresh + 0.12, thresh + 0.30, n)) * dayAmt;
+          vec3 cloudShadow = mix(topColor * 0.62, bottomColor * 0.76, 0.55);
+          vec3 cloudBright = mix(bottomColor * 1.18, sunColor * 1.14, 0.38 + 0.48 * pow(sDot, 3.0));
+          vec3 cloudLit = mix(cloudShadow, cloudBright, litDelta) + sunColor * silverLining * 0.55;
+          vec3 cloudCol = mix(cloudLit, topColor * 0.52 + vec3(0.05, 0.07, 0.11), nightFactor);
+          col = mix(col, cloudCol, cloudMask * (0.68 - nightFactor * 0.24));
+        }
+
+        // Crisp multi-tinted twinkling stars at night (masked near horizon and behind clouds).
+        if (nightFactor > 0.2 && dir.y > 0.07) {
+          vec2 starUv = floor(dir.xz / (dir.y + 0.45) * 185.0);
+          float r = hash21(starUv);
+          if (r > 0.992) {
+            float twinkle = 0.62 + 0.38 * sin(time * (2.0 + fract(r * 73.0) * 2.2) + r * 900.0);
+            float starAlpha = smoothstep(0.2, 0.75, nightFactor) * smoothstep(0.07, 0.26, dir.y) * (1.0 - cloudMask * 0.85);
+            vec3 starTint = mix(vec3(0.78, 0.86, 1.0), vec3(1.0, 0.92, 0.78), fract(r * 131.0));
+            col += starTint * twinkle * starAlpha * 0.92;
+          }
+        }
+
+        // Distant misty valley hill silhouettes painted into the horizon (never clips or blocks roads).
+        float az = atan(dir.z, dir.x);
+        float farH = ridge(az, 1.4) * 1.35 + 0.015;
+        float nearH = ridge(az, 4.1) * 0.92;
+        float farMask = 1.0 - smoothstep(farH - 0.004, farH + 0.004, dir.y);
+        float nearMask = 1.0 - smoothstep(nearH - 0.004, nearH + 0.004, dir.y);
+        vec3 farCol = mix(bottomColor * 0.72, vec3(0.14, 0.18, 0.20), 0.35 + nightFactor * 0.45);
+        vec3 nearCol = mix(bottomColor * 0.52, vec3(0.10, 0.14, 0.12), 0.50 + nightFactor * 0.38);
+        col = mix(col, farCol, farMask * 0.62 * smoothstep(-0.02, 0.015, dir.y));
+        col = mix(col, nearCol, nearMask * 0.78 * smoothstep(-0.02, 0.01, dir.y));
+
+        gl_FragColor = vec4(col, 1.0);
       }
     `,
     side: THREE.BackSide,
@@ -84,25 +210,42 @@ export function createScene(quality) {
   for (let i = 0; i < groundUv.count; i++) {
     groundUv.setXY(i, groundUv.getX(i) * 4.5 - 2.7, groundUv.getY(i) * 1.25 - 0.25);
   }
+  const grassTex = createGrassTexture(quality);
   const groundMat = new THREE.MeshStandardMaterial({
-    map: createGrassTexture(quality),
+    map: grassTex,
+    bumpMap: grassTex.userData?.bumpMap || null,
+    bumpScale: 0.04,
     color: 0xffffff,
-    roughness: 0.95,
+    roughness: 0.96,
     metalness: 0
   });
+  applyPbrSurface(groundMat, 'grass', {
+    repeat: [TEXTURE.grass.repeat * 1.4, TEXTURE.grass.repeat * 1.4],
+    anisotropy: quality.shadows ? TEXTURE.grass.anisotropy : 1,
+    normalScale: 0.55,
+    tint: 0xc2ccb0
+  });
+  // Snow cover 0..1 (weather.js); settles in patches first, then blankets the lawn.
+  const snowUniform = { value: 0 };
+  groundMat.userData.snow = snowUniform;
   // Modulate the repeated tile across the entire ground plane in metre coordinates.
   groundMat.onBeforeCompile = shader => {
+    shader.uniforms.uSnow = snowUniform;
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec2 vLawnMetres;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvLawnMetres = position.xy;');
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec2 vLawnMetres;')
+      .replace('#include <common>', '#include <common>\nvarying vec2 vLawnMetres;\nuniform float uSnow;')
       .replace('#include <map_fragment>', `#include <map_fragment>
         vec2 p = vLawnMetres;
         float broad = sin(p.x * 0.39 + p.y * 0.16) * sin(p.y * 0.32 - p.x * 0.12);
         float fine = sin(p.x * 1.54 - p.y * 1.12) * sin(p.y * 1.18 + p.x * 0.72);
-        float dry = smoothstep(0.24, 0.85, broad + fine * 0.22);
-        diffuseColor.rgb *= mix(vec3(0.88, 0.94, 0.90), vec3(1.18, 1.08, 0.86), dry) + fine * 0.055;
+        float dry = smoothstep(0.20, 0.82, broad + fine * 0.24);
+        diffuseColor.rgb *= mix(vec3(0.86, 0.92, 0.88), vec3(1.16, 1.04, 0.82), dry) + fine * 0.065;
+        float wide = sin(p.x * 0.083 + p.y * 0.051 + 1.7) * sin(p.y * 0.067 - p.x * 0.029);
+        float drift = 0.5 + wide * 0.26 + broad * 0.2 + fine * 0.12;
+        float cover = smoothstep(drift - 0.14, drift + 0.14, uSnow * 1.25 - 0.08);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.90, 0.93, 0.97) * (0.94 + fine * 0.05), cover * 0.94);
       `);
   };
   const ground = new THREE.Mesh(groundGeo, groundMat);
@@ -115,14 +258,25 @@ export function createScene(quality) {
   const { length: streetLen, roadWidth, sidewalkWidth, roadCenterZ } = STREET;
   const roadTex = createRoadTexture(quality);
   roadTex.repeat.set(streetLen / TEXTURE.road.tileMetres, 1);
+  if (roadTex.userData?.bumpMap) roadTex.userData.bumpMap.repeat.copy(roadTex.repeat);
+  const roadMat = useWorldGrit(new THREE.MeshStandardMaterial({
+    map: roadTex,
+    bumpMap: roadTex.userData?.bumpMap || null,
+    bumpScale: 0.055,
+    color: 0xffffff,
+    roughness: 0.90,
+    metalness: 0
+  }), { strength: 0.75, groundGrime: 0 });
+  applyRoadAsphaltPbr(roadMat, roadTex, {
+    tilesX: 4,
+    tilesY: 2,
+    anisotropy: quality.shadows ? 8 : 4,
+    normalScale: 0.58,
+    hiRes: !!quality.shadows
+  });
   const road = new THREE.Mesh(
     new THREE.PlaneGeometry(streetLen, roadWidth),
-    new THREE.MeshStandardMaterial({
-      map: roadTex,
-      color: 0xffffff,
-      roughness: 0.92,
-      metalness: 0
-    })
+    roadMat
   );
   road.name = 'road';
   road.rotation.x = -Math.PI / 2;
@@ -133,7 +287,7 @@ export function createScene(quality) {
   const stripeCount = 20;
   const stripe = new THREE.PlaneGeometry(2.2, 0.26);
   stripe.rotateX(-Math.PI / 2);
-  const paint = new THREE.MeshStandardMaterial({ color: 0xd8d6c7, roughness: 0.91 });
+  const paint = useWorldGrit(new THREE.MeshStandardMaterial({ color: 0xc9c6b6, roughness: 0.92 }), { strength: 1.15, groundGrime: 0 });
   const crossings = new THREE.InstancedMesh(stripe, paint, STREET.crossings.length * stripeCount);
   crossings.name = 'pedestrian-crossings';
   crossings.receiveShadow = quality.shadows;
@@ -150,13 +304,22 @@ export function createScene(quality) {
   const walkTex = createSidewalkTexture(quality);
   // One tile is one pavement slab, so the joints line up with the tile edge.
   walkTex.repeat.set(Math.round(streetLen / TEXTURE.walk.slabMetres), 1);
-  const walkMat = new THREE.MeshStandardMaterial({
+  if (walkTex.userData?.bumpMap) walkTex.userData.bumpMap.repeat.copy(walkTex.repeat);
+  const walkMat = useWorldGrit(new THREE.MeshStandardMaterial({
     map: walkTex,
+    bumpMap: walkTex.userData?.bumpMap || null,
+    bumpScale: 0.045,
     color: 0xffffff,
-    roughness: 0.88,
+    roughness: 0.90,
     metalness: 0
+  }), { strength: 0.65, groundGrime: 0 });
+  applyPbrSurface(walkMat, 'concrete', {
+    repeat: walkTex.repeat,
+    anisotropy: quality.shadows ? 4 : 1,
+    normalScale: 0.50,
+    tint: 0xd8d4c8
   });
-  const curbMat = new THREE.MeshStandardMaterial({ color: 0xa6a092, roughness: 0.95 });
+  const curbMat = useWorldGrit(new THREE.MeshStandardMaterial({ color: 0x989386, roughness: 0.95 }), { strength: 1.15, groundGrime: 0.32 });
   const halfStreet = streetLen / 2;
   const southEdge = roadCenterZ - roadWidth / 2;
   const northEdge = roadCenterZ + roadWidth / 2;
@@ -226,9 +389,16 @@ export function createScene(quality) {
   driveway.computeVertexNormals();
   const driveMap = walkTex.clone();
   driveMap.repeat.set(2, 1);
-  paving('garage-driveway', driveway, new THREE.MeshStandardMaterial({
+  const driveMat = new THREE.MeshStandardMaterial({
     map: driveMap, color: 0xc3b8a6, roughness: 0.96
-  }));
+  });
+  applyPbrSurface(driveMat, 'concrete', {
+    repeat: [2, 2],
+    anisotropy: quality.shadows ? 4 : 1,
+    normalScale: 0.52,
+    tint: 0xc9c1b2
+  });
+  paving('garage-driveway', driveway, driveMat);
 
   // Player's main house: fallback procedural house + hinged door now, Kenney GLB + interior once loaded.
   const { door } = buildMainHouse(scene, quality);
@@ -448,9 +618,10 @@ export function createScene(quality) {
   buildLaundromat(scene, quality);
   buildClinic(scene, quality);
   buildGasStation(scene, quality);
-  buildApproachRoad(scene, quality);
+  buildApproachRoad(scene, quality, road.material);
   scene.userData.park = buildPark(scene, quality, { road: road.material, walk: walkMat, curb: curbMat });
   buildTrailerPark(scene, quality);
+  buildPostOffice(scene, quality);
   scene.userData.world = createWorldState(scene);
 
   const mailbox = createMailbox({ shadows: quality.shadows });
@@ -463,6 +634,7 @@ export function createScene(quality) {
     id: 'mailbox',
     kind: 'mailbox',
     object: mailbox,
+    range: 1.65,
     getPoint: () => mailboxPoint
   });
   scene.userData.mailbox = mailbox;
@@ -477,6 +649,7 @@ export function createScene(quality) {
     id: 'vending',
     kind: 'vending',
     object: vending,
+    range: 1.65,
     getPoint: () => vendingPoint
   });
   scene.userData.vending = vending;
@@ -527,6 +700,15 @@ export function createScene(quality) {
   carShadow.position.y = Math.max(SURFACE_Y.road, surfaceY(car.position.x, car.position.z));
   car.add(carShadow);
   car.userData.contactShadow = carShadow;
+
+  // Environmental polish: valley horizon hills, utility poles/power lines & street clutter, dust/fireflies, 3D foliage.
+  scene.userData.valleyHorizon = buildValleyHorizon(scene, quality);
+  scene.userData.streetDetails = buildStreetDetails(scene, quality);
+  scene.userData.ambientParticles = createAmbientParticles(scene, quality);
+  scene.userData.groundFoliage = buildGroundFoliage(scene, quality);
+  scene.userData.livingWorld = buildLivingWorld(scene, quality);
+  scene.userData.valleyGraphics = buildValleyGraphics(scene, quality);
+  scene.userData.traffic = buildTownTraffic(scene, quality);
 
   return scene;
 }

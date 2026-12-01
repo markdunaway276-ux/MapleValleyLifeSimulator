@@ -1,6 +1,13 @@
 const PHOTO_KEY = 'mapleValleyLife_phonePhotos';
-const MAX_PHOTOS = 8;
+const MAX_PHOTOS = 12;
 const JPEG_DATA = /^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/;
+
+export const CAMERA_FILTERS = Object.freeze([
+  { id: 'none', label: 'Natural', css: 'none' },
+  { id: 'warm', label: 'Warm Film', css: 'sepia(0.24) saturate(1.18) contrast(1.06)' },
+  { id: 'golden', label: 'Golden', css: 'sepia(0.18) saturate(1.28) brightness(1.05) contrast(1.04)' },
+  { id: 'bw', label: 'Cozy B&W', css: 'grayscale(1) contrast(1.16) brightness(1.02)' }
+]);
 
 export function readPhotos(storage) {
   try {
@@ -27,10 +34,20 @@ export function createPhotoLibrary(storage) {
 
   return {
     list: () => photos,
-    add(image) {
+    add(image, meta = null) {
       if (typeof image !== 'string' || !JPEG_DATA.test(image)) return false;
       if (photos.length >= MAX_PHOTOS) return false;
-      return write([{ id: globalThis.crypto?.randomUUID?.() ?? String(Date.now()), image }, ...photos]);
+      const entry = {
+        id: globalThis.crypto?.randomUUID?.() ?? String(Date.now()),
+        image
+      };
+      if (meta && typeof meta === 'object') {
+        if (typeof meta.zoom === 'number') entry.zoom = meta.zoom;
+        if (typeof meta.filterId === 'string') entry.filterId = meta.filterId;
+        if (typeof meta.hour === 'number') entry.hour = meta.hour;
+        if (typeof meta.zone === 'string') entry.zone = meta.zone;
+      }
+      return write([entry, ...photos]);
     },
     remove(id) {
       return write(photos.filter(photo => photo.id !== id));
@@ -66,7 +83,8 @@ export const CAMERA_APP = {
     preview.draggable = false;
     const status = document.createElement('p');
     status.setAttribute('role', 'status');
-    const aim = { yaw: 0, pitch: 0 };
+    const aim = { yaw: 0, pitch: 0, zoom: 1, filter: 'none' };
+    let filterIdx = 0;
     let drag = null;
 
     function frame() {
@@ -95,6 +113,30 @@ export const CAMERA_APP = {
     });
     preview.addEventListener('pointercancel', () => { drag = null; });
 
+    // Zoom & film filter toolbar
+    const controls = document.createElement('div');
+    controls.style.cssText = 'display:flex;gap:5px;flex-wrap:wrap;margin:6px 0;';
+    const zoomBtn = button('Zoom: 1×', () => {
+      const levels = [1, 1.5, 2];
+      const next = levels[(levels.indexOf(aim.zoom) + 1) % levels.length];
+      aim.zoom = next;
+      zoomBtn.textContent = `Zoom: ${next}×`;
+      frame();
+    });
+    const filterBtn = button('Filter: Natural', () => {
+      filterIdx = (filterIdx + 1) % CAMERA_FILTERS.length;
+      const f = CAMERA_FILTERS[filterIdx];
+      aim.filter = f.css;
+      filterBtn.textContent = `Filter: ${f.label}`;
+      frame();
+    });
+    const resetBtn = button('Center', () => {
+      aim.yaw = 0;
+      aim.pitch = 0;
+      frame();
+    });
+    controls.append(zoomBtn, filterBtn, resetBtn);
+
     const take = button('Take photo', () => {
       if (ctx.photos.list().length >= ctx.photos.limit) {
         status.textContent = 'Gallery full. Delete a photo to make room.';
@@ -102,9 +144,17 @@ export const CAMERA_APP = {
       }
       const image = frame();
       if (!image) return;
-      status.textContent = ctx.photos.add(image) ? 'Saved to Gallery.' : 'Could not save the photo in this browser.';
+      const extra = typeof ctx.getPhotoContext === 'function' ? ctx.getPhotoContext() : {};
+      const meta = {
+        zoom: aim.zoom,
+        filterId: CAMERA_FILTERS[filterIdx]?.id || 'none',
+        ...(extra && typeof extra === 'object' ? extra : {})
+      };
+      status.textContent = ctx.photos.add(image, meta)
+        ? `Saved (${ctx.photos.list().length}/${ctx.photos.limit}) to Gallery.`
+        : 'Could not save the photo in this browser.';
     });
-    screen.append(heading('Camera'), preview, take, button('Gallery', () => ctx.openApp('gallery')), status);
+    screen.append(heading('Camera'), preview, controls, take, button(`Gallery (${ctx.photos.list().length}/${ctx.photos.limit})`, () => ctx.openApp('gallery')), status);
     frame();
   }
 };
@@ -147,11 +197,19 @@ export const GALLERY_APP = {
       image.className = 'phone-viewfinder';
       image.alt = 'Saved Maple Lane photo';
       image.src = photo.image;
-      content.append(image,
+      const actions = [
         button('Use as wallpaper', () => {
           status.textContent = ctx.setPhonePrefs({ wallpaper: 'photo', photoId: photo.id })
             ? 'Wallpaper changed.' : 'Could not save this wallpaper.';
-        }),
+        })
+      ];
+      if (typeof ctx.hangPhoto === 'function') {
+        actions.push(button('Hang at home', () => {
+          const res = ctx.hangPhoto(photo.id);
+          status.textContent = res ? `Hung in ${res.label} frame!` : 'Could not hang photo.';
+        }));
+      }
+      actions.push(
         button('All photos', list),
         button('Delete photo', () => {
           if (!ctx.photos.remove(photo.id)) {
@@ -161,7 +219,9 @@ export const GALLERY_APP = {
           if (ctx.getPhonePrefs().photoId === photo.id) ctx.setPhonePrefs({ wallpaper: 'coast', photoId: null });
           status.textContent = 'Photo deleted.';
           list();
-        }));
+        })
+      );
+      content.append(image, ...actions);
     }
     list();
   }

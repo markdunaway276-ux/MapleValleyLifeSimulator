@@ -1,4 +1,6 @@
 import { updateScenery } from '../world/scenery.js';
+import { updateHouseWindows } from '../world/buildings.js';
+import { updateWetSurfaces } from '../world/atmosphere.js';
 import { FUEL } from '../systems/fuel.js';
 import { updateDoors } from '../systems/doors.js';
 import { updatePickups } from '../world/pickups.js';
@@ -33,7 +35,8 @@ export function startLoop(g) {
     if (started && !busy) clock.tick(delta);
     const prevX = player.position.x;
     const prevZ = player.position.z;
-    if (started) {
+    const inCutscene = !!g.cutscene?.isActive?.();
+    if (started && !inCutscene) {
       if (mode.driving()) g.car.update(delta, { blocked: mode.uiBlocked() });
       else if (mode.sitting()) g.sitter.update(delta, { blocked: mode.uiBlocked() });
       else player.update(delta);
@@ -44,17 +47,30 @@ export function startLoop(g) {
     g.presentation.update(delta, Math.hypot(player.position.x - prevX, player.position.z - prevZ), currentTime.minutes);
     g.weather.update(delta, currentTime);
     const rain = g.weather.rainAmount();
-    updateScenery(delta,rain);
+    const snowfall = g.weather.snowAmount ? g.weather.snowAmount() : 0;
+    const deerFocus = g.dayOne?.opening ? g.car?.object?.position : (mode.driving() ? g.car?.object?.position : player.position);
+    updateScenery(delta, rain, deerFocus);
+    g.homeDecor?.update?.(delta);
+    g.parcelDelivery?.update?.();
+    g.gardening?.syncWithWorld?.({ day: currentTime.day, rain });
+    if (g.townEvents) {
+      g.townEvents.syncWithClock();
+      g.townEventsProps?.sync?.();
+    }
+    g.petActor?.update?.(delta, { playerPos: player.position, driving: mode.driving() });
+    g.mysteryClue?.update?.(delta, currentTime.minutes);
     g.npcs.update(delta, {
       player,
-      talkingId: g.dialogue.currentNpc(),
+      talkingId: g.dialogue.currentNpc() || g.cutscene?.currentNpc?.() || null,
       minutes: currentTime.minutes,
-      raining: rain >= 0.25
+      raining: rain >= 0.25 || snowfall >= 0.6
     });
     g.weather.applyFog(scene, quality);
     const indoor = isIndoors(scene, player.position);
     g.rain.update(delta, { position: player.position, intensity: rain, indoor });
+    g.snow?.update(delta, { position: player.position, intensity: snowfall, indoor });
     if (typeof g.sfx.setRain === 'function') g.sfx.setRain(rain, { indoor });
+    g.radio?.update?.(delta, { playerPos: player.position, rain, indoor, opening: g.title.isOpen() || !!g.dayOne?.opening });
     const shop = scene.userData.laundromat;
     if (g.laundry) {
       g.laundry.update();
@@ -99,15 +115,50 @@ export function startLoop(g) {
     updatePickups(scene.userData.interactables, delta);
     const time = clock.getTime();
     const titleOpen = g.title.isOpen();
+    // On the title screen the backdrop lights to the player's real clock.
     const localClock = titleOpen ? new Date() : null;
     const lightingMinutes = localClock ? localClock.getHours() * 60 + localClock.getMinutes() : time.minutes;
-    g.dayNight.update(delta, lightingMinutes);
+    g.dayNight.update(delta, localClock ? { ...time, minutes: lightingMinutes } : time);
+    const sky = scene.getObjectByName('sky');
+    if (sky) {
+      if (g.camera) sky.position.copy(g.camera.position);
+      if (sky.material?.uniforms) {
+        if (sky.material.uniforms.time) sky.material.uniforms.time.value += delta;
+        if (sky.material.uniforms.cloudCover) {
+          const cover = g.weather.cloudAmount ? g.weather.cloudAmount() : 0.36;
+          sky.material.uniforms.cloudCover.value += (cover - sky.material.uniforms.cloudCover.value) * Math.min(1, delta * 0.8);
+        }
+      }
+    }
+    scene.userData.skyEnvMap?.update(g.dayNight.lastSample, performance.now() * 0.001);
+    updateWetSurfaces(scene, rain, g.weather.snowCover ? g.weather.snowCover() : 0);
+    updateHouseWindows(lightingMinutes);
+    scene.userData.ambientParticles?.update(delta, { playerPos: player.position, minutes: lightingMinutes, rain });
+    scene.userData.groundFoliage?.update(delta, { playerPos: player.position, rain });
+    scene.userData.livingWorld?.update(delta, {
+      minutes: lightingMinutes,
+      rain,
+      car: g.car?.object || null,
+      driving: mode.driving(),
+      tvOn: !!g.tvSet?.isOn?.()
+    });
+    scene.userData.valleyGraphics?.update(delta, { playerPos: player.position, minutes: lightingMinutes, rain });
+    scene.userData.traffic?.update(delta, {
+      minutes: lightingMinutes,
+      rain,
+      playerPos: player.position,
+      playerCar: g.car?.object || null,
+      opening: titleOpen || !!g.dayOne?.opening
+    });
+    g.car?.object?.userData?.updateHeadlights?.(lightingMinutes, rain, mode.driving());
     scene.userData.frontYard?.update(time.totalMinutes);
-    scene.userData.streetlights.update(lightingMinutes);
-    scene.userData.park.update(lightingMinutes);
+    scene.userData.houseUpgrades?.update?.(delta);
+    scene.userData.streetlights.update(lightingMinutes, rain);
+    scene.userData.park.update(lightingMinutes, delta, g.dayNight.lastSample);
     scene.userData.cornerShop?.userData.updateFrontage?.(lightingMinutes);
     scene.userData.clinic?.userData.updateLighting?.(lightingMinutes);
     scene.userData.gasStation?.userData.updateLighting?.(lightingMinutes);
+    scene.userData.gasStation?.userData.update?.(delta);
     scene.userData.lightPool?.update(player.position);
     g.prompt.update();
     g.minimap.update(delta);
@@ -120,6 +171,7 @@ export function startLoop(g) {
         fuel: g.car.fuel.get() / FUEL.TANK, boxes: g.dayOne.stage === 'realtor',
         clock: `${String(Math.floor(time.minutes / 60)).padStart(2, '0')}:${String(Math.floor(time.minutes % 60)).padStart(2, '0')}` });
       if (driving && !g.phone.isOpen()) g.actions.drive(g.cabin.grips);
+      g.cutscene?.update?.(delta);
       g.presentation.draw(g.view.draw);
     }
     g.debug.update();

@@ -15,9 +15,10 @@ export function setupInteract(g) {
   function currentTarget() {
     if (mode.driving()) return g.car.object;
     if (mode.sitting()) return g.sitter.object();
-    return nearestActionTarget(scene, player.position, INTERACT_RANGE)
+    const aim = player && player.rotation ? { yaw: player.rotation.y, pitch: player.rotation.x || 0 } : {};
+    return nearestActionTarget(scene, player.position, INTERACT_RANGE, aim)
       ?? (g.needs.isDevelopmentMode()
-        ? nearestActionTarget(scene, player.position, 12, { development: true })
+        ? nearestActionTarget(scene, player.position, 12, { development: true, ...aim })
         : null);
   }
 
@@ -31,7 +32,7 @@ export function setupInteract(g) {
   });
 
   window.addEventListener('interact', () => {
-    if (!mode.canAct() || mode.menuOpen()) return;
+    if (!mode.canAct() || mode.menuOpen() || g.cutscene?.isActive?.()) return;
     const target = currentTarget();
     if (!target) return;
     const ud = target.userData || {};
@@ -49,13 +50,16 @@ export function setupInteract(g) {
       player,
       sfx: g.sfx,
       money: g.money,
+      needs: g.needs,
       toast,
       sleep: () => g.sleeper.start(),
       work: (jobId) => g.worker.start(typeof jobId === 'string' ? { jobId } : {}),
-      cook: () => g.skills.cook({ clock: g.clock, needs: g.needs, sfx: g.sfx, toast }),
+      cook: () => (g.cookingMenu
+        ? g.cookingMenu.open()
+        : g.skills.cook({ clock: g.clock, needs: g.needs, sfx: g.sfx, inventory: g.inventory, toast })),
       sit: g.sitter,
       dialogue: g.dialogue,
-      talk: (def) => g.dialogue.open(def.id)
+      talk: (def) => (g.cutscene ? g.cutscene.talkWithIntro(def.id) : g.dialogue.open(def.id))
     });
     // A target can name its own animation by returning it (laundromat steps do).
     const action = typeof result === 'string' && ACTIONS[result] ? result : ((result || ud.isDoor) ? planned : null);

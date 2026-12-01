@@ -4,6 +4,7 @@ import { STREET } from '../world/street.js';
 import { createNpc } from '../world/npc.js';
 import { STORY_NPCS } from '../data/npcs.js';
 import { toggleDoor } from '../systems/doors.js';
+import { DESK_CENTER } from '../world/interior.js';
 
 /**
  * Day One: the move-in story for a new game, then a short tutorial.
@@ -20,10 +21,12 @@ import { toggleDoor } from '../systems/doors.js';
 const STAGES = ['realtor', 'unload', 'unpack', 'phone', 'market', 'day', 'done'];
 const BOXES = 3;
 const UNPACK_SECONDS = 2.4;
-/** Box pile in the living room: along the front wall, west of the door, clear of the sofa. */
-const PILE = { x: -2.85, z: -6.47 };
-const RITA_TEXT = 'Hope the unpacking went OK! Sam and June down the street are lovely, so say hi. ' +
-  'The Market up the road has everything for a first dinner. Welcome to Maple Lane! - Rita';
+/** Box pile in the living room: along the front wall, west of the door, clear of the sofa & coffee table. */
+const PILE = { x: -2.45, z: -6.50 };
+const RITA_TEXT = 'Hope the unpacking went OK! Sam and June down the street are friendly, and Vince at the Market ' +
+  'has everything for a first dinner. Dottie at the Laundromat is looking for help too. Welcome to Maple Lane! - Rita';
+const TENANT_NOTE = "If you're reading this, you got the place cheap. Don't trust how quiet Maple Lane looks — " +
+  'talk to Walt down by the Trailer Park if you want to know why I cleared out in a hurry. — Kyle';
 
 function readSaved(saved) {
   if (saved && typeof saved === 'object') return saved;
@@ -33,14 +36,33 @@ function readSaved(saved) {
 
 function makeBoxMesh(seed = 0) {
   const g = new THREE.Group();
-  const card = new THREE.MeshStandardMaterial({ color: [0xb98d5b, 0xa8804f, 0xc29a68][seed % 3], roughness: 0.9 });
+  const cardColor = [0xb98d5b, 0xa8804f, 0xc29a68][seed % 3];
+  const card = new THREE.MeshStandardMaterial({ color: cardColor, roughness: 0.9 });
+  const flapMat = new THREE.MeshStandardMaterial({ color: cardColor, roughness: 0.92 });
   const tape = new THREE.MeshStandardMaterial({ color: 0xd9c9a3, roughness: 0.6 });
-  const body = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.38, 0.42), card);
-  body.position.y = 0.19;
+  const body = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.36, 0.42), card);
+  body.position.y = 0.18;
   body.castShadow = body.receiveShadow = true;
+
+  // Two hinged top flaps so unpacking visibly opens the box in 3D.
+  const leftFlap = new THREE.Group();
+  leftFlap.position.set(-0.25, 0.365, 0);
+  const leftLeaf = new THREE.Mesh(new THREE.BoxGeometry(0.248, 0.014, 0.416), flapMat);
+  leftLeaf.position.set(0.124, 0, 0);
+  leftLeaf.castShadow = leftLeaf.receiveShadow = true;
+  leftFlap.add(leftLeaf);
+
+  const rightFlap = new THREE.Group();
+  rightFlap.position.set(0.25, 0.365, 0);
+  const rightLeaf = new THREE.Mesh(new THREE.BoxGeometry(0.248, 0.014, 0.416), flapMat);
+  rightLeaf.position.set(-0.124, 0, 0);
+  rightLeaf.castShadow = rightLeaf.receiveShadow = true;
+  rightFlap.add(rightLeaf);
+
   const strip = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.005, 0.425), tape);
-  strip.position.y = 0.383;
-  g.add(body, strip);
+  strip.position.y = 0.376;
+  g.add(body, leftFlap, rightFlap, strip);
+  g.userData.flaps = { left: leftFlap, right: rightFlap, strip };
   return g;
 }
 
@@ -55,6 +77,8 @@ export function createDayOne(g, saveData, beginPlay) {
   // A box in your hands when the game was saved goes back in the trunk.
   let trunk = BOXES - pile - unpacked;
   const greeted = new Set(Array.isArray(saved?.greeted) ? saved.greeted : []);
+  const seenIntros = new Set(Array.isArray(saved?.seenIntros) ? saved.seenIntros : []);
+  let doorUnlocked = saved?.doorUnlocked ?? (stage !== 'realtor' && stage !== 'unload');
   let arriving = false;
   let marketWaypointSet = false;
   let unpacking = null; // performance.now() when the current box was opened
@@ -84,7 +108,7 @@ export function createDayOne(g, saveData, beginPlay) {
     return { x: _local.x, y: 1.6, z: _local.z };
   }
 
-  // --- the front door, locked until you have the keys ------------------------
+  // --- the front door: locked until Rita hands you the keys, then unlocks with a key animation ---
   function frontDoor() {
     let best = null;
     let bestD = Infinity;
@@ -97,26 +121,47 @@ export function createDayOne(g, saveData, beginPlay) {
   let lockedDoor = null;
   function syncLock() {
     const door = frontDoor();
-    const locked = stage === 'realtor';
-    if (locked && door && lockedDoor !== door) {
+    const needsCustomInteract = stage === 'realtor' || !doorUnlocked;
+    if (needsCustomInteract && door && lockedDoor !== door) {
       lockedDoor = door;
-      if (door.userData.open) toggleDoor(door, true);
+      if (stage === 'realtor' && door.userData.open) toggleDoor(door, true);
       door.userData.interact = (ctx) => {
-        if (stage !== 'realtor') return toggleDoor(door);
-        ctx?.toast?.("It's locked. Rita has your keys.");
-        g.sfx?.play?.('click');
-        return false;
+        if (stage === 'realtor') {
+          ctx?.toast?.("It's locked. Rita has your keys.");
+          g.sfx?.play?.('click');
+          return false;
+        }
+        if (!doorUnlocked) {
+          doorUnlocked = true;
+          ctx?.toast?.('Unlocked the front door.');
+          g.sfx?.play?.('pickup');
+          toggleDoor(door);
+          delete door.userData.interact;
+          lockedDoor = null;
+          g.save();
+          return 'unlockDoor';
+        }
+        return toggleDoor(door);
       };
-    } else if (!locked && lockedDoor) {
+    } else if (!needsCustomInteract && lockedDoor) {
       delete lockedDoor.userData.interact;
       lockedDoor = null;
     }
   }
 
   // --- Rita ------------------------------------------------------------------
+  const RITA_SIDE_SPOT = { x: -2.65, z: -4.15, yaw: 0.55 };
   function spawnRita() {
     if (rita) return;
-    rita = createNpc(STORY_NPCS.find(n => n.id === 'rita'), { scene, shadows: !!g.quality?.shadows });
+    const baseDef = STORY_NPCS.find(n => n.id === 'rita');
+    const ritaDef = stage === 'unload' && baseDef
+      ? {
+        ...baseDef,
+        patrol: { ...baseDef.patrol, x0: RITA_SIDE_SPOT.x, x1: RITA_SIDE_SPOT.x, startX: RITA_SIDE_SPOT.x, z: RITA_SIDE_SPOT.z },
+        stationary: { ...(baseDef.stationary || {}), yaw: RITA_SIDE_SPOT.yaw }
+      }
+      : baseDef;
+    rita = createNpc(ritaDef, { scene, shadows: !!g.quality?.shadows });
     g.npcs.list.push(rita);
   }
   function ritaLeaves() {
@@ -133,6 +178,8 @@ export function createDayOne(g, saveData, beginPlay) {
     g.actions?.play('takeKeys');
     g.sfx?.play?.('pickup');
     stage = 'unload';
+    // Once dialogue closes, Rita walks off the front walkway to the side so the door is wide open.
+    rita?.walkTo?.(RITA_SIDE_SPOT.x, RITA_SIDE_SPOT.z, { speed: 1.05, endYaw: RITA_SIDE_SPOT.yaw });
     syncLock();
     renderTask();
     g.save();
@@ -145,6 +192,53 @@ export function createDayOne(g, saveData, beginPlay) {
   pileGroup.position.set(PILE.x, 0.02, PILE.z);
   scene.add(pileGroup);
   const PILE_SLOTS = [[0, 0, 0, 0.05], [0.55, 0, 0.02, -0.08], [0.26, 0.38, 0.01, 0.12]];
+  // --- unpacked personal items that bring the house to life ------------------
+  const keepsakes = new THREE.Group();
+  keepsakes.name = 'day-one-keepsakes';
+  scene.add(keepsakes);
+
+  // Box 1: crate of books + compact radio by the living room wall.
+  const box1Props = new THREE.Group();
+  box1Props.position.set(PILE.x + 0.12, 0.02, PILE.z);
+  const crate = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.24, 0.34), new THREE.MeshStandardMaterial({ color: 0x6f5136, roughness: 0.88 }));
+  crate.position.y = 0.12;
+  const book1 = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.04, 0.24), new THREE.MeshStandardMaterial({ color: 0x3b5848, roughness: 0.85 }));
+  book1.position.set(-0.08, 0.26, 0.01);
+  book1.rotation.y = 0.12;
+  const book2 = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.035, 0.22), new THREE.MeshStandardMaterial({ color: 0x8a3a2f, roughness: 0.85 }));
+  book2.position.set(-0.07, 0.298, 0);
+  book2.rotation.y = -0.08;
+  const radio = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.13, 0.11), new THREE.MeshStandardMaterial({ color: 0x2c3035, roughness: 0.55, metalness: 0.2 }));
+  radio.position.set(0.11, 0.305, -0.02);
+  box1Props.add(crate, book1, book2, radio);
+
+  // Box 2: framed photo, mug, and notebook on top of the home desk.
+  const box2Props = new THREE.Group();
+  box2Props.position.set(DESK_CENTER.x, 0.74, DESK_CENTER.z);
+  const frame = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.17, 0.14), new THREE.MeshStandardMaterial({ color: 0x4b3523, roughness: 0.75 }));
+  frame.position.set(0.08, 0.085, -0.18);
+  frame.rotation.y = -0.25;
+  const mug = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.036, 0.095, 10), new THREE.MeshStandardMaterial({ color: 0xd9cbb2, roughness: 0.55 }));
+  mug.position.set(-0.06, 0.048, 0.18);
+  const notebook = new THREE.Mesh(new THREE.BoxGeometry(0.19, 0.018, 0.24), new THREE.MeshStandardMaterial({ color: 0x384d62, roughness: 0.85 }));
+  notebook.position.set(-0.04, 0.009, -0.02);
+  notebook.rotation.y = 0.18;
+  box2Props.add(frame, mug, notebook);
+
+  // Box 3: Kyle's folded yellowed note left on the living room floor.
+  const box3Props = new THREE.Group();
+  box3Props.position.set(PILE.x + 0.52, 0.026, PILE.z + 0.10);
+  const notePaper = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.005, 0.12), new THREE.MeshStandardMaterial({ color: 0xe6d6a8, roughness: 0.9 }));
+  notePaper.rotation.y = 0.42;
+  box3Props.add(notePaper);
+
+  keepsakes.add(box1Props, box2Props, box3Props);
+  function syncKeepsakes() {
+    box1Props.visible = unpacked >= 1;
+    box2Props.visible = unpacked >= 2;
+    box3Props.visible = unpacked >= 3;
+  }
+
   function syncPile() {
     while (pileGroup.children.length > pile) pileGroup.remove(pileGroup.children[pileGroup.children.length - 1]);
     while (pileGroup.children.length < pile) {
@@ -155,12 +249,26 @@ export function createDayOne(g, saveData, beginPlay) {
       box.rotation.y = r;
       pileGroup.add(box);
     }
+    syncKeepsakes();
     const world = scene.userData.colliders;
     if (world?.addHouse && pile > 0) {
       world.addHouse({ id: 'day-one-boxes', minX: PILE.x - 0.3, maxX: PILE.x + 0.85, minZ: PILE.z - 0.25, maxZ: PILE.z + 0.25 });
     } else world?.remove?.('day-one-boxes');
   }
   syncPile();
+
+  // --- Day 1 arrival chapter banner ("DAY 1 / MAPLE LANE") -------------------
+  const chapterEl = document.createElement('div');
+  chapterEl.className = 'day-one-chapter';
+  chapterEl.innerHTML = '<strong>DAY 1</strong><span>MAPLE LANE</span>';
+  document.body.appendChild(chapterEl);
+  let chapterShown = false;
+  function showChapterBanner() {
+    if (chapterShown) return;
+    chapterShown = true;
+    chapterEl.classList.add('is-visible');
+    window.setTimeout(() => chapterEl.classList.remove('is-visible'), 2600);
+  }
 
   const cargo = carObject().userData.pickupCargo;
   if (cargo) {
@@ -177,19 +285,71 @@ export function createDayOne(g, saveData, beginPlay) {
   const prompt = (verb) => (isMobile ? 'Tap to ' : 'Press E to ') + verb;
   const carrying = () => g.actions?.carrying;
 
+  let bedOpen = false;
+  let bedAnim = null;        // { from, to, start, duration }
+  let tailgateOpen = false;
+  let tailgateAnim = null;   // { from, to, start, duration }
+  let dragBoxAnim = null;    // { box, fromX, fromZ, toX, toZ, start, duration }
+  let pendingHideBox = null; // { box, at }
+  function animateBed(to, delayMs = 0, duration = 480) {
+    const cur = carObject()?.userData?.bedCover ? -carObject().userData.bedCover.rotation.z / 0.92 : (bedOpen ? 1 : 0);
+    bedOpen = to > 0.5;
+    bedAnim = { from: cur, to, start: performance.now() + delayMs, duration };
+  }
+  function animateTailgate(to, delayMs = 0, duration = 520) {
+    const cur = carObject()?.userData?.tailgate ? carObject().userData.tailgate.rotation.z / (Math.PI * 0.5) : (tailgateOpen ? 1 : 0);
+    tailgateOpen = to > 0.5;
+    tailgateAnim = { from: cur, to, start: performance.now() + delayMs, duration };
+  }
+
   const trunkSpot = new THREE.Object3D();
   trunkSpot.name = 'day-one-trunk';
   scene.add(trunkSpot);
   trunkSpot.getPoint = () => trunkTarget(); // the interact path reads the object's getPoint
-  trunkSpot.userData.getPrompt = () => prompt(`take a box (${trunk} left)`);
+  trunkSpot.userData.getPrompt = () => prompt(
+    bedOpen ? `drag & lift a box (${trunk} left)` : `open truck bed & tailgate (${trunk} left)`
+  );
   trunkSpot.userData.interact = (ctx) => {
     if (carrying()) { ctx?.toast?.('Your hands are full.'); return false; }
     if (trunk <= 0) return false;
+    const grabbedIndex = trunk - 1;
     trunk -= 1;
-    if (cargo) cargo.children[trunk].visible = false;
+    const boxMesh = cargo ? cargo.children[grabbedIndex] : null;
+    const needsOpen = !bedOpen;
+    const now = performance.now();
+    if (needsOpen) {
+      // 1. Unlatch & lift the hinged bed cover.
+      g.sfx?.play?.('click');
+      animateBed(1, 160, 440);
+      // 2. Unlatch the chrome tailgate handle & pull the tailgate down flat.
+      window.setTimeout(() => g.sfx?.play?.('click'), 740);
+      animateTailgate(1, 780, 520);
+    }
+    if (boxMesh) {
+      // 3. Visibly drag the 3D box along the bed floor out onto the lowered tailgate platform.
+      const dragDelay = needsOpen ? 1480 : 380;
+      const dragDur = needsOpen ? 460 : 440;
+      dragBoxAnim = {
+        box: boxMesh,
+        fromX: boxMesh.position.x,
+        fromZ: boxMesh.position.z,
+        toX: -2.62,
+        toZ: 0,
+        start: now + dragDelay,
+        duration: dragDur
+      };
+      // 4. Lift the box off the tailgate platform into your arms right as boxFrom triggers.
+      pendingHideBox = { box: boxMesh, at: now + (needsOpen ? 1990 : 870) };
+    }
+    if (trunk === 0) {
+      window.setTimeout(() => {
+        if (tailgateOpen && trunk === 0) animateTailgate(0, 0, 480);
+        if (bedOpen && trunk === 0) animateBed(0, 320, 480);
+      }, needsOpen ? 2750 : 1700);
+    }
     g.actions.setCarry('box');
     renderTask();
-    return 'liftBox';
+    return needsOpen ? 'openTruckBed' : 'reachTruckBox';
   };
 
   const pileSpot = new THREE.Object3D();
@@ -225,9 +385,24 @@ export function createDayOne(g, saveData, beginPlay) {
     { id: 'day-one-trunk', kind: 'trunk', object: trunkSpot, range: 2.4,
       getPoint: () => trunkTarget(),
       enabled: () => stage === 'unload' && trunk > 0 && carrying() !== 'box' && !g.mode.driving() && behindCar() },
-    { id: 'day-one-pile', kind: 'boxes', object: pileSpot, range: 2.6,
+    { id: 'day-one-pile', kind: 'boxes', object: pileSpot, range: 2.0,
       enabled: () => (stage === 'unload' && carrying() === 'box') || (stage === 'unpack' && pile > 0) }
   );
+
+  function triggerSamDoorKnock() {
+    // Rhythmic knock-knock-knock at the front door, and position Sam on your front walk.
+    const sam = g.npcs?.list?.find?.((n) => n && n.id === 'sam');
+    if (sam && sam.position) {
+      sam.position.x = 0.0;
+      sam.position.z = -3.7;
+    }
+    g.sfx?.play?.('click');
+    window.setTimeout(() => g.sfx?.play?.('click'), 220);
+    window.setTimeout(() => g.sfx?.play?.('click'), 440);
+    window.setTimeout(() => {
+      g.hud?.toast?.("Knock, knock… Sam is waiting out by your front path!");
+    }, 520);
+  }
 
   function finishUnpacking() {
     unpacking = null;
@@ -235,9 +410,18 @@ export function createDayOne(g, saveData, beginPlay) {
     unpacked += 1;
     syncPile();
     g.sfx?.play?.('pickup');
+    if (unpacked === 1) {
+      g.hud?.toast?.('Unpacked your books & radio.');
+    } else if (unpacked === 2) {
+      g.hud?.toast?.('Set up your desk.');
+    }
     if (pile === 0) {
       stage = 'phone';
       g.inbox?.add({ id: 'rita-welcome', from: 'Rita (Maple Lane Realty)', body: RITA_TEXT });
+      g.inbox?.add({ id: 'last-tenant-note', from: 'Folded Note (Under Floorboard)', body: TENANT_NOTE });
+      g.storyQuest?.onNoteFound?.();
+      g.hud?.toast?.('Found a folded note under the floorboards — check your Phone!');
+      window.setTimeout(triggerSamDoorKnock, 2400);
     }
     renderTask();
     g.prompt?.update();
@@ -246,27 +430,39 @@ export function createDayOne(g, saveData, beginPlay) {
 
   // --- conversations -----------------------------------------------------------
   const WELCOME = {
-    sam: ["Hang on, you're the one who just moved in? Welcome to the street!",
-      "I'm out walking most mornings and evenings, so you'll see plenty of me."],
-    june: ['Oh, you must be our new neighbour! I saw the boxes going in.',
-      'Come by any time. And try the coffee at Fuel & Go. It\'s better than it looks.']
+    sam: ["Hang on, you're the one who just moved in? Welcome to Maple Lane!",
+      "Brought you a snack for the first day — heard Kyle left in a rush. Ask Walt by the Trailer Park if you want the full story."],
+    june: ['Oh, you must be our new neighbour! I saw your pickup roll in off Route 9.',
+      "Stop by the Market and say hi to Vince. And try the coffee at Fuel & Go — Danny keeps it strong."],
+    vince: ["New face on Maple Lane, huh? I'm Vince — I run the Market.",
+      "Grab groceries whenever you need, and if you're looking for work later, ask around at the Laundromat or Fuel & Go."],
+    walt: ["Saw you hauling boxes into Kyle's old place. Name's Walt.",
+      "If you found his note, don't let it spook you — just keep your head on straight in this town."],
+    maya: ["You must be the newcomer down the block. I'm Dr. Maya at the Clinic.",
+      "Moving's rough on anyone — remember to eat and get some sleep before you burn out."],
+    marcus: ["Hey — saw that pickup parked across from the house. I'm Marcus.",
+      "Good truck. Keep it fueled up at Fuel & Go and you'll be set."]
   };
   function pagesFor(id) {
     if (id === 'rita') {
       if (stage === 'realtor') {
         return [
-          { lines: ["You made it! I'm Rita, from Maple Lane Realty.", 'Welcome home. How was the drive in?'] },
-          { lines: ["All the paperwork's signed, so there's just one thing left."],
+          { lines: ["You made it! I'm Rita, from Maple Lane Realty.", "Previous tenant cleared out in a hurry, so you got the place cheap."] },
+          { lines: ["Bills come due fast out here, so meet Vince at the Market and Dottie at the Laundromat if you need cash.", "All the paperwork's signed — just one thing left."],
             action: { label: 'Take the keys', run: giveKeys },
             response: ["There you go. Front door, and the little one's for the mailbox.",
               'Get those boxes out of the truck bed and make yourself at home.'] }
         ];
       }
       return [{ lines: ["I'd help with the boxes, but my back's retired even if I'm not.",
-        'The Market is up the street, and Dottie at the laundromat is always looking for help.'] }];
+        'Vince at the Market and Dottie at the Laundromat are good folks to know first.'] }];
     }
     if (WELCOME[id] && !greeted.has(id) && stage !== 'realtor') {
       greeted.add(id);
+      if (id === 'sam') {
+        g.inventory?.add?.({ id: 'snack', count: 1 });
+        g.hud?.toast?.('Sam gave you a housewarming snack!');
+      }
       return [{ lines: WELCOME[id] }];
     }
     return [];
@@ -297,42 +493,42 @@ export function createDayOne(g, saveData, beginPlay) {
 
   const press = isMobile ? 'tap the prompt' : 'press E';
   function renderTask() {
-    const dismiss = isMobile ? 'Skip tutorial' : 'Skip tutorial [X]';
+    const dismiss = isMobile ? '×' : 'Skip [X]';
+    action.setAttribute('aria-label', stage === 'day' ? 'Finish tutorial' : 'Skip tutorial');
     switch (stage) {
       case 'realtor':
         if (arriving) {
-          show('You made it', isMobile ? 'Tap to get out of the pickup.' : 'Press E to get out of the pickup.', dismiss);
+          show('You made it', isMobile ? 'Tap to exit the pickup.' : 'Press E to get out of the pickup.', dismiss);
           break;
         }
-        show('Meet your realtor', (isMobile
-          ? 'Use the left stick to walk and drag the right side of the screen to look. '
-          : 'Walk with WASD and look with the mouse. ') +
-          `Rita is waiting in front of your house across the street. Cross at the crosswalk and ${press} to talk.`, dismiss);
+        show('Meet Rita', (isMobile
+          ? 'Cross to your house and tap to talk to Rita.'
+          : 'Walk with WASD, look with mouse. Cross to your house and press E to talk to Rita.'), dismiss);
         break;
       case 'unload':
-        show('Unload the truck', carrying() === 'box'
-          ? `Carry the box inside and ${press} by the living-room wall to set it down. ${trunk} left in the truck bed.`
-          : `Go to the back of your truck and ${press} to take a box. ${trunk} left in the truck bed.`, dismiss);
+        show('Unload truck', carrying() === 'box'
+          ? `Set box by living-room wall (${trunk} left).`
+          : `Take a box from the truck bed (${trunk} left).`, dismiss);
         break;
       case 'unpack':
-        show('Unpack', `Open each box in the living room (${press}) and put your things away. ${pile} to go.`, dismiss);
+        show('Unpack', `Open each box inside (${pile} left).`, dismiss);
         break;
       case 'phone':
-        show('Check your phone', 'Rita sent you a message. Open the phone from the HUD. The map shows where things are, and Tasks keeps track of favours and work.', dismiss);
+        show('Check Phone', 'New message from Rita & a folded note from Kyle.', dismiss);
         break;
       case 'market':
-        show('Walk to Maple Lane Market', `Follow the minimap route and use a marked crossing. At the market, ${press} to browse or talk.`, dismiss);
+        show('Meet Maple Lane', 'Follow the map to the Market or talk to Sam, June & Walt.', dismiss);
         break;
       case 'day':
-        show('Make the day your own', 'Browse the market, ask a neighbour about a favour, or explore the park. Check your needs as you go and use the bed at home when you’re ready to end the day.',
-          isMobile ? 'Finish tutorial' : 'Finish tutorial [X]');
+        show('Day 1', 'Explore town, take a shift, or sleep at home to end the day.',
+          isMobile ? '×' : 'Done [X]');
         break;
     }
   }
 
   // --- minimap guidance ------------------------------------------------------------
   const guides = {
-    rita: { id: 'day-one-rita', name: 'Rita', position: () => (rita ? { x: rita.position.x, z: rita.position.z } : { x: 0.95, z: -3.25 }) },
+    rita: { id: 'day-one-rita', name: 'Rita', position: () => (rita ? { x: rita.position.x, z: rita.position.z } : { x: 0.0, z: -4.40 }) },
     trunk: { id: 'day-one-trunk', name: 'Your pickup', position: () => { const p = trunkPoint(); return { x: p.x, z: p.z }; } },
     home: { id: 'day-one-home', name: 'Your front door', position: () => ({ x: 0, z: -5.2 }) }
   };
@@ -351,8 +547,13 @@ export function createDayOne(g, saveData, beginPlay) {
 
   function finishTutorial() {
     if (stage === 'realtor') giveKeys();
+    doorUnlocked = true;
     // Leave boxes already delivered to the living room in place.
     if (cargo) for (const box of cargo.children) box.visible = false;
+    dragBoxAnim = null;
+    pendingHideBox = null;
+    if (tailgateOpen) animateTailgate(0, 0, 420);
+    if (bedOpen) animateBed(0, 240, 420);
     stage = 'done';
     panel.hidden = true;
     ritaLeaves();
@@ -391,14 +592,74 @@ export function createDayOne(g, saveData, beginPlay) {
     draw: intro.draw,
     get opening() { return intro.active; },
     update() {
-      if (unpacking && performance.now() - unpacking >= UNPACK_SECONDS * 1000) finishUnpacking();
+      const now = performance.now();
+      if (bedAnim) {
+        const raw = (now - bedAnim.start) / bedAnim.duration;
+        if (raw >= 0) {
+          const t = Math.min(1, raw);
+          const ease = t * t * (3 - 2 * t);
+          carObject()?.userData?.setBedOpen?.(THREE.MathUtils.lerp(bedAnim.from, bedAnim.to, ease));
+          if (t >= 1) bedAnim = null;
+        }
+      }
+      if (tailgateAnim) {
+        const raw = (now - tailgateAnim.start) / tailgateAnim.duration;
+        if (raw >= 0) {
+          const t = Math.min(1, raw);
+          const ease = t * t * (3 - 2 * t);
+          carObject()?.userData?.setTailgateOpen?.(THREE.MathUtils.lerp(tailgateAnim.from, tailgateAnim.to, ease));
+          if (t >= 1) tailgateAnim = null;
+        }
+      }
+      if (dragBoxAnim) {
+        const raw = (now - dragBoxAnim.start) / dragBoxAnim.duration;
+        if (raw >= 0) {
+          const t = Math.min(1, raw);
+          const ease = t * t * (3 - 2 * t);
+          dragBoxAnim.box.position.x = THREE.MathUtils.lerp(dragBoxAnim.fromX, dragBoxAnim.toX, ease);
+          dragBoxAnim.box.position.z = THREE.MathUtils.lerp(dragBoxAnim.fromZ, dragBoxAnim.toZ, ease);
+          if (t >= 1) dragBoxAnim = null;
+        }
+      }
+      if (pendingHideBox && now >= pendingHideBox.at) {
+        pendingHideBox.box.visible = false;
+        g.sfx?.play?.('pickup');
+        pendingHideBox = null;
+      }
+      if (tailgateOpen && g.mode.driving() && !tailgateAnim) {
+        animateTailgate(0, 0, 420);
+      }
+      if (bedOpen && g.mode.driving() && !bedAnim) {
+        animateBed(0, 220, 420);
+      }
+      if (unpacking) {
+        const progress = Math.min(1, (now - unpacking) / (UNPACK_SECONDS * 1000));
+        // Fold the top moving box's cardboard flaps open as you unpack it.
+        const topBox = pileGroup.children[pileGroup.children.length - 1];
+        if (topBox && topBox.userData.flaps) {
+          const open = Math.min(1, progress * 1.45);
+          const ease = open * open * (3 - 2 * open);
+          const angle = ease * (Math.PI * 0.68);
+          topBox.userData.flaps.left.rotation.z = angle;
+          topBox.userData.flaps.right.rotation.z = -angle;
+          topBox.userData.flaps.strip.visible = progress < 0.14;
+        }
+        if (progress >= 1) finishUnpacking();
+      }
       if (!g.mode.started() || stage === 'done') return;
       if (arriving && !g.mode.driving()) {
         arriving = false;
+        showChapterBanner();
+        // Gently face across the street toward Rita and your new house.
+        if (player?.rotation) {
+          const dx = 0.0 - player.position.x;
+          const dz = -4.40 - player.position.z;
+          player.rotation.y = Math.atan2(-dx, -dz);
+        }
         renderTask();
       }
       const phoneOpen = g.phone.isOpen();
-      panel.hidden = g.mode.menuOpen() && !phoneOpen;
+      panel.hidden = (g.mode.menuOpen() && !phoneOpen) || !!g.cutscene?.isActive?.();
       const prior = stage;
       if (stage === 'phone' && phoneOpen) stage = 'market';
       if (stage === 'realtor') guide('rita');
@@ -423,10 +684,17 @@ export function createDayOne(g, saveData, beginPlay) {
     },
     /** Extra dialogue pages for Rita and the neighbours' welcome. */
     pagesFor,
+    /** Track which neighbour intro cutscenes have already played. */
+    hasSeenIntro: (id) => seenIntros.has(id),
+    markIntroSeen(id) {
+      if (!id || seenIntros.has(id)) return;
+      seenIntros.add(id);
+      g.save();
+    },
     /** Something in the task text depends on what you carry; refresh it. */
     refresh: renderTask,
     hide() { if (!intro.active) panel.hidden = true; },
     get stage() { return stage; },
-    serialize: () => ({ stage, pile, unpacked, greeted: [...greeted] })
+    serialize: () => ({ stage, pile, unpacked, doorUnlocked, greeted: [...greeted], seenIntros: [...seenIntros] })
   };
 }

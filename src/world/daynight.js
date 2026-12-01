@@ -7,42 +7,42 @@ export const LIGHT_UPDATE_INTERVAL = 1 / LIGHT_UPDATE_HZ;
 
 // three r169 uses physical light units (no legacy x PI), so daytime intensities sit
 // around 3x the old values; night keys are unchanged so nights stay dark.
-// Midday: slightly cooler sky, warmer but less blown-out sun, richer ground bounce.
+// Midday: bright, slightly hazy small-town daylight with crisp sun-to-shadow contrast.
 const DAY = {
-  skyTop: 0x3a7ab0,
-  skyBottom: 0xb8d4e8,
-  fog: 0xb8d4e8,
-  hemiSky: 0x7eb0d8,
-  hemiGround: 0x2a4a28,
-  hemiInt: 1.1,
-  ambient: 0xe8dcc8,
-  ambientInt: 0.35,
-  sun: 0xffd8a0,
-  sunInt: 3.0,
+  skyTop: 0x4a7ea4,
+  skyBottom: 0xc2d2dc,
+  fog: 0xc2d2dc,
+  hemiSky: 0x90b4cc,
+  hemiGround: 0x344632,
+  hemiInt: 1.18,
+  ambient: 0xe4dfd4,
+  ambientInt: 0.38,
+  sun: 0xffe4bc,
+  sunInt: 3.35,
   sunPos: [22, 32, 16],
-  exponent: 0.75,
+  exponent: 0.78,
   interior: 0
 };
 
 export const LIGHT_KEYS = [
-  // Deep night — cool blue-grey, low fill, soft moon-like sun
-  { m: 0, skyTop: 0x080c18, skyBottom: 0x10182a, fog: 0x10182a, hemiSky: 0x2a3a58, hemiGround: 0x121810, hemiInt: 0.12, ambient: 0x141c2c, ambientInt: 0.06, sun: 0xa8b8e0, sunInt: 0.06, sunPos: [-8, 22, -24], exponent: 1.15, interior: 1 },
-  { m: 4 * 60, skyTop: 0x080c18, skyBottom: 0x10182a, fog: 0x10182a, hemiSky: 0x2a3a58, hemiGround: 0x121810, hemiInt: 0.12, ambient: 0x141c2c, ambientInt: 0.06, sun: 0xa8b8e0, sunInt: 0.06, sunPos: [-4, 20, -24], exponent: 1.15, interior: 1 },
-  // Dawn — muted purple/orange, restrained intensity
-  { m: 5 * 60 + 30, skyTop: 0x5a3a68, skyBottom: 0xd88860, fog: 0xc87858, hemiSky: 0xc09080, hemiGround: 0x2e3a22, hemiInt: 0.55, ambient: 0xe8b898, ambientInt: 0.2, sun: 0xee8050, sunInt: 0.9, sunPos: [36, 6, 8], exponent: 0.85, interior: 0.7 },
-  // Morning
-  { m: 7 * 60, skyTop: 0x5a98c0, skyBottom: 0xd8c8a8, fog: 0xd0c0a0, hemiSky: 0xa0c8e8, hemiGround: 0x2a4a28, hemiInt: 0.95, ambient: 0xe8d8c0, ambientInt: 0.3, sun: 0xffc890, sunInt: 2.3, sunPos: [30, 18, 14], exponent: 0.75, interior: 0.2 },
+  // Deep night — gritty blue-slate, low fill, cool moonlit shadows
+  { m: 0, skyTop: 0x080d1a, skyBottom: 0x121b2c, fog: 0x121b2c, hemiSky: 0x2c3e5c, hemiGround: 0x141a16, hemiInt: 0.16, ambient: 0x182234, ambientInt: 0.08, sun: 0xa6bce4, sunInt: 0.09, sunPos: [-8, 22, -24], exponent: 1.15, interior: 1 },
+  { m: 4 * 60, skyTop: 0x080d1a, skyBottom: 0x121b2c, fog: 0x121b2c, hemiSky: 0x2c3e5c, hemiGround: 0x141a16, hemiInt: 0.16, ambient: 0x182234, ambientInt: 0.08, sun: 0xa6bce4, sunInt: 0.09, sunPos: [-4, 20, -24], exponent: 1.15, interior: 1 },
+  // Dawn — hazy slate-purple & dusty amber
+  { m: 5 * 60 + 30, skyTop: 0x564668, skyBottom: 0xd49272, fog: 0xc4866a, hemiSky: 0xba968a, hemiGround: 0x303a28, hemiInt: 0.62, ambient: 0xe4be9e, ambientInt: 0.24, sun: 0xf28c5a, sunInt: 1.2, sunPos: [36, 6, 8], exponent: 0.85, interior: 0.7 },
+  // Morning — bright, slightly hazy
+  { m: 7 * 60, skyTop: 0x5c90b4, skyBottom: 0xd8d0bc, fog: 0xd0c8b4, hemiSky: 0xa4c4dc, hemiGround: 0x32462e, hemiInt: 1.05, ambient: 0xe6dcc8, ambientInt: 0.34, sun: 0xffd29c, sunInt: 2.7, sunPos: [30, 18, 14], exponent: 0.78, interior: 0.2 },
   // Midday
   { m: 10 * 60, ...DAY },
-  // Early afternoon — softer direct sun with neutral bounce in shaded areas
-  { m: 13 * 60, skyTop: 0x4a98d0, skyBottom: 0xb8d8ec, fog: 0xb8d8ec, hemiSky: 0x90c0e8, hemiGround: 0x47503d, hemiInt: 1.2, ambient: 0xece7dc, ambientInt: 0.4, sun: 0xffe8cc, sunInt: 2.65, sunPos: [8, 40, 18], exponent: 0.7, interior: 0 },
-  // Golden hour — warmer, deeper
-  { m: 17 * 60 + 30, skyTop: 0xc07038, skyBottom: 0xd8a068, fog: 0xc89058, hemiSky: 0xd8a878, hemiGround: 0x3a4820, hemiInt: 0.8, ambient: 0xe8c090, ambientInt: 0.28, sun: 0xffaa62, sunInt: 1.85, sunPos: [-26, 14, 14], exponent: 0.75, interior: 0.25 },
-  // Dusk
-  { m: 19 * 60 + 30, skyTop: 0x1e2a52, skyBottom: 0xa05840, fog: 0x704050, hemiSky: 0xa87060, hemiGround: 0x1e2e18, hemiInt: 0.4, ambient: 0xe09870, ambientInt: 0.15, sun: 0xee6030, sunInt: 0.5, sunPos: [-30, 4, 10], exponent: 0.9, interior: 0.7 },
+  // Early afternoon — bright hazy daylight with clean shadows
+  { m: 13 * 60, skyTop: 0x528eb8, skyBottom: 0xc6d8e4, fog: 0xc6d8e4, hemiSky: 0x98bcd8, hemiGround: 0x485040, hemiInt: 1.25, ambient: 0xe8e4da, ambientInt: 0.42, sun: 0xffeacc, sunInt: 3.1, sunPos: [8, 40, 18], exponent: 0.74, interior: 0 },
+  // Golden hour — warm sun against readable shadow fill
+  { m: 17 * 60 + 30, skyTop: 0xa46c48, skyBottom: 0xd8a678, fog: 0xc8986e, hemiSky: 0xd0a888, hemiGround: 0x3a4428, hemiInt: 0.88, ambient: 0xe4c29c, ambientInt: 0.30, sun: 0xffb268, sunInt: 2.35, sunPos: [-26, 14, 14], exponent: 0.76, interior: 0.25 },
+  // Dusk — moody blue-slate zenith, burnt horizon
+  { m: 19 * 60 + 30, skyTop: 0x202e52, skyBottom: 0x9e604c, fog: 0x6e4a56, hemiSky: 0x9e766c, hemiGround: 0x222e1c, hemiInt: 0.46, ambient: 0xd49878, ambientInt: 0.18, sun: 0xee6a3c, sunInt: 0.68, sunPos: [-30, 4, 10], exponent: 0.9, interior: 0.7 },
   // Evening into night
-  { m: 21 * 60, skyTop: 0x0c1220, skyBottom: 0x141c30, fog: 0x141c30, hemiSky: 0x2a3a58, hemiGround: 0x121810, hemiInt: 0.12, ambient: 0x141c2c, ambientInt: 0.06, sun: 0xa8b8e0, sunInt: 0.08, sunPos: [-16, 20, -22], exponent: 1.1, interior: 1 },
-  { m: MINUTES_PER_DAY, skyTop: 0x080c18, skyBottom: 0x10182a, fog: 0x10182a, hemiSky: 0x2a3a58, hemiGround: 0x121810, hemiInt: 0.12, ambient: 0x141c2c, ambientInt: 0.06, sun: 0xa8b8e0, sunInt: 0.06, sunPos: [-8, 22, -24], exponent: 1.15, interior: 1 }
+  { m: 21 * 60, skyTop: 0x0b1222, skyBottom: 0x152034, fog: 0x152034, hemiSky: 0x2c3e5c, hemiGround: 0x141a16, hemiInt: 0.16, ambient: 0x182234, ambientInt: 0.08, sun: 0xa6bce4, sunInt: 0.10, sunPos: [-16, 20, -22], exponent: 1.1, interior: 1 },
+  { m: MINUTES_PER_DAY, skyTop: 0x080d1a, skyBottom: 0x121b2c, fog: 0x121b2c, hemiSky: 0x2c3e5c, hemiGround: 0x141a16, hemiInt: 0.16, ambient: 0x182234, ambientInt: 0.08, sun: 0xa6bce4, sunInt: 0.09, sunPos: [-8, 22, -24], exponent: 1.15, interior: 1 }
 ];
 
 // Raised once the roof cast a proper shadow (sun no longer leaks onto the floor).
@@ -98,9 +98,13 @@ function applySample(scene, sample, quality = {}) {
   if (!scene) return sample;
   const sky = scene.getObjectByName('sky');
   if (sky && sky.material && sky.material.uniforms) {
-    sky.material.uniforms.topColor.value.setHex(sample.skyTop);
-    sky.material.uniforms.bottomColor.value.setHex(sample.skyBottom);
-    if (sky.material.uniforms.exponent) sky.material.uniforms.exponent.value = sample.exponent;
+    const u = sky.material.uniforms;
+    u.topColor.value.setHex(sample.skyTop);
+    u.bottomColor.value.setHex(sample.skyBottom);
+    if (u.exponent) u.exponent.value = sample.exponent;
+    if (u.sunDir && sample.sunPos) u.sunDir.value.set(sample.sunPos[0], sample.sunPos[1], sample.sunPos[2]).normalize();
+    if (u.sunColor) u.sunColor.value.setHex(sample.sun);
+    if (u.nightFactor) u.nightFactor.value = sample.interior;
   }
   if (scene.background && scene.background.isColor) scene.background.setHex(sample.fog);
   else scene.background = new THREE.Color(sample.fog);

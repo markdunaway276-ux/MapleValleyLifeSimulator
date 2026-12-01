@@ -6,6 +6,30 @@
 
 export const APPEARANCE_SLOTS = [
   {
+    id: 'outfit',
+    name: 'Outfit',
+    kind: 'chip',
+    options: [
+      { id: 'casual', name: 'Casual Jacket', color: '#4a90d9' },
+      { id: 'workwear', name: 'Town Clerk', color: '#3b6a5a' },
+      { id: 'street', name: 'Relaxed Tee', color: '#7a5c46' },
+      { id: 'cozy', name: 'Cozy Sweater', color: '#9c5c4e' },
+      { id: 'classic', name: 'Classic Coat', color: '#58526e' }
+    ]
+  },
+  {
+    id: 'accessory',
+    name: 'Accessory',
+    kind: 'chip',
+    options: [
+      { id: 'none', name: 'None', color: '#4b5563' },
+      { id: 'cap', name: 'Baseball Cap', color: '#3b6998' },
+      { id: 'beanie', name: 'Knit Beanie', color: '#9c4c3c' },
+      { id: 'glasses', name: 'Glasses', color: '#272a30' },
+      { id: 'backpack', name: 'Daypack', color: '#5b6d48' }
+    ]
+  },
+  {
     id: 'skin',
     name: 'Skin',
     options: [
@@ -46,13 +70,42 @@ export const APPEARANCE_SLOTS = [
       { id: 'gray', name: 'Gray', color: '#6b6e75' },
       { id: 'cream', name: 'Cream', color: '#d8d0be' }
     ]
+  },
+  {
+    id: 'hair',
+    name: 'Hair',
+    options: [
+      { id: 'espresso', name: 'Espresso', color: '#2e231c' },
+      { id: 'chestnut', name: 'Chestnut', color: '#5c3a24' },
+      { id: 'auburn', name: 'Auburn', color: '#843e26' },
+      { id: 'blonde', name: 'Blonde', color: '#cfa866' },
+      { id: 'black', name: 'Jet Black', color: '#181a1f' },
+      { id: 'silver', name: 'Silver', color: '#a7aeb8' },
+      { id: 'slate', name: 'Slate', color: '#475569' }
+    ]
+  },
+  {
+    id: 'shoes',
+    name: 'Shoes',
+    options: [
+      { id: 'charcoal', name: 'Charcoal', color: '#2d333d' },
+      { id: 'white', name: 'White', color: '#dfe4ec' },
+      { id: 'tan', name: 'Tan', color: '#9b7248' },
+      { id: 'navy', name: 'Navy', color: '#24344d' },
+      { id: 'crimson', name: 'Crimson', color: '#9e3535' },
+      { id: 'olive', name: 'Olive', color: '#4c5b3a' }
+    ]
   }
 ];
 
 export const DEFAULT_APPEARANCE = {
+  outfit: 'casual',
+  accessory: 'none',
   skin: 'light',
   shirt: 'sky',
-  pants: 'navy'
+  pants: 'navy',
+  hair: 'espresso',
+  shoes: 'charcoal'
 };
 
 export function getSlot(id, slots = APPEARANCE_SLOTS) {

@@ -33,9 +33,20 @@ const CSS = `
 }
 #hud-mute.is-visible { display: flex; }
 #hud-mute:hover, #hud-mute:focus { opacity: 1; background: rgba(0, 0, 0, 0.85); outline: none; }
-/* Align with the camera button, which sits to the left of Bag on a phone. */
+/* Single neat right-hand column on mobile (under Bag / Phone / Pause / View). */
 body.mobile #hud-mute {
-  right: calc(max(12px, env(safe-area-inset-right)) + 76px);
+  top: calc(max(10px, env(safe-area-inset-top)) + 184px);
+  right: max(10px, env(safe-area-inset-right));
+  width: 40px; height: 40px; min-width: 40px; min-height: 40px;
+  font-size: 18px;
+}
+@media (max-height: 500px) {
+  body.mobile #hud-mute {
+    top: max(8px, env(safe-area-inset-top));
+    right: calc(max(10px, env(safe-area-inset-right)) + 170px);
+    width: 36px; height: 36px; min-width: 36px; min-height: 36px;
+    font-size: 16px;
+  }
 }
 `;
 

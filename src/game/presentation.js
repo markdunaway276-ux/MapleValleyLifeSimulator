@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { bevelBox } from '../world/shapes.js';
 import { HIDDEN_FROM_FP_LAYER } from '../world/playerBody.js';
 import { addPhoneGrip } from './phoneGrip.js';
+import { attachPhoneHand } from './phoneHand.js';
+import { loadGltf } from '../world/gltf.js';
 
 const RAISE_SECONDS = 0.42;
 const FOCUS_SECONDS = 0.28;
@@ -82,7 +84,9 @@ export function createPresentation({ camera, scene, mode, playerBody, actionRig 
   gripMaterial.emissiveIntensity = 0;
   const fallbackGrip = new THREE.Group();
   third.phone.add(fallbackGrip);
+  const simpleGripStart = first.phone.children.length;
   const poseThumbs = [addPhoneGrip(first.phone, gripMaterial, true), addPhoneGrip(fallbackGrip, gripMaterial, false)];
+  const simpleGrip = first.phone.children.slice(simpleGripStart);
 
   const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.030, 0.037, 0.102, 10), arm.sleeve);
   sleeve.position.set(0.063, -0.142, -0.044);
@@ -95,6 +99,8 @@ export function createPresentation({ camera, scene, mode, playerBody, actionRig 
   wristSkin.rotation.copy(sleeve.rotation);
   first.phone.add(wristSkin);
   camera.add(first.phone);
+  // The realistic hand replaces the simple-shape grip (and its wrist) once loaded.
+  const phoneHand = attachPhoneHand(first.phone, { load: loadGltf, hide: [...simpleGrip, wristSkin] });
 
   // The handset stays attached to the wrist throughout the raise.
   const wrist = new THREE.Group();
@@ -113,6 +119,20 @@ export function createPresentation({ camera, scene, mode, playerBody, actionRig 
   font: 600 13px system-ui, sans-serif; touch-action: manipulation; cursor: pointer;
 }
 #hud-camera-view[aria-pressed="true"] { background: #34534d; }
+body.mobile #hud-camera-view {
+  top: calc(max(10px, env(safe-area-inset-top)) + 138px);
+  right: max(10px, env(safe-area-inset-right));
+  width: 40px; height: 40px;
+  font-size: 12px;
+}
+@media (max-height: 500px) {
+  body.mobile #hud-camera-view {
+    top: max(8px, env(safe-area-inset-top));
+    right: calc(max(10px, env(safe-area-inset-right)) + 128px);
+    width: 36px; height: 36px;
+    font-size: 11px;
+  }
+}
 `;
   document.head.append(style);
   const toggle = document.createElement('button');
@@ -198,20 +218,23 @@ export function createPresentation({ camera, scene, mode, playerBody, actionRig 
     thumbOffset.x = THREE.MathUtils.lerp(thumbOffset.x, pressing ? (touch.x - 1) * SCREEN_WIDTH : 0, settle);
     thumbOffset.y = THREE.MathUtils.lerp(thumbOffset.y, pressing ? (0.78 - touch.y) * SCREEN_HEIGHT : 0, settle);
     for (const poseThumb of poseThumbs) poseThumb(thumbOffset.x, thumbOffset.y, pressing);
+    if (raise > 0) phoneHand.pose(thumbOffset.x, thumbOffset.y, pressing);
     const evening = THREE.MathUtils.smoothstep(minutes, 18 * 60, 20 * 60);
     const morning = 1 - THREE.MathUtils.smoothstep(minutes, 5 * 60, 7 * 60);
     gripMaterial.color.copy(arm.material.color);
     gripMaterial.emissiveIntensity = glow * (evening + morning) * 0.42;
+    phoneHand.setSkin(arm.material.color.getHex(), gripMaterial.emissiveIntensity);
     const walk = canUseThird() && !open && moved > 0.001;
     if (walk) stride += moved * 6;
     swing = THREE.MathUtils.lerp(swing, walk ? 0.38 : 0, 1 - Math.exp(-15 * delta));
     const stepAngle = Math.sin(stride) * swing;
     playerBody.legs[0].rotation.x = stepAngle;
     playerBody.legs[1].rotation.x = -stepAngle;
-    arm.shoulder.rotation.x = 0.79 * pose + stepAngle * 0.65 * (1 - pose);
-    arm.elbow.rotation.x = 1.38 * pose;
-    wrist.rotation.set(-2.28 * pose, 0.14 * pose, -0.08 * pose);
-    playerBody.updateRig(delta, walk ? moved : 0, pose, wrist, pressing ? 1 : 0);
+    const thirdPose = (thirdPerson && canUseThird() && focus < 0.75) ? pose : 0;
+    arm.shoulder.rotation.x = 0.79 * thirdPose + stepAngle * 0.65 * (1 - thirdPose);
+    arm.elbow.rotation.x = 1.38 * thirdPose;
+    wrist.rotation.set(-2.28 * thirdPose, 0.14 * thirdPose, -0.08 * thirdPose);
+    playerBody.updateRig(delta, walk ? moved : 0, thirdPose, wrist, pressing ? 1 : 0);
     first.phone.position.set(0.21 - 0.105 * pose, -0.42 + 0.28 * pose, -0.42);
     first.phone.rotation.set(0.5 * (1 - pose), 0.16, -0.2 * (1 - pose));
     first.phone.scale.setScalar(1);
@@ -275,19 +298,20 @@ export function createPresentation({ camera, scene, mode, playerBody, actionRig 
         if (focus < 0.75) camera.layers.enable(HIDDEN_FROM_FP_LAYER);
       }
     }
+    const isThirdActive = inThird && focus < 0.75;
     first.phone.visible = raise > 0 && (!inThird || focus >= 0.75);
-    third.phone.visible = raise > 0 && inThird && focus < 0.75;
-    const usingRig = playerBody.showRig(inThird && focus < 0.75);
-    const mount = usingRig ? playerBody.rigSocket : wrist;
+    third.phone.visible = raise > 0 && isThirdActive;
+    const usingRig = playerBody.showRig(true, { firstPerson: !isThirdActive });
+    const mount = (usingRig && isThirdActive) ? playerBody.rigSocket : wrist;
     if (third.phone.parent !== mount) mount.add(third.phone);
-    third.phone.position.set(usingRig ? -0.024 : 0, usingRig ? 0.089 : 0.049, usingRig ? 0.018 : 0);
-    fallbackGrip.visible = !usingRig;
+    third.phone.position.set(usingRig && isThirdActive ? -0.024 : 0, usingRig && isThirdActive ? 0.089 : 0.049, usingRig && isThirdActive ? 0.018 : 0);
+    fallbackGrip.visible = !(usingRig && isThirdActive);
     if (actionRig && (inThird || raise > 0)) actionRig.visible = false;
 
     try {
       render();
     } finally {
-      playerBody.showRig(false);
+      playerBody.showRig(true, { firstPerson: true });
       if (actionRig) actionRig.visible = actionsVisible;
       camera.position.copy(eye);
       camera.quaternion.copy(orientation);
@@ -296,26 +320,38 @@ export function createPresentation({ camera, scene, mode, playerBody, actionRig 
     }
   }
 
-  function capture(render, source, { yaw = 0, pitch = 0 } = {}) {
+  function capture(render, source, { yaw = 0, pitch = 0, zoom = 1, filter = 'none' } = {}) {
     const firstVisible = first.phone.visible;
     const thirdVisible = third.phone.visible;
     const actionsVisible = actionRig?.visible;
     const saved = camera.quaternion.clone();
+    const savedFov = camera.fov;
     const look = new THREE.Euler().setFromQuaternion(saved, 'YXZ');
     look.y += yaw;
     look.x = THREE.MathUtils.clamp(look.x + pitch, -1.45, 1.45);
     first.phone.visible = third.phone.visible = false;
     if (actionRig) actionRig.visible = false;
     camera.quaternion.setFromEuler(look);
+    const z = Math.max(1, Math.min(2.5, Number(zoom) || 1));
+    if (z !== 1) {
+      camera.fov = savedFov / z;
+      camera.updateProjectionMatrix();
+    }
     try {
       render();
       const photo = document.createElement('canvas');
-      const scale = Math.min(1, 480 / Math.max(source.width, source.height));
+      const scale = Math.min(1, 560 / Math.max(source.width, source.height));
       photo.width = Math.max(1, Math.round(source.width * scale));
       photo.height = Math.max(1, Math.round(source.height * scale));
-      photo.getContext('2d').drawImage(source, 0, 0, photo.width, photo.height);
-      return photo.toDataURL('image/jpeg', 0.76);
+      const pctx = photo.getContext('2d');
+      if (filter && filter !== 'none' && 'filter' in pctx) pctx.filter = filter;
+      pctx.drawImage(source, 0, 0, photo.width, photo.height);
+      return photo.toDataURL('image/jpeg', 0.80);
     } finally {
+      if (camera.fov !== savedFov) {
+        camera.fov = savedFov;
+        camera.updateProjectionMatrix();
+      }
       camera.quaternion.copy(saved);
       camera.updateMatrixWorld();
       if (actionRig) actionRig.visible = actionsVisible;

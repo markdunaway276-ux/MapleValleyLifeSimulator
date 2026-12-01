@@ -1,8 +1,367 @@
-export const WHATS_NEW = {
-  title: 'A Maple Lane story',
-  changes: [
-    'The title screen now looks out over Maple Lane with the pickup parked out front and lighting that follows your device clock.',
-    'The Route 9 opening has new titles, a welcome sign at the town entrance, and a smooth hand-off to the driver’s seat.',
-    'After watching the intro once, hold the skip control on later viewings to jump to the arrival.'
-  ]
-};
+/**
+ * "What's New" patch notes shown from the title screen.
+ *
+ * Whoever ships an update (Claude, ChatGPT, Gemini) adds an entry at the TOP
+ * with a higher version. The title screen shows a NEW badge until the
+ * player opens What's New for the latest version.
+ */
+
+export const CHANGELOG = [
+  {
+    version: '0.26',
+    date: '2026-11-28',
+    title: 'Cozy Home Interior & Curb Appeal Overhaul',
+    notes: [
+      'Added crisp white baseboards, crown moulding, doorway casings, wooden window sills, brass curtain rods, and soft sage-linen curtains across the living room, bedroom, and kitchen.',
+      'Built a cozy interactive brick hearth fireplace in the living room with flickering embers and warm light (press E to light/extinguish for +8 Energy).',
+      'Upgraded the kitchen with upper wall cabinets, a stainless steel sink & gooseneck faucet, hanging copper/steel cookware rack, and warm under-cabinet glow.',
+      'Polished the bedroom and bathroom with an interactive standing full-length mirror, glowing bedside lamp & alarm clock, backlit bathroom vanity mirror, chrome rain showerhead, and folded towel rack.',
+      'Upgraded the front yard with a brass "14 MAPLE LANE" house plaque, woven welcome mat, and 6 warm glowing solar pathway lights along the stone walkway.'
+    ]
+  },
+  {
+    version: '0.25',
+    date: '2026-11-28',
+    title: 'Gas Station Hoses, Canopy Glow & Store Details',
+    notes: [
+      'Added smooth hanging rubber fuel hoses and chrome nozzles in holsters on both sides of all 4 fuel pumps.',
+      'Mounted 8 recessed glowing canopy LED light panels with soft warm asphalt light pools that illuminate the forecourt at dusk and night.',
+      'Added glowing cherry & blue-raspberry slushie barrels with spinning swirl paddles plus gentle rising steam wisps above the coffee pots.',
+      'Dressed the storefront with a "BAGGED ICE" emblem, a wire-mesh Propane Exchange Cage stocked with cylinders, entrance planter boxes, overhead aisle signs, a convex chrome security mirror, and a glowing green register readout.'
+    ]
+  },
+  {
+    version: '0.24',
+    date: '2026-11-28',
+    title: 'Maple Lane Fuel & Go Visual Overhaul',
+    notes: [
+      'Upgraded the gas station with a modern PBR surface polish on fuel pumps, brushed steel trim, glossy coffee/slushie machines, cool-lit drink coolers, and polished store floor tiles.',
+      'Added glowing digital price displays and Regular/Plus/Premium octane buttons on all 4 pumps, plus illuminated Pump #1–#4 canopy plaques.',
+      'Dressed the forecourt with painted parking stalls, yellow pump-island guide lanes, glossy safety bollards, windshield squeegee/trash stations, and a Free Air & Water station.',
+      'Added a glowing double-sided LED Roadside Fuel Price Sign, warm canopy fascia accent lighting, a glowing "FRESH COFFEE & SLUSHIES" bar sign, entrance welcome mat, and a neon "OPEN" window sign.'
+    ]
+  },
+  {
+    version: '0.23',
+    date: '2026-11-28',
+    title: 'Laundromat Doors, Timers & Cozy Waiting Nook',
+    notes: [
+      'Hinged chrome porthole doors now swing open smoothly when loading or unloading a washer/dryer and crack ajar when a cycle finishes.',
+      'Added live digital LED countdown displays (RDY / minutes left / DONE) on every washer and dryer control strip.',
+      'Dressed the interior with rolling chrome wire laundry carts, a warm counter desk lamp, potted plant, folded pastel towels, 3D ceiling light fixtures, and a glowing "OPEN 24 HOURS" neon window sign.',
+      'Added a cozy waiting nook with a retro red $1 Gumball Machine (+5 Energy) and a $2 Hot Coffee & Tea Station (+15 Energy).'
+    ]
+  },
+  {
+    version: '0.22',
+    date: '2026-11-28',
+    title: 'Modern Brushed Stainless Washers & Dryers',
+    notes: [
+      'Upgraded all laundromat washers and dryers to a sleek modern brushed stainless steel finish with smooth 48-segment chrome porthole bezels, dark rubber gaskets, door handles, and curved specular glass domes.',
+      'Added always-visible 256×256 perforated stainless-steel inner drums with soft interior lighting while running, plus sleek dark-acrylic control strips with rotary cycle dials and glowing status bars.',
+      'Added warm-white overhead interior strip lights and a freshly-mopped sheen to the laundromat floor tiles so the stainless steel and curved glass gleam.'
+    ]
+  },
+  {
+    version: '0.21',
+    date: '2026-11-28',
+    title: 'Cozy Laundromat Experience',
+    notes: [
+      'New Magazine Rack by the indoor benches: read Maple Valley Monthly while your washer or dryer runs to pass time straight to completion (+5 Energy).',
+      'Warm clothes refresh & Fabric Softener ($2): pulling your clothes fresh out of the dryer restores +8 Energy (+15 Energy with lavender Fabric Softener from the new island dispenser).',
+      'Richer Laundromat Shifts: live Drop-Off Order Board, color-coded customer bags with deadline timers, +$5 bonus for every 3 on-time orders in a row, and Dottie Friendship rewards.',
+      'Lucky finds & sensory polish: chance to find $1–$3 in stray quarters when unloading machines, soapy suds in running washers, warm rising steam above running dryers, and an overhead Self-Serve Washers sign.'
+    ]
+  },
+  {
+    version: '0.20.1',
+    date: '2026-11-28',
+    title: 'Fixes: Chapter 3, Mood & Odd Jobs',
+    notes: [
+      'Chapter 3 no longer gets stuck when your bag is full — Walt and the time capsule wait until you have room, and Walt keeps a spare flashlight.',
+      'Mood rewards (Maple the cat, fishing, story moments, notice board jobs) now give you a little Energy instead of nothing.',
+      'Cold days now count for the winter odd jobs, the "Today:" town-event message only shows once a day, and the laundromat folding table gives the right hint for your own load.'
+    ]
+  },
+  {
+    version: '0.20',
+    date: '2026-11-28',
+    title: 'Laundromat & Soap Overhaul',
+    notes: [
+      'Added a clearly labeled indoor Soap & Detergent Dispenser ($2) mounted right beside the center-island washers, plus Dottie now sells Detergent directly across the counter and Maple Lane Market stocks it in the household aisle.',
+      'One-step washing: if you walk up to a washer without detergent in your bag, you can now start a wash directly for $5 (wash + soap included).',
+      'Made washers, dryers, and the outdoor vending machine much easier to reach and trigger, added glowing blue Ready LEDs on usable machines, and added clearer signage and status hints.'
+    ]
+  },
+  {
+    version: '0.19',
+    date: '2026-11-28',
+    title: 'Mystery Chapter 3: The East Creek Signal (Phase B Complete)',
+    notes: [
+      'New Story Chapter: after completing Chapter 2 (PO Box #14), Walt texts you about a strange amber glint by Maple Lane Park Pond after dark and lends you his Field Flashlight (press F or toggle from Bag).',
+      'Night-Time Investigation: explore the north-east bank of Maple Lane Pond after 7 PM with your Flashlight ON to uncover the East Creek Time Capsule.',
+      'Friendship-Aware Dialogue Branches: close friendships with Walt and Vince unlock extra hints, heartfelt backstory, and a $100 Town Steward bonus ($75 standard) plus an epilogue from Dr. Maya.'
+    ]
+  },
+  {
+    version: '0.18',
+    date: '2026-11-28',
+    title: 'Adoptable Pet (Maple) & Cozy Home Upgrade',
+    notes: [
+      'Meet Maple, a friendly ginger tabby cat wandering Maple Lane! Pet her daily or offer fresh fish/snacks to build Bond (3/3) and adopt her — once adopted, press E anytime to have her follow you on walks or curl up for a nap inside your house.',
+      'Cozy Home Upgrade: added 3 new 3D items in the Phone Home app — Cozy Pet Bed (where Maple naps!), Warm String Lights, and Kitchen Espresso Corner.',
+      'Added 4 switchable Home Themes in the Phone Home app (Classic, Valley Sage, Autumn Cabin, and Misty Morning) that tint your house interior live.'
+    ]
+  },
+  {
+    version: '0.17',
+    date: '2026-11-28',
+    title: 'Weekly Town Events (Live Calendar)',
+    notes: [
+      "Saturday Park Farmers' Market (8 AM–6 PM): 3 striped pop-up stalls appear in Maple Lane Park Plaza with rotating weekly seeds, homemade treats, and a +20% bonus when selling backyard produce or fish.",
+      'Sunday Pond Fishing Derby (7 AM–7 PM): fish caught at Maple Lane Pond score points on the town leaderboard against Walt, Sam, and Hank — beat 1st place to win $45 and unlock a permanent 3D Golden Trout Trophy inside your house!',
+      'Phone Calendar App now highlights Saturday Market (green dot) and Sunday Derby (gold dot) days with a live weekly events schedule.'
+    ]
+  },
+  {
+    version: '0.16',
+    date: '2026-11-28',
+    title: 'Photo Gigs, Framed Home Photos & Seasonal Odd Jobs',
+    notes: [
+      'Notice Board Photo Gigs: pick up 3 new photography commissions at the Post Office (Park Wildlife Snap with Camera Zoom for Sam, Golden-Hour Maple Lane with Warm/Golden filter for June, and Vintage Valley Portrait in Cozy B&W for Dottie).',
+      'Framed Gallery Photos at Home: 3 wooden picture frames mounted in your Living Room, Kitchen, and Bedroom — tap "Hang at home" on any photo in your Phone Gallery or press E on a wall frame to cycle your photos.',
+      'Weather-Reactive Seasonal Odd Jobs: help neighbours with Snow Shoveling during cold/snowy spells (Sam & June), Yard Cleanup in mild weather (Walt & June), and Supply Haul Runs (Vince & Dottie) for daily cash, Fitness XP, and Friendship.'
+    ]
+  },
+  {
+    version: '0.15.2',
+    date: '2026-11-28',
+    title: 'Sleek Phone Style & Wardrobe Layout',
+    notes: [
+      'Removed the old 2D ghost character from appearing behind the live 3D character in the Phone Style app.',
+      'Redesigned the Style & Wardrobe layout into a compact, sleek 3D stage with Wardrobe / Colors tabs and inline color rows so you can customize without bulky scrolling.'
+    ]
+  },
+  {
+    version: '0.15.1',
+    date: '2026-11-28',
+    title: 'Phone Hand Alignment & Mesh Fix',
+    notes: [
+      'Fixed the duplicate floating hand in front of the camera when opening your phone in first-person.',
+      'Fixed missing wrist/palm triangles on the realistic first-person hand mesh and reseated the fingers behind the phone case so they wrap cleanly around the edge without poking through the screen.'
+    ]
+  },
+  {
+    version: '0.15',
+    date: '2026-11-28',
+    title: 'Home Cooking & Backyard Gardening',
+    notes: [
+      'Interactive Kitchen Stove Recipe Menu: cook 7 home-cooked meals (Home Meal, Morning Pancakes, Garden Salad, Fresh Tomato Soup, Pan-Seared Trout, Hearty Harvest Stew, and Warm Cocoa) for stronger Hunger & Energy buffs.',
+      'Share any home-cooked meal with Maple Lane neighbours during conversation for a big Friendship boost.',
+      'Backyard Kitchen Garden: 4 cedar raised garden beds behind your house — buy Tomato, Herb, or Pumpkin Seeds at Vince\'s Market, water them (rain waters them automatically!), grow crops overnight, and harvest produce to cook or sell back to Vince.'
+    ]
+  },
+  {
+    version: '0.14',
+    date: '2026-11-28',
+    title: 'Realism Pass 5: Park Squirrels (Phase A Complete)',
+    notes: [
+      'Upgraded Maple Lane Park\'s scurrying squirrels with a realistic 3D tree squirrel model, completing the Phase A 3D realism pass alongside the pond mallard ducks and roadside deer.'
+    ]
+  },
+  {
+    version: '0.13',
+    date: '2026-11-28',
+    title: '3D Wardrobe & Style Viewer',
+    notes: [
+      'Upgraded the Phone Style app with a live interactive 3D turntable character viewer—drag to spin 360° and toggle Idle/Walk poses.',
+      'Added 5 switchable 3D Outfits (Casual Jacket, Town Clerk, Relaxed Tee, Cozy Sweater, Classic Coat) and 4 wearable 3D Accessories (Baseball Cap, Knit Beanie, Glasses, Daypack).',
+      'Shirt, Pants, Hair, and Shoes color swatches now recolor your rigged 3D character live, with smoother walk/run animation blending.'
+    ]
+  },
+  {
+    version: '0.12.2',
+    date: '2026-11-28',
+    title: 'First-Person Rigged Body & Smooth Boot',
+    notes: [
+      'Looking down in first-person now shows your real rigged 3D character (torso, arms, clothes, and shoes) instead of the blocky placeholder body.',
+      'Removed the extra blocky door from the pickup truck and throttled background asset loading for a smoother, faster startup.'
+    ]
+  },
+  {
+    version: '0.12.1',
+    date: '2026-11-28',
+    title: 'Real Hands on Your Phone',
+    notes: [
+      'Your phone is now held by the same realistic hand: palm on the back, fingers curled around the left edge, and your thumb reaching onto the screen as you tap.'
+    ]
+  },
+  {
+    version: '0.12',
+    date: '2026-11-28',
+    title: 'Real First-Person Hands',
+    notes: [
+      'Your first-person hands are now a detailed, textured 3D model with knuckles, nails and natural skin colour that follows your skin choice.',
+      'Fingers move with what you do: they grip doors, baskets and the steering wheel, make a fist to knock, point to press buttons, open to wave, close around your new keys and tap while typing.'
+    ]
+  },
+  {
+    version: '0.11',
+    date: '2026-11-28',
+    title: 'Welcoming Title Screen Overhaul',
+    notes: [
+      'Replaced the plain boot box with a warm golden-hour Maple Lane welcome splash and hid the controls box and crosshair while on the title screen.',
+      'Redesigned the live 3D title screen with drifting autumn maple leaves, a glowing frosted-glass hero card, a live time-of-day postcard pill, a shimmering "Enter Maple Lane" button, and a clean 2-column menu.'
+    ]
+  },
+  {
+    version: '0.10',
+    date: '2026-11-28',
+    title: 'Realism Pass 4: Town Traffic & Pond Ducks',
+    notes: [
+      'Upgraded passing AI traffic on Maple Lane & Route 9 with 3 realistic 3D vehicles (Silver Sedan, Black SUV, Red Coupe) while keeping dusk/night headlights, brake lights, and yielding.',
+      'Upgraded Maple Lane Park\'s pond ducks with a realistic 3D Mallard Duck model.'
+    ]
+  },
+  {
+    version: '0.9',
+    date: '2026-11-28',
+    title: 'Realism Pass 3: Street, Yard & Park Props',
+    notes: [
+      'Upgraded Maple Lane Park with realistic wooden picnic tables, painted wooden benches, planter boxes, galvanized trash cans, and a sunny plaza patio set.',
+      'Added realistic curbside benches and trash cans along Maple Lane, plus wooden planter boxes and a cozy porch rocking chair in your front yard.'
+    ]
+  },
+  {
+    version: '0.8.1',
+    date: '2026-11-28',
+    title: 'Fishing & Town Fixes',
+    notes: [
+      'Fish you catch now actually go in your bag (and fishing costs energy and lifts your mood), so you can sell them to Vince and finish the chowder and locket quests.',
+      'Quest mood rewards now apply, and the postcard quest needs a new photo taken after you accept it.',
+      'Passing cars are solid, drive the whole road from Route 9 to the park, and never pop in or out where you can see.',
+      'House furniture swaps to the new models piece by piece, so pieces never double up.',
+      'The radio remembers your station and volume, and the pond & breeze sounds play from the start.'
+    ]
+  },
+  {
+    version: '0.8',
+    date: '2026-11-28',
+    title: 'Realism Pass 2: Cozy Home Furniture',
+    notes: [
+      'Upgraded your house interior with realistic 3D furniture: sofa, coffee table, mid-century reading armchair, wooden kitchen dining set, desk chair, classic laptop, and bedroom nightstand.',
+      'Upgraded the Home Decor Potted Plant and Walnut Bookshelf with realistic 3D models.'
+    ]
+  },
+  {
+    version: '0.7',
+    date: '2026-11-28',
+    title: 'Realism Pass 1: PBR Surfaces',
+    notes: [
+      'Upgraded Maple Lane\'s lawns, asphalt road, concrete sidewalks, driveway, trailer park gravel, and your house\'s hardwood floors with real CC0 photographic PBR textures (diffuse, normal, and roughness maps).'
+    ]
+  },
+  {
+    version: '0.6',
+    date: '2026-11-28',
+    title: 'Living Valley, Camera & Maple FM',
+    notes: [
+      'Passing AI traffic now cruises Maple Lane & Route 9 with headlights, brake lights, and polite yielding for you and your pickup.',
+      'Neighbours pop open colorful umbrellas when it rains, and playful squirrels scurry around Maple Lane Park.',
+      'Phone Camera now supports 1×/1.5×/2× zoom, live film filters (Warm Film, Golden, Cozy B&W), and a 12-photo Gallery.',
+      'New Maple FM Radio phone app with 3 cozy procedural stations (press R while driving to cycle stations) plus pond & breeze ambience.',
+      'Pond Fishing at Maple Lane Park: cast from the footbridge for valley fish (sellable to Vince) or rare clues, plus an interactive Community Notice Board inside the Post Office with open-ended multi-source quests.',
+      'Major graphics polish: sky reflections, 3D lighting relief on siding/brick/roofs, 3D grass & leaves, Fresnel pond water, 3D parallax mountains, and live Look Presets in Settings.'
+    ]
+  },
+  {
+    version: '0.5',
+    date: '2026-11-27',
+    title: 'A Maple Lane story',
+    notes: [
+      'The title screen now looks out over Maple Lane with the pickup parked out front, lit to match your device\'s clock.',
+      'The Route 9 opening has new titles, a "Welcome to Maple Lane" sign at the town entrance, and a smooth hand-off to the driver\'s seat.',
+      'After watching the intro once, hold the skip button (or X) on later viewings to jump to the arrival.'
+    ]
+  },
+  {
+    version: '0.4',
+    date: '2026-11-27',
+    title: 'Weather & Main Menu',
+    notes: [
+      'Weather now changes gradually over game hours: clear → partly cloudy → overcast → drizzle → rain, and back again.',
+      'Snow! Cold spells bring flurries that build into snowfall, and snow settles on the lawns and sidewalks, then slowly melts.',
+      'The phone Weather app shows the temperature, cold spells and snow on the ground.',
+      'New, gentler opening song for the Route 9 drive ("Heartwarming" by Kevin MacLeod).',
+      'Title screen: press-start screen, What\'s New patch notes and a Credits page.'
+    ]
+  },
+  {
+    version: '0.3',
+    date: '2026-11-27',
+    title: 'Day One',
+    notes: [
+      'Route 9 now flows seamlessly into Maple Lane, with a grazing roadside deer and story captions.',
+      'Step out of the pickup, open the hinged bed cover and tailgate, and drag your boxes off.',
+      'Rita and the townsfolk are real 3D clothed characters; cutscene cameras now face whoever is talking.',
+      'Bigger house with an open living room, a walk-in Post Office (PO Box #14) and a rebuilt playground.',
+      'Phone redesign with a two-way Messages app, a Map app with search and pins, and a Fullscreen button.'
+    ]
+  },
+  {
+    version: '0.2',
+    date: '2026-11-27',
+    title: 'Road Trip',
+    notes: [
+      'A cinematic road-trip opening: drive into town in your pickup truck with the radio on.',
+      'Your own character as the player, plus new neighbours made from the same rig.',
+      'Shift to run, a gas station with fuel for the truck, and a community clinic.',
+      'The Market restocks its shelves at night.'
+    ]
+  },
+  {
+    version: '0.1',
+    date: '2026-11-26',
+    title: 'Moving In',
+    notes: [
+      'Title screen with three save slots, a pause menu and settings.',
+      'Laundromat and trailer park, animated neighbours with daily routines.',
+      'Third-person actions, a debug menu, and in-game feedback (F9).'
+    ]
+  }
+];
+
+export const LATEST_VERSION = CHANGELOG[0].version;
+
+const SEEN_KEY = 'mapleValleyLife_seenVersion';
+
+/** Compare "0.10" > "0.9" correctly. */
+export function compareVersions(a, b) {
+  const pa = String(a || '0').split('.').map((n) => parseInt(n, 10) || 0);
+  const pb = String(b || '0').split('.').map((n) => parseInt(n, 10) || 0);
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+    const d = (pa[i] || 0) - (pb[i] || 0);
+    if (d) return d < 0 ? -1 : 1;
+  }
+  return 0;
+}
+
+export function hasUnseenUpdate(seenVersion, latest = LATEST_VERSION) {
+  return !seenVersion || compareVersions(latest, seenVersion) > 0;
+}
+
+export function readSeenVersion(storage = globalThis.localStorage) {
+  try { return storage ? storage.getItem(SEEN_KEY) : null; } catch { return null; }
+}
+
+export function markUpdatesSeen(storage = globalThis.localStorage, latest = LATEST_VERSION) {
+  try { storage?.setItem(SEEN_KEY, latest); } catch { /* private mode */ }
+}
+
+/** "2026-11-27" → "Nov 27, 2026" without timezone surprises. */
+export function formatNoteDate(iso) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || ''));
+  if (!m) return String(iso || '');
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  return `${months[Number(m[2]) - 1] || ''} ${Number(m[3])}, ${m[1]}`;
+}
