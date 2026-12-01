@@ -33,6 +33,42 @@ import { buildTownTraffic } from './traffic.js';
 
 export { STREET, gradeMainHouse };
 
+function createStarMap() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 1024;
+  canvas.height = 512;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#000';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  let seed = 7909;
+  function random() {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return seed / 4294967296;
+  }
+
+  // Azimuth and the vertical component of a unit direction give equal-area
+  // coverage. Each star has an independent location instead of a grid cell.
+  for (let i = 0; i < 1500; i++) {
+    const x = random() * canvas.width;
+    const y = random() * canvas.height;
+    const brightness = random() ** 3;
+    const radius = 0.55 + 0.8 * brightness;
+    ctx.globalAlpha = 0.22 + 0.78 * brightness;
+    ctx.fillStyle = random() < 0.7 ? '#c9dbff' : '#fff0d4';
+    const seam = x < radius ? x + canvas.width : x > canvas.width - radius ? x - canvas.width : x;
+    ctx.beginPath();
+    ctx.arc(x, y, radius, 0, Math.PI * 2);
+    if (seam !== x) {
+      ctx.moveTo(seam + radius, y);
+      ctx.arc(seam, y, radius, 0, Math.PI * 2);
+    }
+    ctx.fill();
+  }
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.wrapS = THREE.RepeatWrapping;
+  return texture;
+}
+
 /** Large inverted dome, fog disabled, drawn behind the world: gradient + drifting clouds + sun/moon glow + stars + distant valley ridges. */
 function createSkyDome(quality, look) {
   const radius = Math.max(40, (quality.far || 120) * 0.85);
@@ -46,7 +82,8 @@ function createSkyDome(quality, look) {
     sunColor: { value: new THREE.Color(look.sun || 0xffe4bc) },
     time: { value: 0 },
     nightFactor: { value: look.interior || 0 },
-    cloudCover: { value: 0.42 }
+    cloudCover: { value: 0.42 },
+    starMap: { value: createStarMap() }
   };
   const material = new THREE.ShaderMaterial({
     uniforms,
@@ -67,6 +104,7 @@ function createSkyDome(quality, look) {
       uniform float time;
       uniform float nightFactor;
       uniform float cloudCover;
+      uniform sampler2D starMap;
       varying vec3 vDir;
 
       float hash21(vec2 p) {
@@ -154,20 +192,22 @@ function createSkyDome(quality, look) {
           col = mix(col, cloudCol, cloudMask * (0.68 - nightFactor * 0.24));
         }
 
-        // Crisp multi-tinted twinkling stars at night (masked near horizon and behind clouds).
+        float az = atan(dir.z, dir.x);
+        // Explicit gradients keep texture filtering consistent across the azimuth seam.
+        float radialSq = max(dot(dir.xz, dir.xz), 0.0001);
+        vec3 dx = dFdx(dir);
+        vec3 dy = dFdy(dir);
+        vec2 uvDx = vec2((dir.x * dx.z - dir.z * dx.x) * 0.15915494 / radialSq, dx.y);
+        vec2 uvDy = vec2((dir.x * dy.z - dir.z * dy.x) * 0.15915494 / radialSq, dy.y);
+        // Round, softly lit stars fade near the horizon and behind clouds.
         if (nightFactor > 0.2 && dir.y > 0.07) {
-          vec2 starUv = floor(dir.xz / (dir.y + 0.45) * 185.0);
-          float r = hash21(starUv);
-          if (r > 0.992) {
-            float twinkle = 0.62 + 0.38 * sin(time * (2.0 + fract(r * 73.0) * 2.2) + r * 900.0);
-            float starAlpha = smoothstep(0.2, 0.75, nightFactor) * smoothstep(0.07, 0.26, dir.y) * (1.0 - cloudMask * 0.85);
-            vec3 starTint = mix(vec3(0.78, 0.86, 1.0), vec3(1.0, 0.92, 0.78), fract(r * 131.0));
-            col += starTint * twinkle * starAlpha * 0.92;
-          }
+          vec2 starUv = vec2(az * 0.15915494 + 0.5, dir.y);
+          vec3 stars = textureGrad(starMap, starUv, uvDx, uvDy).rgb;
+          float starAlpha = smoothstep(0.2, 0.75, nightFactor) * smoothstep(0.07, 0.26, dir.y) * (1.0 - cloudMask * 0.85);
+          col += stars * starAlpha * 0.78;
         }
 
-        // Distant misty valley hill silhouettes painted into the horizon (never clips or blocks roads).
-        float az = atan(dir.z, dir.x);
+        // Distant misty valley hill silhouettes painted into the horizon.
         float farH = ridge(az, 1.4) * 1.35 + 0.015;
         float nearH = ridge(az, 4.1) * 0.92;
         float farMask = 1.0 - smoothstep(farH - 0.004, farH + 0.004, dir.y);
@@ -191,7 +231,7 @@ function createSkyDome(quality, look) {
   return sky;
 }
 
-export function createScene(quality) {
+export async function createScene(quality, showBootStage) {
   const scene = new THREE.Scene();
   const colliders = createColliderWorld();
   scene.userData.colliders = colliders;
@@ -399,6 +439,8 @@ export function createScene(quality) {
     tint: 0xc9c1b2
   });
   paving('garage-driveway', driveway, driveMat);
+
+  await showBootStage('Building the neighborhood…', 2);
 
   // Player's main house: fallback procedural house + hinged door now, Kenney GLB + interior once loaded.
   const { door } = buildMainHouse(scene, quality);
@@ -614,10 +656,12 @@ export function createScene(quality) {
   scene.add(pickups);
   scene.userData.pickups = pickups;
   scene.userData.interactables = [];
+  await showBootStage('Opening the town shops…', 3);
   buildCornerShop(scene, quality);
   buildLaundromat(scene, quality);
   buildClinic(scene, quality);
   buildGasStation(scene, quality);
+  await showBootStage('Preparing Route 9 and the park…', 4);
   buildApproachRoad(scene, quality, road.material);
   scene.userData.park = buildPark(scene, quality, { road: road.material, walk: walkMat, curb: curbMat });
   buildTrailerPark(scene, quality);
@@ -700,6 +744,8 @@ export function createScene(quality) {
   carShadow.position.y = Math.max(SURFACE_Y.road, surfaceY(car.position.x, car.position.z));
   car.add(carShadow);
   car.userData.contactShadow = carShadow;
+
+  await showBootStage('Adding the finishing touches…', 5);
 
   // Environmental polish: valley horizon hills, utility poles/power lines & street clutter, dust/fireflies, 3D foliage.
   scene.userData.valleyHorizon = buildValleyHorizon(scene, quality);

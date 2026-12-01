@@ -96,15 +96,27 @@ import { createDayOne } from './game/dayOne.js';
 import { startLoop } from './game/loop.js';
 
 const g = {};
+const instructions = document.getElementById('instructions');
+const bootHint = instructions.querySelector('.boot-hint');
+const bootProgress = instructions.querySelector('.boot-bar');
+
+function showBootStage(message, step) {
+  bootHint.textContent = message;
+  bootProgress.value = step;
+  // Let the browser paint each stage before building the next part of town.
+  return new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+}
+
+await showBootStage('Preparing the game world…', 1);
 
 // --- rendering, world, player -------------------------------------------
 // Phone / tablet by device, not window width (see src/core/device.js; ?mobile=1 or ?mobile=0 overrides).
 const isMobile = isMobileDevice();
 const { quality, renderer } = createRenderer({ isMobile });
-const scene = createScene(quality);
+const scene = await createScene(quality, showBootStage);
+await showBootStage('Getting the title screen ready…', 6);
 // What the player is doing (title / walking / driving / sitting / sleeping / working) and which
 // menus are open. Systems are attached as they are created; see src/core/mode.js.
-const instructions = document.getElementById('instructions');
 const mode = createPlayerMode({ isStarted: () => instructions.classList.contains('hidden') });
 const view = createView({ renderer, scene, quality });
 const { camera } = view;

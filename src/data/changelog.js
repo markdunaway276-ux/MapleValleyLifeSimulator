@@ -8,6 +8,15 @@
 
 export const CHANGELOG = [
   {
+    version: '0.26.1',
+    date: '2026-11-30',
+    title: 'Night Sky and Startup',
+    notes: [
+      'Stars are scattered across the night sky with softer edges and varied brightness.',
+      'The first loading screen now reports which part of Maple Lane is being prepared, with world setup split into stages.'
+    ]
+  },
+  {
     version: '0.26',
     date: '2026-11-28',
     title: 'Cozy Home Interior & Curb Appeal Overhaul',
