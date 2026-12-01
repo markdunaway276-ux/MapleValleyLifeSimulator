@@ -1,4 +1,4 @@
-const OPENING_TRACK = new URL('../../assets/audio/opening.mp3', import.meta.url);
+const OPENING_TRACK = new URL('../../assets/audio/route-9-opening.mp3', import.meta.url);
 const TRACK_GAIN = 0.32;
 const FADE_IN = 1.4;
 

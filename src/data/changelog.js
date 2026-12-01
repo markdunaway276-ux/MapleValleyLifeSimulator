@@ -8,6 +8,12 @@
 
 export const CHANGELOG = [
   {
+    version: '0.27.1',
+    date: '2026-11-30',
+    title: 'New music for Route 9',
+    notes: ['The drive into Maple Lane now features “Cinematic Background” by AtlasAudio.']
+  },
+  {
     version: '0.27',
     date: '2026-11-30',
     title: 'Your First Evening on Maple Lane',

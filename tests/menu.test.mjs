@@ -43,7 +43,7 @@ test('CREDITS.md parses into titled sections with links', () => {
   const music = sections.find((s) => /music/i.test(s.title));
   assert.ok(music, 'music section');
   const links = music.paragraphs.flat().filter((p) => p.href);
-  assert.ok(links.some((l) => /incompetech/.test(l.href)));
-  assert.ok(links.some((l) => /creativecommons/.test(l.href)));
+  assert.ok(links.some((l) => l.href === "https://pixabay.com/music/orchestral-cinematic-background-621553/"));
+  assert.ok(links.some((l) => l.href === "https://pixabay.com/service/license-summary/"));
   for (const s of sections) assert.ok(s.paragraphs.length > 0, s.title);
 });
