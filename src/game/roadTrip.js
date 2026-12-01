@@ -12,6 +12,10 @@ const SEEN_KEY = 'mapleValleyLife_roadTripSeen';
 const ROUTE = [[0,-279],[7,-244],[17,-185],[24,-145],[32,-65],[44,-8],[49,6.8],[52,6.8]];
 const INSIDE = at => (at >= 7 && at < 17) || (at >= 24 && at < 32) || at >= 44;
 const smooth = THREE.MathUtils.smoothstep;
+const BRIDGE_SHOT_START = 39.5;
+const BRIDGE_SHOT_END = 42.4;
+const bridge = STREET.expansion.paths[3];
+const canLook = at => (at >= 7 && at < 14.5) || (at >= 24 && at < 31.5);
 
 function distanceAt(t) {
   const i = Math.max(1, ROUTE.findIndex(point => point[0] >= t));
@@ -37,6 +41,10 @@ export function createRoadTrip(g, onFinish, wave) {
   const rotation = new THREE.Quaternion();
   const target = new THREE.Vector3();
   const forward = new THREE.Vector3();
+  const glance = new THREE.Spherical();
+  const lookOffset = new THREE.Vector2();
+  const lookTarget = new THREE.Vector2();
+  let lookPointer = null;
   let phase = 'idle';
   let time = 0;
   let fastForward = false;
@@ -55,6 +63,7 @@ export function createRoadTrip(g, onFinish, wave) {
     <div class="road-trip-title road-trip-name"><strong>MAPLE LANE</strong><span>a small-town life</span></div>
     <div class="road-trip-caption">Route 9 · 8:12 AM</div>
     <div class="road-trip-notice">Rita · Keys are ready! See you at 8:30.</div>
+    <div class="road-trip-look-hint" hidden>Drag to look around</div>
     <div class="road-trip-story" aria-live="polite"></div>
     <div class="road-trip-loading"><div>Getting Maple Lane ready…</div><progress aria-label="Loading Maple Lane" max="1" value="0"></progress></div>
     <button type="button" class="road-trip-ff">2× Hold</button>
@@ -68,6 +77,31 @@ export function createRoadTrip(g, onFinish, wave) {
   const caption = overlay.querySelector('.road-trip-caption');
   const notice = overlay.querySelector('.road-trip-notice');
   const story = overlay.querySelector('.road-trip-story');
+  const lookHint = overlay.querySelector('.road-trip-look-hint');
+
+  function releaseLook() {
+    lookPointer = null;
+    lookTarget.set(0, 0);
+  }
+  overlay.addEventListener('pointerdown', event => {
+    if (phase !== 'playing' || reduced || !canLook(time) || lookPointer ||
+        event.button !== 0 || event.target.closest('button')) return;
+    overlay.setPointerCapture(event.pointerId);
+    lookPointer = { id: event.pointerId, x: event.clientX, y: event.clientY };
+  });
+  overlay.addEventListener('pointermove', event => {
+    if (lookPointer?.id !== event.pointerId) return;
+    lookTarget.set(
+      THREE.MathUtils.clamp((lookPointer.x - event.clientX) * 0.008, -0.95, 0.95),
+      THREE.MathUtils.clamp((lookPointer.y - event.clientY) * 0.007, -0.24, 0.45)
+    );
+  });
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+    overlay.addEventListener(type, event => {
+      if (lookPointer?.id === event.pointerId) releaseLook();
+    });
+  }
+  window.addEventListener('blur', releaseLook);
 
   function setFast(on) {
     fastForward = !!on;
@@ -127,6 +161,8 @@ export function createRoadTrip(g, onFinish, wave) {
     if (phase==='idle' || phase==='finished') return;
     phase='finished';
     clearHold();
+    releaseLook();
+    lookHint.hidden = true;
     try { localStorage.setItem(SEEN_KEY, '1'); } catch { /* Storage is optional. */ }
     overlay.classList.remove('playing','loading');
     overlay.classList.add('finished');
@@ -162,7 +198,7 @@ export function createRoadTrip(g, onFinish, wave) {
     g.cabin.update({visible:inside,speed,steer,opening:at<ARRIVAL,boxes:true,notice:at>=12&&at<17,
       clock:at>=ARRIVAL?'08:30':'',fuel:g.car.fuel.get()/FUEL.TANK,
       shade:THREE.MathUtils.lerp(0.91+0.17*Math.sin(x*2.3)*Math.cos(x*0.46),1,handoff)});
-    wave(smooth(at,ARRIVAL,ARRIVAL+0.45)*(1-handoff), at);
+    wave(smooth(at,48.2,49.1)*(1-handoff), at);
     if (inside) {
       if (g.isMobile && camera.aspect < 1) {
         camera.fov = THREE.MathUtils.lerp(Math.max(oldFov, 83), oldFov, handoff);
@@ -170,7 +206,7 @@ export function createRoadTrip(g, onFinish, wave) {
       }
       const seat = car.userData.seat;
       camera.position.copy(car.localToWorld(target.set(seat.x, seat.y, seat.z)));
-      const arrivalLook = reduced ? 0 : 0.48 * smooth(at, 48.3, 49.65) * (1 - handoff);
+      const arrivalLook = reduced ? 0 : 0.86 * smooth(at, 48.3, 49.35) * (1 - handoff);
       // Driver glances over toward the roadside deer before the camera cuts to focus on it.
       const deerGlance = smooth(at, 14.5, 15.8) * (1 - smooth(at, 17.4, 17.8));
       const glanceBack = smooth(at, 23.6, 24.4) * (1 - smooth(at, 24.4, 25.3));
@@ -183,6 +219,12 @@ export function createRoadTrip(g, onFinish, wave) {
         forward.lerp(deerTarget, glanceBack * 0.35);
       }
       forward.lerp(target.set(0.55,1.5,-4.65).sub(camera.position).normalize(), arrivalLook);
+      if (canLook(at) && lookOffset.lengthSq() > 0.000001) {
+        glance.setFromVector3(forward);
+        glance.theta += lookOffset.x;
+        glance.phi += lookOffset.y;
+        forward.setFromSpherical(glance.makeSafe());
+      }
       camera.lookAt(target.copy(camera.position).add(forward));
       g.actions.drive(g.cabin.grips);
     } else {
@@ -209,23 +251,23 @@ export function createRoadTrip(g, onFinish, wave) {
           THREE.MathUtils.lerp(deerFocusY, 0.90, panToTruck),
           THREE.MathUtils.lerp(deerFocusZ, z, panToTruck)
         );
+      } else if (welcome && at < 36.1) {
+        // Frame the painted face from the Route 9 side, including on portrait screens.
+        const slide = reduced ? 0 : smooth(at, 32, 36.1);
+        camera.position.set(welcome.position.x - 9 + slide * 2, 2.65, welcome.position.z - 2.8 + slide);
+        camera.lookAt(welcome.position.x, 2.05, welcome.position.z);
+      } else if (at >= BRIDGE_SHOT_START && at < BRIDGE_SHOT_END) {
+        const slide = reduced ? 0 : smooth(at, BRIDGE_SHOT_START, BRIDGE_SHOT_END);
+        const midZ = (bridge.minZ + bridge.maxZ) / 2;
+        camera.position.set(bridge.minX - 7 + slide * 1.4, 5.1, midZ + 8);
+        camera.lookAt(bridge.minX + 4.5, 0.45, midZ);
       } else {
-        const k=smooth(at,32,44);
-        camera.position.set(x-12+10*k,5+12*Math.sin(Math.PI*k),z-7+3*k);
-        target.set(x+15,0.9,z);
-        if (welcome) {
-          const signFocus = smooth(at,32,34.4) * (1-smooth(at,35,38));
-          target.lerp(forward.set(welcome.position.x,2,welcome.position.z), signFocus * 0.8);
-        }
-        camera.lookAt(target);
+        const k = reduced ? 0.55 : smooth(at, 36.1, 44);
+        camera.position.set(x - 13 + 8 * k, 7 + 12 * k, z - 8);
+        const market = scene.userData.cornerShop?.position;
+        camera.lookAt(market ? THREE.MathUtils.lerp(x + 16, market.x, 0.37) : x + 16, 1.2, z);
       }
-      if(reduced) {
-        if(at<7) { camera.position.set(-266,18,-2); camera.lookAt(-249,0,lane); }
-        else if(at>=32) {
-          camera.position.set(-65,5,lane-4);
-          camera.lookAt(-44,1.2,lane+4);
-        }
-      }
+      if (reduced && at < 7) { camera.position.set(-266,18,-2); camera.lookAt(-249,0,lane); }
     }
     const sky = scene.getObjectByName('sky');
     if (sky) sky.position.copy(camera.position);
@@ -280,7 +322,11 @@ export function createRoadTrip(g, onFinish, wave) {
       const at = Math.min(time, LENGTH);
       time += Math.min(delta,0.075)*(fastForward?2.2:1);
       const endShot=at>=ARRIVAL;
-      music?.radio(INSIDE(at));
+      const looking = !reduced && canLook(at);
+      if (!looking) releaseLook();
+      lookHint.hidden = !looking || at >= 14.5 || !!lookPointer;
+      lookOffset.lerp(lookTarget, 1 - Math.exp(-10 * delta));
+      music?.radio(INSIDE(at), at >= 32 && at < 39.5);
       if(endShot&&!shutDown) {
         shutDown=true;
         music?.stop();
@@ -295,12 +341,12 @@ export function createRoadTrip(g, onFinish, wave) {
         clearHold();
       }
       credit.style.opacity=String(smooth(at,1,2.1)-smooth(at,4.9,6.6));
-      title.style.opacity=String(smooth(at,26,27.6)-smooth(at,30.8,32));
+      title.style.opacity=String(smooth(at,34.1,35.1)-smooth(at,37.9,39.2));
       caption.style.opacity=String(smooth(at,0.6,1.4)-smooth(at,5.1,6.4));
 
       // Two timed texts from Rita during the drive.
       const notice1 = smooth(at,12,12.4)-smooth(at,15.6,16.4);
-      const notice2 = smooth(at,31.6,32.1)-smooth(at,36.0,36.6);
+      const notice2 = smooth(at,28.0,28.5)-smooth(at,31.3,31.9);
       if (notice2 > 0.01) {
         if (notice.dataset.n !== '2') {
           notice.dataset.n = '2';
@@ -326,7 +372,7 @@ export function createRoadTrip(g, onFinish, wave) {
       }
 
       if(reduced) {
-        const cut=[7,17,24,32,44].find(value=>Math.abs(value-at)<0.36);
+        const cut=[7,17,24,32,36.1,BRIDGE_SHOT_START,BRIDGE_SHOT_END,44].find(value=>Math.abs(value-at)<0.36);
         overlay.style.background=cut? `rgba(0,0,0,${(1-Math.abs(cut-at)/0.36)*0.52})` : '';
       }
       paint(at,render);

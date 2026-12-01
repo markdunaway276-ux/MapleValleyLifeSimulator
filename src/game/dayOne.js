@@ -99,6 +99,7 @@ export function createDayOne(g, saveData, beginPlay) {
   }
   syncMoveInProps();
   let arriving = false;
+  let porchWaveUntil = 0;
   let marketWaypointSet = false;
   let unpacking = null; // performance.now() when the current box was opened
   let rita = null;
@@ -179,7 +180,7 @@ export function createDayOne(g, saveData, beginPlay) {
     const ritaDef = spot ? {
       ...baseDef,
       patrol: { ...baseDef.patrol, x0: spot.x, x1: spot.x, startX: spot.x, z: spot.z },
-      stationary: { ...baseDef.stationary, yaw: spot.yaw ?? 0 }
+      stationary: { ...baseDef.stationary, yaw: spot.yaw ?? Math.PI }
     } : baseDef;
     rita = createNpc(ritaDef, { scene, shadows: !!g.quality?.shadows });
     g.npcs.list.push(rita);
@@ -642,9 +643,9 @@ export function createDayOne(g, saveData, beginPlay) {
           show('You made it', isMobile ? 'Tap to exit the pickup.' : 'Press E to get out of the pickup.', dismiss);
           break;
         }
-        show('Meet Rita', (isMobile
-          ? 'Cross to your house and tap to talk to Rita.'
-          : 'Walk with WASD, look with mouse. Cross to your house and press E to talk to Rita.'), dismiss);
+        show(revised ? 'Meet Rita on the porch' : 'Meet Rita', isMobile
+          ? 'Cross to your house and tap to talk.'
+          : 'Cross to your house and press E to talk.', dismiss);
         break;
       case 'unload':
         if (revised && !doorUnlocked) {
@@ -829,6 +830,7 @@ export function createDayOne(g, saveData, beginPlay) {
       }
       if (arriving && !g.mode.driving()) {
         arriving = false;
+        porchWaveUntil = now + 2600;
         showChapterBanner();
         // Gently face across the street toward Rita and your new house.
         if (player?.rotation) {
@@ -838,6 +840,7 @@ export function createDayOne(g, saveData, beginPlay) {
         }
         renderTask();
       }
+      if (stage === 'realtor' && now < porchWaveUntil) rita?.wave(Math.min(1, (porchWaveUntil - now) / 450), now / 1000);
       const phoneOpen = g.phone.isOpen();
       panel.hidden = (g.mode.menuOpen() && !phoneOpen) || !!g.cutscene?.isActive?.();
       const prior = stage;

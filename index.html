@@ -66,6 +66,7 @@
     .road-trip-title span { font-size: clamp(14px, 2vw, 27px); letter-spacing: .16em; }
     .road-trip-caption, .road-trip-notice { position: absolute; opacity: 0; bottom: calc(var(--bar) + 14px); left: 5%; padding: 6px 10px; background: #211d16b0; font-size: 15px; }
     .road-trip-notice { left: auto; right: 5%; bottom: calc(var(--bar) + 28px); }
+    .road-trip-look-hint { position: absolute; left: 5%; top: calc(var(--bar) + 12px); padding: 5px 9px; color: #f4e7ce; background: #211d16c9; font: 14px system-ui, sans-serif; pointer-events: none; }
     .road-trip-story { position: absolute; left: 50%; bottom: calc(var(--bar) + 16px); transform: translateX(-50%); max-width: min(86vw, 520px); padding: 7px 14px; border-left: 3px solid #d4943a; background: rgba(14, 15, 17, 0.78); color: #f6eedc; font: italic 16px/1.35 Georgia, serif; text-align: center; opacity: 0; pointer-events: none; }
     .road-trip-loading { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 16px; background: #0e0d0a; font-size: clamp(18px, 4vw, 28px); transition: opacity .9s ease; pointer-events: none; }
     .road-trip:not(.loading) .road-trip-loading { opacity: 0; }

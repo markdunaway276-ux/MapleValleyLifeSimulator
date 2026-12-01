@@ -8,6 +8,16 @@
 
 export const CHANGELOG = [
   {
+    version: '0.27.2',
+    date: '2026-11-30',
+    title: 'A clearer arrival in Maple Lane',
+    notes: [
+      "Drag to look around from the driver’s seat while the pickup follows Route 9.",
+      'See the welcome sign, town and park footbridge before arriving at the house.',
+      'Rita waves from the porch as you park and again after you step out.'
+    ]
+  },
+  {
     version: '0.27.1',
     date: '2026-11-30',
     title: 'New music for Route 9',

@@ -31,7 +31,7 @@ export async function warmOpening({renderer, scene, camera, paint, active, progr
   };
   try {
     await Promise.race([renderer.compileAsync?.(scene,camera),delay(3000)]);
-    for (const at of [2,11,20,29,39,48]) {
+    for (const at of [2,11,20,29,33,38,41,48]) {
       if (!active()) return;
       paint(at, warmDraw);
       await nextFrame();

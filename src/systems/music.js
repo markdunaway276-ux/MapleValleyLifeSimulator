@@ -28,6 +28,7 @@ export function createOpeningMusic(context, output) {
   let fadeStartedAt;
   let stopped = false;
   let lastRadio;
+  let lastLift;
 
   function disconnect() {
     dry.disconnect();
@@ -55,10 +56,11 @@ export function createOpeningMusic(context, output) {
       bus.gain.linearRampToValueAtTime(TRACK_GAIN, now + FADE_IN);
       source.start(now);
     },
-    radio(inside) {
-      if (stopped || inside === lastRadio) return;
+    radio(inside, lift = false) {
+      if (stopped || (inside === lastRadio && lift === lastLift)) return;
       lastRadio = inside;
-      dry.gain.setTargetAtTime(inside ? 0 : 1, context.currentTime, 0.16);
+      lastLift = lift;
+      dry.gain.setTargetAtTime(inside ? 0 : lift ? 1.28 : 1, context.currentTime, lift ? 0.5 : 0.16);
       wet.gain.setTargetAtTime(inside ? 1.35 : 0, context.currentTime, 0.16);
     },
     stop() {

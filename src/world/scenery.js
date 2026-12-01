@@ -269,6 +269,7 @@ function addForest(root, quality) {
       if (side === -1 && x > -194 && x < -147) continue;
       if (side === 1 && band === 0 && x > -176 && x < -162) continue;
       const type = types[Math.floor(random() * (band ? 4 : types.length))];
+      if (x > -80 && type !== 'leafy-small' && type !== 'sapling') continue;
       const placement = new THREE.Object3D();
       placement.position.set(x, 0, center + side * (routeHalfWidth(x) + 4 + random() * 3 + band * 7));
       placement.rotation.y = random() * Math.PI * 2;
