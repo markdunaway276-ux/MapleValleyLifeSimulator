@@ -123,42 +123,6 @@ export function attachPlayerRig(body, { shadows, appearance }) {
     });
   }
 
-  // Grounding contact shadow disc right under the player's shoes so they always feel anchored.
-  let shadowTex = null;
-  if (typeof document !== 'undefined') {
-    const c = document.createElement('canvas');
-    c.width = 64;
-    c.height = 64;
-    const ctx = c.getContext('2d');
-    if (ctx) {
-      const g = ctx.createRadialGradient(32, 32, 3, 32, 32, 30);
-      g.addColorStop(0, 'rgba(10, 14, 20, 0.34)');
-      g.addColorStop(0.55, 'rgba(10, 14, 20, 0.14)');
-      g.addColorStop(1, 'rgba(10, 14, 20, 0)');
-      ctx.fillStyle = g;
-      ctx.fillRect(0, 0, 64, 64);
-      shadowTex = new THREE.CanvasTexture(c);
-      shadowTex.needsUpdate = true;
-    }
-  }
-  const footShadow = new THREE.Mesh(
-    new THREE.PlaneGeometry(0.58, 0.58),
-    new THREE.MeshBasicMaterial({
-      color: 0x0a0e14,
-      map: shadowTex,
-      transparent: true,
-      opacity: shadowTex ? 0.65 : 0.22,
-      depthWrite: false,
-      polygonOffset: true,
-      polygonOffsetFactor: -1,
-      polygonOffsetUnits: -1
-    })
-  );
-  footShadow.name = 'player-contact-shadow';
-  footShadow.rotation.x = -Math.PI / 2;
-  footShadow.position.set(0, 0.003, 0);
-  body.group.add(footShadow);
-
   // 3rd-person held props: automatic rain umbrella + coffee/snack drink cup.
   const umbrella = new THREE.Group();
   umbrella.name = 'player-umbrella';
@@ -553,7 +517,6 @@ export function attachPlayerRig(body, { shadows, appearance }) {
     // leaning torso/chest animations never clip into the camera while fpHands is active.
     const hideBodyForFpAction = firstPerson && (busyHands() || !!carrying);
     model.object.visible = vis && !hideBodyForFpAction;
-    footShadow.visible = vis && !firstPerson;
     for (const part of placeholder) part.visible = !vis;
     if (vis && firstPerson) {
       if (headBone) headBone.scale.set(0.001, 0.001, 0.001);

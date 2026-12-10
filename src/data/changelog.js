@@ -8,6 +8,14 @@
 
 export const CHANGELOG = [
   {
+    version: '0.33.3',
+    date: '2026-12-10',
+    title: 'Remove Ground Disc Between Character Feet',
+    notes: [
+      'Removed the extra flat contact-shadow disc sitting between the character’s feet so the ground stays completely clean and relies on the natural 3D shadow.'
+    ]
+  },
+  {
     version: '0.33.2',
     date: '2026-12-10',
     title: 'Restore Full-Res Maria Face & Grounded Foot Shadow',
