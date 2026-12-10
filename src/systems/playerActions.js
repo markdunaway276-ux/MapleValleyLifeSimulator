@@ -779,6 +779,8 @@ export function createPlayerActions({ camera, appearance = null } = {}) {
     }
     dip += (targetDip - dip) * Math.min(1, dt * 10);
     if (camera && Math.abs(dip) > 0.001) camera.position.y += dip;
+    rig.userData.dip = dip;
+    rig.userData.active = rig.visible || Math.abs(dip) > 0.004 || !!current || !!carry;
   }
 
   const gripRotation = new THREE.Quaternion();
@@ -809,6 +811,7 @@ export function createPlayerActions({ camera, appearance = null } = {}) {
     update,
     get current() { return current ? current.name : null; },
     get carrying() { return carry; },
+    get dip() { return dip; },
     rig
   };
 }

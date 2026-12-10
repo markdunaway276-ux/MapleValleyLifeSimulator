@@ -324,19 +324,22 @@ body.mobile #hud-camera-view {
       }
     }
     const isThirdActive = inThird && focus < 0.75;
+    const thirdModeOn = thirdPerson && canUseThird();
+    const fpActionActive = !isThirdActive && !!(actionRig && (actionRig.visible || actionRig.userData?.active || Math.abs(actionRig.userData?.dip || 0) > 0.004));
     first.phone.visible = raise > 0 && (!inThird || focus >= 0.75);
     third.phone.visible = raise > 0 && isThirdActive;
-    const usingRig = playerBody.showRig(true, { firstPerson: !isThirdActive });
+    const usingRig = playerBody.showRig(true, { firstPerson: !isThirdActive, fpActionActive });
     const mount = (usingRig && isThirdActive) ? playerBody.rigSocket : wrist;
     if (third.phone.parent !== mount) mount.add(third.phone);
     third.phone.position.set(usingRig && isThirdActive ? -0.024 : 0, usingRig && isThirdActive ? 0.089 : 0.049, usingRig && isThirdActive ? 0.018 : 0);
     fallbackGrip.visible = !(usingRig && isThirdActive);
-    if (actionRig && (inThird || raise > 0)) actionRig.visible = false;
+    // Never let first-person floating hands pop out while 3rd-person mode is active (even near walls).
+    if (actionRig && (thirdModeOn || inThird || raise > 0)) actionRig.visible = false;
 
     try {
       render();
     } finally {
-      playerBody.showRig(true, { firstPerson: true });
+      playerBody.showRig(true, { firstPerson: true, fpActionActive });
       if (actionRig) actionRig.visible = actionsVisible;
       camera.position.copy(eye);
       camera.quaternion.copy(orientation);

@@ -66,6 +66,17 @@ export function setupInteract(g) {
     // Something already started its own animation (a job, sitting down): leave it.
     const started = g.actions && g.actions.current && g.actions.current !== actionBefore;
     if (action && g.actions && !started) g.actions.play(action);
+    if (!mode.driving() && !mode.sitting() && g.playerBody?.faceTarget) {
+      let pt = null;
+      if (typeof target.getWorldPosition === 'function') {
+        pt = { x: 0, y: 0, z: 0 };
+        const wp = target.getWorldPosition(player.position.clone());
+        pt = { x: wp.x, z: wp.z };
+      } else if (target.position) {
+        pt = { x: target.position.x, z: target.position.z };
+      }
+      if (pt) g.playerBody.faceTarget(pt.x, pt.z);
+    }
     cueInteract(g.sfx, target, before);
     prompt.update();
     if (!mode.busy()) g.save();

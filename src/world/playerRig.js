@@ -5,25 +5,25 @@ import { applyAppearanceToModel, attachAccessories, outfitToBody } from './chara
 
 /** First-person action name -> baked Mixamo clip (assets/characters/actions/<key>.json). */
 const ACTION_CLIPS = {
-  openDoor: { key: 'door', rate: 1.35 },
-  closeDoor: { key: 'door', rate: 1.6 },
-  press: { key: 'press', rate: 1.8 },
-  knock: { key: 'press', rate: 1.6 },
-  grab: { key: 'reach', rate: 1.8 },
-  handOver: { key: 'reach', rate: 1.8 },
-  pickUp: { key: 'pickup', rate: 2.4 },
-  unload: { key: 'pickup', rate: 2.4 },
-  load: { key: 'load', rate: 2.2 },
-  eat: { key: 'eat', rate: 1.3 },
+  openDoor: { key: 'door', rate: 1.1 },
+  closeDoor: { key: 'door', rate: 1.2 },
+  press: { key: 'press', rate: 1.25 },
+  knock: { key: 'press', rate: 1.2 },
+  grab: { key: 'reach', rate: 1.2 },
+  handOver: { key: 'reach', rate: 1.2 },
+  pickUp: { key: 'pickup', rate: 1.35, revealAt: 0.42 },
+  unload: { key: 'pickup', rate: 1.35, revealAt: 0.42 },
+  load: { key: 'load', rate: 1.3, hideAt: 0.62 },
+  eat: { key: 'eat', rate: 1.1 },
   fold: { key: 'fold', loop: true },
   restock: { key: 'restock', loop: true },
   typing: { key: 'typing', loop: true },
-  takeKeys: { key: 'reach', rate: 1.4 },
-  liftBox: { key: 'pickup', rate: 2.2 },
-  openTruckBed: { key: 'pickup', rate: 1.5 },
-  reachTruckBox: { key: 'pickup', rate: 2.0 },
-  exitCar: { key: 'door', rate: 1.4 },
-  setBoxDown: { key: 'load', rate: 2.2 },
+  takeKeys: { key: 'reach', rate: 1.15 },
+  liftBox: { key: 'pickup', rate: 1.3, revealAt: 0.42 },
+  openTruckBed: { key: 'pickup', rate: 1.15 },
+  reachTruckBox: { key: 'pickup', rate: 1.25, revealAt: 0.45 },
+  exitCar: { key: 'door', rate: 1.15 },
+  setBoxDown: { key: 'load', rate: 1.3, hideAt: 0.65 },
   unpack: { key: 'restock', loop: true }
 };
 const ACTION_FILES = Object.fromEntries(
@@ -120,7 +120,16 @@ export function attachPlayerRig(body, { shadows, appearance }) {
       const loop = !!(spec && spec.loop);
       const clip = model?.getClip(key);
       const seconds = loop ? (d.duration || Infinity) : (clip ? clip.duration / rate : (d.duration || 1));
-      acting = { key, rate, loop, left: seconds, fresh: true };
+      acting = {
+        key,
+        rate,
+        loop,
+        left: seconds,
+        total: Number.isFinite(seconds) && seconds > 0 ? seconds : 1,
+        revealAt: spec?.revealAt || 0,
+        hideAt: spec?.hideAt || 0,
+        fresh: true
+      };
     });
     window.addEventListener('maple-shop-bag', () => {
       shopBagTimer = 22;
@@ -257,6 +266,7 @@ export function attachPlayerRig(body, { shadows, appearance }) {
   let bankRoll = 0;
   let stopPulse = 0;
   let prevSpeed = 0;
+  let fpHideHold = 0;
   function spawnPuff({ x, y, z, vx = 0, vy = 0.22, vz = 0, color = 0xffffff, maxLife = 1.1, scale = 1, grow = 1.6 }) {
     const slot = puffs.find((p) => p.life <= 0) || puffs[0];
     slot.life = maxLife;
@@ -443,21 +453,23 @@ export function attachPlayerRig(body, { shadows, appearance }) {
     if (acting) acting.left -= seconds;
     const busy = acting && acting.left > 0 && lift < 0.05 && !(moving && !acting.loop);
     if (!busy) acting = null;
+    if (fpHideHold > 0) fpHideHold = Math.max(0, fpHideHold - dt);
+    if (busy || carrying) fpHideHold = Math.max(fpHideHold, 0.25);
     // Match stride playback 1:1 with actual ground speed so feet never slide on the road.
     const walkScale = THREE.MathUtils.clamp(speed / (model.walkSpeed || WALK_CLIP_SPEED), 0.50, 1.65);
     const runScale = THREE.MathUtils.clamp(speed / (model.runSpeed || 3.4), 0.75, 1.75);
     if (seated) {
-      model.play('idle', { fade: 0.28, timeScale: 0.85 });
+      model.play('idle', { fade: 0.32, timeScale: 0.85 });
     } else if (busy) {
-      model.play(acting.key, { fade: 0.22, timeScale: acting.rate, restart: acting.fresh });
+      model.play(acting.key, { fade: 0.32, timeScale: acting.rate, restart: acting.fresh });
       acting.fresh = false;
     } else if (carrying && lift < 0.05 && model.has('carry')) {
-      model.play(moving && model.has('carryWalk') ? 'carryWalk' : 'carry', { fade: 0.26, timeScale: moving ? walkScale : 1 });
+      model.play(moving && model.has('carryWalk') ? 'carryWalk' : 'carry', { fade: 0.30, timeScale: moving ? walkScale : 1 });
     } else if (moving && model.has('run') && model.runSpeed && speed > 4.2) {
       // Running (Shift): foot-matched run cadence.
-      model.play('run', { fade: 0.26, timeScale: runScale });
+      model.play('run', { fade: 0.28, timeScale: runScale });
     } else {
-      model.play(moving ? 'walk' : 'idle', { fade: 0.28, timeScale: moving ? walkScale : 1 });
+      model.play(moving ? 'walk' : 'idle', { fade: 0.32, timeScale: moving ? walkScale : 1 });
     }
     for (const { bone, rotation } of right.animatedPose) bone.quaternion.copy(rotation);
     model.update(seconds);
@@ -743,14 +755,25 @@ export function attachPlayerRig(body, { shadows, appearance }) {
     socket.quaternion.copy(parent.multiply(current));
   }
 
-  function applyRigVisibility(show, firstPerson = false) {
+  function shouldShowBasket() {
+    if (!carrying) return false;
+    if (acting && acting.total > 0) {
+      const frac = 1 - Math.max(0, acting.left) / acting.total;
+      if (acting.revealAt > 0 && frac < acting.revealAt) return false;
+      if (acting.hideAt > 0 && frac >= acting.hideAt) return false;
+    }
+    return true;
+  }
+
+  function applyRigVisibility(show, firstPerson = false, fpActionActive = false) {
     if (!model) return false;
     const vis = !!show;
     rigShown = vis;
     rigFirstPerson = !!firstPerson;
-    // In first-person, hide the full-body rig completely during actions/carrying so
-    // leaning torso/chest animations never clip into the camera while fpHands is active.
-    const hideBodyForFpAction = firstPerson && (busyHands() || !!carrying);
+    if (fpActionActive) fpHideHold = Math.max(fpHideHold, 0.25);
+    // In first-person, hide the full-body rig completely while fpHands is visible,
+    // while the camera is dipped, or during actions/carrying (plus settle buffer).
+    const hideBodyForFpAction = firstPerson && (fpActionActive || fpHideHold > 0 || busyHands() || !!carrying);
     model.object.visible = vis && !hideBodyForFpAction;
     for (const part of placeholder) part.visible = !vis;
     if (vis && firstPerson) {
@@ -775,7 +798,7 @@ export function attachPlayerRig(body, { shadows, appearance }) {
       model.object.position.z = 0;
     }
     if (vis) model.object.updateMatrixWorld(true);
-    basket.visible = rigShown && !firstPerson && !!carrying;
+    basket.visible = rigShown && !firstPerson && shouldShowBasket();
     return vis;
   }
 
@@ -788,8 +811,8 @@ export function attachPlayerRig(body, { shadows, appearance }) {
       return look;
     },
     updateRig,
-    showRig(show, { firstPerson = false } = {}) {
-      return applyRigVisibility(show, firstPerson);
+    showRig(show, { firstPerson = false, fpActionActive = false } = {}) {
+      return applyRigVisibility(show, firstPerson, fpActionActive);
     },
     rigSocket: socket,
     dispose() {

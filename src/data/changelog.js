@@ -8,6 +8,17 @@
 
 export const CHANGELOG = [
   {
+    version: '0.34.1',
+    date: '2026-12-10',
+    title: 'Smooth Grab/Interact Animations & Fix Body-Zoom / Ghost Hands',
+    notes: [
+      'Locked the full-body mesh hidden for the entire duration of first-person actions and camera dips (plus a settle buffer) so bending down to pick up items never zooms a 3D body into the camera.',
+      'Permanently suppressed floating first-person hands whenever 3rd-person mode is enabled, even when standing close to walls, washers, or counters.',
+      'Slowed grab, pickup, load, door, and button animations from frantic 2.4× speed to natural human pacing (1.1×–1.35×) with smoother 0.32s cross-fades.',
+      'Added smooth auto-turn in 3rd-person to face the object you are interacting with, and synced carried box/basket appearance to the actual grab moment.'
+    ]
+  },
+  {
     version: '0.34',
     date: '2026-12-10',
     title: 'Living Character Animations & World Interactions Pack',

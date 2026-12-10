@@ -171,6 +171,14 @@ export function createPlaceholderBody({
   let bodyYaw = 0;
   let bodyYawReady = false;
   let lastTurnRate = 0;
+  let faceTargetPos = null;
+  let faceTargetTimer = 0;
+
+  function faceTarget(x, z, duration = 0.75) {
+    if (!Number.isFinite(x) || !Number.isFinite(z)) return;
+    faceTargetPos = { x, z };
+    faceTargetTimer = duration;
+  }
 
   function update(player, { thirdPerson = false, delta = 0.016, moveDx = 0, moveDz = 0, sitting = false, driving = false, carYaw = null } = {}) {
     if (!player || !player.position) return;
@@ -179,8 +187,12 @@ export function createPlaceholderBody({
       player.position.y - EYE_HEIGHT,
       player.position.z
     );
+    const dt = Math.min(delta, 0.1);
+    if (faceTargetTimer > 0) faceTargetTimer = Math.max(0, faceTargetTimer - dt);
     const prevYaw = bodyYaw;
     const camYaw = player.rotation ? player.rotation.y : 0;
+    const movedDist = Math.hypot(moveDx, moveDz);
+    if (movedDist > 0.01) faceTargetTimer = 0;
     if (driving && carYaw != null) {
       // Truck forward is +X when carYaw = 0; character forward is -Z, so add -PI/2.
       bodyYaw = carYaw - Math.PI / 2;
@@ -188,13 +200,24 @@ export function createPlaceholderBody({
     } else if (!thirdPerson || sitting || !bodyYawReady) {
       bodyYaw = camYaw;
       bodyYawReady = true;
-    } else if (Math.hypot(moveDx, moveDz) > 0.002) {
+    } else if (movedDist > 0.002) {
       // Smoothly turn the character to face the actual direction of travel (GTA-style).
       const targetYaw = Math.atan2(-moveDx, -moveDz);
       let diff = targetYaw - bodyYaw;
       while (diff > Math.PI) diff -= Math.PI * 2;
       while (diff < -Math.PI) diff += Math.PI * 2;
-      bodyYaw += diff * (1 - Math.exp(-11 * Math.min(delta, 0.1)));
+      bodyYaw += diff * (1 - Math.exp(-11 * dt));
+    } else if (faceTargetTimer > 0 && faceTargetPos) {
+      // Smoothly turn to face the object being interacted with in 3rd-person.
+      const dx = faceTargetPos.x - player.position.x;
+      const dz = faceTargetPos.z - player.position.z;
+      if (Math.hypot(dx, dz) > 0.12) {
+        const targetYaw = Math.atan2(-dx, -dz);
+        let diff = targetYaw - bodyYaw;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        bodyYaw += diff * (1 - Math.exp(-14 * dt));
+      }
     }
     let dyaw = bodyYaw - prevYaw;
     while (dyaw > Math.PI) dyaw -= Math.PI * 2;
@@ -226,6 +249,7 @@ export function createPlaceholderBody({
     shirt,
     pants,
     skin,
+    faceTarget,
     update,
     apply,
     dispose
