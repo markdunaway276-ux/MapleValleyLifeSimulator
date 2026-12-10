@@ -465,25 +465,63 @@ function layForearm(arm) {
 function buildKeys() {
   const g = new THREE.Group();
   g.name = 'fp-keys';
-  const metal = new THREE.MeshLambertMaterial({ color: 0xc9c2a8 });
-  const brass = new THREE.MeshLambertMaterial({ color: 0xc8a24a });
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.016, 0.003, 6, 14), metal);
+  const steel = new THREE.MeshStandardMaterial({ color: 0xc8cfd6, metalness: 0.88, roughness: 0.24, fog: false });
+  const brass = new THREE.MeshStandardMaterial({ color: 0xd6aa52, metalness: 0.86, roughness: 0.26, fog: false });
+  const silver = new THREE.MeshStandardMaterial({ color: 0xd8dde2, metalness: 0.88, roughness: 0.22, fog: false });
+  const leather = new THREE.MeshStandardMaterial({ color: 0x6e2b26, metalness: 0.05, roughness: 0.72, fog: false });
+
+  // Split metallic keyring at the base.
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.0135, 0.0022, 10, 22), steel);
   ring.rotation.x = Math.PI / 2;
   g.add(ring);
-  [[brass, 0.4], [metal, -0.5]].forEach(([mat, angle]) => {
+
+  function makeDetailedKey(mat, { angle = 0, len = 0.044, bowRadius = 0.0115 } = {}) {
     const key = new THREE.Group();
-    const head = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.004, 0.018), mat);
-    const blade = new THREE.Mesh(new THREE.BoxGeometry(0.007, 0.003, 0.04), mat);
-    head.position.z = -0.024;
-    blade.position.z = -0.05;
-    key.add(head, blade);
+    // Rounded bow with keyhole cutout ring
+    const bowOuter = new THREE.Mesh(new THREE.CylinderGeometry(bowRadius, bowRadius, 0.0028, 12), mat);
+    bowOuter.position.z = -0.022;
+    const bowRing = new THREE.Mesh(new THREE.TorusGeometry(bowRadius * 0.42, 0.0016, 6, 12), mat);
+    bowRing.rotation.x = Math.PI / 2;
+    bowRing.position.set(0, 0.0012, -0.017);
+    // Shoulder collar
+    const collar = new THREE.Mesh(new THREE.BoxGeometry(0.009, 0.0034, 0.004), mat);
+    collar.position.z = -0.033;
+    // Grooved key blade
+    const blade = new THREE.Mesh(new THREE.BoxGeometry(0.0056, 0.0024, len), mat);
+    blade.position.z = -0.035 - len / 2;
+    const ridge = new THREE.Mesh(new THREE.BoxGeometry(0.0022, 0.0032, len * 0.92), mat);
+    ridge.position.set(0.0012, 0, -0.035 - len / 2);
+    key.add(bowOuter, bowRing, collar, blade, ridge);
+    // Sculpted bitting teeth along the blade edge
+    const teeth = [0.22, 0.42, 0.64, 0.82];
+    const depths = [0.0032, 0.0044, 0.0028, 0.0040];
+    teeth.forEach((f, idx) => {
+      const tooth = new THREE.Mesh(new THREE.BoxGeometry(depths[idx], 0.0022, 0.0042), mat);
+      tooth.position.set(-0.0028 - depths[idx] * 0.35, 0, -0.035 - len * f);
+      key.add(tooth);
+    });
     key.rotation.y = angle;
-    g.add(key);
-  });
-  const tag = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.003, 0.03), new THREE.MeshLambertMaterial({ color: 0xb8433a }));
-  tag.position.set(0.02, 0, 0.022);
-  g.add(tag);
-  g.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.frustumCulled = false; } });
+    return key;
+  }
+
+  // Primary brass house key pointing straight forward (-z) for unlocking the door.
+  g.add(makeDetailedKey(brass, { angle: 0.0, len: 0.046, bowRadius: 0.012 }));
+  // Secondary silver mailbox key fanned neatly to the side.
+  g.add(makeDetailedKey(silver, { angle: -0.58, len: 0.036, bowRadius: 0.010 }));
+
+  // Rounded burgundy leather Maple Lane key fob with brass eyelet.
+  const fob = new THREE.Group();
+  const fobBody = new THREE.Mesh(new THREE.CylinderGeometry(0.0095, 0.0085, 0.0038, 12), leather);
+  fobBody.scale.set(1.0, 1.0, 1.55);
+  fobBody.position.set(0, 0, 0.024);
+  const eyelet = new THREE.Mesh(new THREE.TorusGeometry(0.003, 0.0009, 6, 12), brass);
+  eyelet.rotation.x = Math.PI / 2;
+  eyelet.position.set(0, 0, 0.014);
+  fob.add(fobBody, eyelet);
+  fob.rotation.y = 0.45;
+  g.add(fob);
+
+  g.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; o.frustumCulled = false; } });
   return g;
 }
 
@@ -622,8 +660,8 @@ export function createPlayerActions({ camera, appearance = null } = {}) {
   const box = buildBox();
   box.visible = false;
   const keys = buildKeys();
-  keys.position.set(0, 0.02, -0.012);
-  keys.scale.setScalar(1.5);
+  keys.position.set(0, -0.008, -0.018);
+  keys.scale.setScalar(1.25);
   keys.visible = false;
   const snack = buildSnack();
   snack.position.set(0, 0.024, -0.025);
@@ -847,6 +885,17 @@ export function createPlayerActions({ camera, appearance = null } = {}) {
       const prop = current && current.def.prop;
       for (const [name, mesh] of Object.entries(handProps)) {
         mesh.visible = !!(prop && prop.name === name && propT >= prop.from && propT <= prop.to);
+      }
+      if (keys.visible) {
+        if (current && current.name === 'unlockDoor') {
+          // Pinched cleanly between thumb & index finger, brass blade pointing straight into the lock.
+          keys.position.set(-0.014, -0.015, -0.036);
+          keys.rotation.set(0.06, 0, Math.PI / 2);
+        } else {
+          // Resting snugly inside the cupped palm (takeKeys).
+          keys.position.set(0, -0.008, -0.018);
+          keys.rotation.set(0, 0, 0);
+        }
       }
     }
     dip += (targetDip - dip) * Math.min(1, dt * 10);

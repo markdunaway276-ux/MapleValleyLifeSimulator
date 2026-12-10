@@ -8,6 +8,15 @@
 
 export const CHANGELOG = [
   {
+    version: '0.35.1',
+    date: '2026-12-10',
+    title: 'Bottom Cinematic Dialogue Bar & Detailed Hand-Fitted Keys',
+    notes: [
+      'Redesigned chat/dialogue windows into a sleek bottom-anchored frosted-glass bar with a speaker badge and clear scene visibility above, so dialogue never covers characters’ faces or the middle of the screen.',
+      'Replaced the blocky low-poly keys with detailed metallic PBR brass & silver keys (with sculpted teeth, bow holes, split steel ring, and leather fob) seated cleanly between the thumb and fingers when unlocking doors instead of floating above the hand.'
+    ]
+  },
+  {
     version: '0.35',
     date: '2026-12-10',
     title: 'Upgraded Pickup Cab Interior & Opening Drive Hands',

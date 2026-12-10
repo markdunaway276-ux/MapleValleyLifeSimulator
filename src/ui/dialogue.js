@@ -18,33 +18,49 @@ const CSS = `
   display: none;
   align-items: flex-end;
   justify-content: center;
-  background: rgba(0, 0, 0, 0.5);
-  padding: 16px 16px max(20px, env(safe-area-inset-bottom));
+  background: linear-gradient(to top, rgba(8, 12, 16, 0.56) 0%, rgba(8, 12, 16, 0.14) 26%, transparent 52%);
+  padding: 16px 18px max(22px, env(safe-area-inset-bottom));
   box-sizing: border-box;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
 }
 .dialogue-overlay.is-open { display: flex; }
-@media (min-width: 700px) {
-  .dialogue-overlay { align-items: center; }
-}
 .dialogue-panel {
+  position: relative;
   box-sizing: border-box;
-  width: min(440px, 100%);
-  background: #1b1b1f;
-  border: 1px solid #44444c;
-  border-radius: 14px;
-  padding: 16px 16px 14px;
-  color: #fff;
-  font: 16px/1.45 system-ui, sans-serif;
+  width: min(620px, 100%);
+  background: rgba(16, 20, 25, 0.86);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(206, 224, 212, 0.22);
+  border-top: 2px solid rgba(120, 198, 148, 0.65);
+  border-radius: 16px;
+  padding: 18px 20px 14px;
+  color: #f4f6f4;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.42);
+  font: 16px/1.5 system-ui, -apple-system, sans-serif;
+  animation: dialogue-rise 0.18s ease-out;
+}
+@keyframes dialogue-rise {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 .dialogue-name {
-  margin: 0 0 10px;
-  font: 650 18px/1.2 system-ui, sans-serif;
+  display: inline-block;
+  margin: -30px 0 10px -4px;
+  padding: 5px 14px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #245c3c, #1b4330);
+  border: 1px solid rgba(145, 222, 174, 0.45);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+  color: #eef8f1;
+  font: 700 14px/1.2 system-ui, -apple-system, sans-serif;
+  letter-spacing: 0.02em;
 }
 .dialogue-lines {
-  margin: 0 0 16px;
-  min-height: 3.2em;
+  margin: 0 0 14px;
+  min-height: 2.8em;
+  color: #edf1ee;
 }
 .dialogue-lines p {
   margin: 0 0 8px;
@@ -57,29 +73,34 @@ const CSS = `
 }
 .dialogue-row button {
   box-sizing: border-box;
-  min-width: 88px;
-  min-height: 44px;
+  min-width: 86px;
+  min-height: 40px;
   padding: 8px 16px;
   margin: 0;
-  font: 600 15px/1 system-ui, sans-serif;
-  color: #fff;
-  background: #2a2a30;
-  border: 1px solid #555;
+  font: 600 14px/1 system-ui, -apple-system, sans-serif;
+  color: #e6ece8;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.18);
   border-radius: 10px;
   cursor: pointer;
   touch-action: manipulation;
+  transition: background 0.15s ease, transform 0.1s ease;
 }
 .dialogue-row button:hover, .dialogue-row button:focus {
-  background: #35353d;
+  background: rgba(255, 255, 255, 0.16);
   outline: none;
+}
+.dialogue-row button:active {
+  transform: scale(0.98);
 }
 .dialogue-row button:disabled {
   opacity: 0.4;
   cursor: default;
 }
 .dialogue-next {
-  background: #1f6f3a !important;
-  border-color: #3fbf6a !important;
+  background: linear-gradient(135deg, #268247, #1d6637) !important;
+  border-color: rgba(122, 224, 158, 0.55) !important;
+  color: #fff !important;
 }
 `;
 
