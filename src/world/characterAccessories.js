@@ -10,6 +10,7 @@ import { getOptionColor } from '../data/appearance.js';
 /** Maps Style app `outfit` option IDs to CUSTOM_BODIES keys in characterModel.js. */
 export const OUTFIT_BODIES = Object.freeze({
   casual: 'foundation',
+  maria: 'maria',
   classicCasual: 'surviver',
   workwear: 'clerk',
   street: 'sam',

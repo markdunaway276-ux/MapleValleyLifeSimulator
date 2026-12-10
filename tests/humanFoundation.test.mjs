@@ -50,17 +50,25 @@ function makeSkeleton({ aPose = false, headName = 'head' }) {
   return { root, upperL, lowerL, handL, head };
 }
 
-test('Human Foundation character is registered, WebP-optimized, and preserves Classic Jacket option', () => {
+test('Human Foundation and Maria (Cyber Pop) characters are registered, WebP-optimized, and preserve Classic Jacket', () => {
   assert.equal(CUSTOM_BODIES.foundation.file, 'human-foundation.glb');
+  assert.equal(CUSTOM_BODIES.maria.file, 'maria-cyberpop.glb');
   assert.equal(DEFAULT_APPEARANCE.outfit, 'casual');
   assert.equal(outfitToBody('casual'), 'foundation');
+  assert.equal(outfitToBody('maria'), 'maria');
   assert.equal(outfitToBody('classicCasual'), 'surviver');
+  assert.ok(getOption('outfit', 'maria'), 'Maria (Cyber Pop) option must be available');
   assert.ok(getOption('outfit', 'classicCasual'), 'Classic Jacket option must remain available');
 
   const glbPath = path.resolve('assets/characters/human-foundation.glb');
   assert.ok(fs.existsSync(glbPath), 'human-foundation.glb must exist in assets/characters/');
   const size = fs.statSync(glbPath).size;
   assert.ok(size < 2.5 * 1024 * 1024, `human-foundation.glb should stay web-optimized (<2.5 MB), got ${size}`);
+
+  const mariaPath = path.resolve('assets/characters/maria-cyberpop.glb');
+  assert.ok(fs.existsSync(mariaPath), 'maria-cyberpop.glb must exist in assets/characters/');
+  const mariaSize = fs.statSync(mariaPath).size;
+  assert.ok(mariaSize < 5.0 * 1024 * 1024, `maria-cyberpop.glb should stay web-optimized (<5 MB), got ${mariaSize}`);
 });
 
 test('mixamoToClip maps lowercase head bone and lifts A-pose arms to T-pose reference', () => {

@@ -8,6 +8,15 @@
 
 export const CHANGELOG = [
   {
+    version: '0.31',
+    date: '2026-12-10',
+    title: 'Playable Character: Maria (Cyber Pop)',
+    notes: [
+      'Added Maria (Cyber Pop) as a selectable playable character in the phone Style app (Outfit → Maria (Cyber Pop)), built on the 53-bone MPFB rig with full support for walking, running, opening doors, carrying, and third-person actions.',
+      'Optimized Maria_CyberPop.glb for smooth browser and phone play (mesh simplification + WebP textures) while preserving her articulated fingers and Cyber Pop outfit details.'
+    ]
+  },
+  {
     version: '0.30',
     date: '2026-12-10',
     title: 'Real 3D Upstairs Loft Furniture & Vintage Media Console',

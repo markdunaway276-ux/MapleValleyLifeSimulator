@@ -192,7 +192,7 @@ export function attachPlayerRig(body, { shadows, appearance }) {
       baseHeadScale = headBone ? headBone.scale.clone() : null;
       headParts = [];
       loaded.root.traverse(obj => {
-        if (obj.isMesh && /hair|braid|bob|ponytail|short|eyebrow|eyelash|eye|low-poly/i.test(obj.name || '')) {
+        if (obj.isMesh && /hair|braid|bob|ponytail|short|eyebrow|eyelash|eye|low-poly|high-poly/i.test(obj.name || '')) {
           headParts.push(obj);
         }
       });

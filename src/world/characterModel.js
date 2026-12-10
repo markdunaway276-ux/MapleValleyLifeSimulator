@@ -53,6 +53,7 @@ export const BODY_ZONES = Object.freeze({
  */
 export const CUSTOM_BODIES = Object.freeze({
   foundation: { file: 'human-foundation.glb', walk: 'actions/walk.json', scale: 1.05 },
+  maria: { file: 'maria-cyberpop.glb', walk: 'actions/walk.json', scale: 1.15 },
   surviver: { file: 'surviver.glb', walk: 'actions/walk.json', scale: 1.08 },
   // Neighbours, made with the same MakeHuman rig (tools/convert_makehuman.py, scaled to realistic proportions).
   sam: { file: 'npc-sam.glb', walk: 'actions/walk.json', scale: 1.04 },

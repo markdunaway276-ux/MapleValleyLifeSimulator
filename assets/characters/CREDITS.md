@@ -41,6 +41,10 @@ Third-person player actions, each a Mixamo animation (https://www.mixamo.com, Ad
 
 The user's Human Foundation character, made in Blender 5.3 with MakeHuman / MPFB 2.0.18 (HM08 base mesh, young_lightskinned_male skin, brown eyes, male_casualsuit01 starter outfit — all CC0 MakeHuman system assets). Embedded PNG textures converted to WebP (`EXT_texture_webp`) for fast browser loading.
 
+## maria-cyberpop.glb (playable Maria Cyber Pop character)
+
+The user's Maria character, made in Blender 5.3 with MakeHuman / MPFB 2.0.18 (53-bone game-engine armature, MakeHuman CC0 base mesh, skin, ponytail01, eyebrows, eyelashes, eyes), wearing *A set of clothes in the style of cyber pop* by **deymar** — https://sketchfab.com/3d-models/a-set-of-clothes-in-the-style-of-cyber-pop-7183eeabaf2341c38e4be16bee801735 — licensed **CC BY 4.0** (https://creativecommons.org/licenses/by/4.0/). Changes: fitted and rigged to Maria's 53-bone skeleton, mesh simplified for real-time browser play, and embedded textures converted to WebP (`EXT_texture_webp`).
+
 ## surviver.glb (classic playable character)
 
 The user's own character, made in Blender with MakeHuman / MPFB. The MakeHuman system assets it uses (base mesh, middle-aged skin, braid01 hair, eyebrow006, eyelashes03, brown eyes, female_casualsuit02, shoes02) are CC0. Converted with `tools/convert_makehuman.py`.
