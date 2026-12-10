@@ -125,6 +125,10 @@ export function attachPlayerRig(body, { shadows, appearance }) {
 
   let headBone = null;
   let baseHeadScale = null;
+  let leftArmBone = null;
+  let rightArmBone = null;
+  let baseLeftArmScale = null;
+  let baseRightArmScale = null;
   let headParts = [];
   let headAccessories = [];
   let rigFirstPerson = true;
@@ -177,6 +181,10 @@ export function attachPlayerRig(body, { shadows, appearance }) {
         .map(bone => ({ bone, rotation: bone.quaternion.clone() }));
       right = { upper, lower, hand, fingers, animatedPose };
       leftHand = loaded.root.getObjectByName('hand_l') || null;
+      leftArmBone = loaded.root.getObjectByName('upperarm_l') || null;
+      rightArmBone = upper;
+      baseLeftArmScale = leftArmBone ? leftArmBone.scale.clone() : null;
+      baseRightArmScale = rightArmBone ? rightArmBone.scale.clone() : null;
       headBone = loaded.root.getObjectByName('Head')
         || loaded.root.getObjectByName('head')
         || loaded.root.getObjectByName('neck02')
@@ -220,6 +228,9 @@ export function attachPlayerRig(body, { shadows, appearance }) {
 
   function updateRig(seconds, moved, lift, wrist, thumbPress) {
     if (!model) return;
+    // Restore full arm scales before computing hand/socket world transforms.
+    if (leftArmBone && baseLeftArmScale) leftArmBone.scale.copy(baseLeftArmScale);
+    if (rightArmBone && baseRightArmScale) rightArmBone.scale.copy(baseRightArmScale);
     const rawSpeed = moved / Math.max(seconds, 0.001);
     const blend = Math.min(1, seconds * 12);
     smoothSpeed += (rawSpeed - smoothSpeed) * blend;
@@ -285,11 +296,16 @@ export function attachPlayerRig(body, { shadows, appearance }) {
     for (const part of placeholder) part.visible = !vis;
     if (vis && firstPerson) {
       if (headBone) headBone.scale.set(0.001, 0.001, 0.001);
+      // Hide full-body arms in first-person so dedicated fpHands never doubles up during actions.
+      if (leftArmBone) leftArmBone.scale.set(0.001, 0.001, 0.001);
+      if (rightArmBone) rightArmBone.scale.set(0.001, 0.001, 0.001);
       for (const m of headParts) m.visible = false;
       for (const m of headAccessories) m.visible = false;
       model.object.position.z = 0.14;
     } else {
       if (headBone && baseHeadScale) headBone.scale.copy(baseHeadScale);
+      if (leftArmBone && baseLeftArmScale) leftArmBone.scale.copy(baseLeftArmScale);
+      if (rightArmBone && baseRightArmScale) rightArmBone.scale.copy(baseRightArmScale);
       for (const m of headParts) m.visible = true;
       for (const m of headAccessories) m.visible = true;
       model.object.position.z = 0;

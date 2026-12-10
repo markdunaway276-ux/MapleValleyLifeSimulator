@@ -8,6 +8,14 @@
 
 export const CHANGELOG = [
   {
+    version: '0.28.1',
+    date: '2026-12-10',
+    title: 'Fix Double Hands During First-Person Actions',
+    notes: [
+      'Hid the full-body character rig arms while in first-person mode so opening doors, carrying, and other interactions only show the dedicated first-person hands (while keeping full-body arms visible in third-person).'
+    ]
+  },
+  {
     version: '0.28',
     date: '2026-12-10',
     title: 'Human Foundation Playable Character & A-Pose Rig Upgrade',
