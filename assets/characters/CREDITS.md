@@ -37,7 +37,11 @@ Third-person player actions, each a Mixamo animation (https://www.mixamo.com, Ad
 
 
 
-## surviver.glb (the player)
+## human-foundation.glb (playable foundation character)
+
+The user's Human Foundation character, made in Blender 5.3 with MakeHuman / MPFB 2.0.18 (HM08 base mesh, young_lightskinned_male skin, brown eyes, male_casualsuit01 starter outfit — all CC0 MakeHuman system assets). Embedded PNG textures converted to WebP (`EXT_texture_webp`) for fast browser loading.
+
+## surviver.glb (classic playable character)
 
 The user's own character, made in Blender with MakeHuman / MPFB. The MakeHuman system assets it uses (base mesh, middle-aged skin, braid01 hair, eyebrow006, eyelashes03, brown eyes, female_casualsuit02, shoes02) are CC0. Converted with `tools/convert_makehuman.py`.
 

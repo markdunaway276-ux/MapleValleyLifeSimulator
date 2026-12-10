@@ -38,8 +38,9 @@ export function mixamoToClip(data, root, name = 'mixamo', { fingers = RELAXED_FI
   root.updateMatrixWorld(true);
   const rootInv = new THREE.Matrix4().copy(root.matrixWorld).invert();
 
-  // Bind-pose world rotation (in root space) of every bone.
+  // Bind-pose world rotation and position (in root space) of every bone.
   const bindWorld = new Map();
+  const bindPos = new Map();
   const tmpM = new THREE.Matrix4();
   const tmpQ = new THREE.Quaternion();
   const tmpP = new THREE.Vector3();
@@ -47,13 +48,48 @@ export function mixamoToClip(data, root, name = 'mixamo', { fingers = RELAXED_FI
   for (const b of Object.values(bones)) {
     tmpM.multiplyMatrices(rootInv, b.matrixWorld).decompose(tmpP, tmpQ, tmpS);
     bindWorld.set(b, tmpQ.clone().normalize());
+    bindPos.set(b, tmpP.clone());
+  }
+
+  // Case-insensitive lookup fallback (e.g. `head` vs `Head`).
+  const findBone = (name) => bones[name] || bones[name.toLowerCase()] || null;
+
+  // Mixamo clips encode world-space deltas from a T-pose. If a character was
+  // authored in an A-pose (arms angled down > ~5 deg), lift each arm segment's
+  // reference rotation into T-pose so world interactions (door, carry, reach,
+  // idle) land at the right height. Existing T-pose models are untouched.
+  const refWorld = new Map(bindWorld);
+  for (const [side, tx] of [['l', 1], ['r', -1]]) {
+    const upper = findBone('upperarm_' + side);
+    const lower = findBone('lowerarm_' + side);
+    const hand = findBone('hand_' + side);
+    if (!upper || !lower) continue;
+    const tDir = new THREE.Vector3(tx, 0, 0);
+    const upperDir = bindPos.get(lower).clone().sub(bindPos.get(upper));
+    if (upperDir.lengthSq() < 1e-6) continue;
+    upperDir.normalize();
+    if (Math.abs(upperDir.y) <= 0.08) continue; // already T-pose
+    const rUpper = new THREE.Quaternion().setFromUnitVectors(upperDir, tDir);
+    refWorld.set(upper, rUpper.clone().multiply(bindWorld.get(upper)).normalize());
+    let rLower = rUpper;
+    if (hand) {
+      const lowerDir = bindPos.get(hand).clone().sub(bindPos.get(lower));
+      if (lowerDir.lengthSq() > 1e-6) {
+        rLower = new THREE.Quaternion().setFromUnitVectors(lowerDir.normalize(), tDir);
+      }
+      refWorld.set(lower, rLower.clone().multiply(bindWorld.get(lower)).normalize());
+      refWorld.set(hand, rLower.clone().multiply(bindWorld.get(hand)).normalize());
+    } else {
+      refWorld.set(lower, rUpper.clone().multiply(bindWorld.get(lower)).normalize());
+    }
   }
 
   const mapped = new Map(); // ubc bone -> mixamo name
   for (const [mx, ubc] of Object.entries(MIXAMO_TO_UBC)) {
-    if (bones[ubc] && data.bones && data.bones[mx]) mapped.set(bones[ubc], mx);
+    const b = findBone(ubc);
+    if (b && data.bones && data.bones[mx]) mapped.set(b, mx);
   }
-  const pelvis = bones.pelvis;
+  const pelvis = findBone('pelvis');
   if (!pelvis || !mapped.size) return null;
 
   // Order bones parent-first so a parent's frame rotation is known before its children's.
@@ -77,7 +113,7 @@ export function mixamoToClip(data, root, name = 'mixamo', { fingers = RELAXED_FI
       if (mapped.has(b)) {
         const a = data.bones[mapped.get(b)];
         D.set(a[f * 4], a[f * 4 + 1], a[f * 4 + 2], a[f * 4 + 3]).normalize();
-        w = D.clone().multiply(bindWorld.get(b));
+        w = D.clone().multiply(refWorld.get(b));
       } else {
         // Keep the bind-pose local rotation under the (possibly moved) parent.
         const parentBind = b.parent && b.parent.isBone ? bindWorld.get(b.parent) : null;

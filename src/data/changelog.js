@@ -8,6 +8,16 @@
 
 export const CHANGELOG = [
   {
+    version: '0.28',
+    date: '2026-12-10',
+    title: 'Human Foundation Playable Character & A-Pose Rig Upgrade',
+    notes: [
+      'Upgraded the default playable character ("Foundation Casual") to the new 53-joint Human Foundation 3D rig with articulated fingers, crisp WebP textures, and full support for walking, running, opening doors, carrying, and Style app outfit tinting.',
+      'Preserved the previous playable character as "Classic Jacket" in the phone Style app so you can switch between them anytime.',
+      'Added automatic A-pose to T-pose arm compensation and lowercase head bone mapping in the Mixamo animation retargeter so A-posed characters interact cleanly with the world.'
+    ]
+  },
+  {
     version: '0.27',
     date: '2026-11-28',
     title: 'Two-Story House, Crisp 3D Textures & Backyard Patio',

@@ -29,8 +29,8 @@ const ACTION_CLIPS = {
 const ACTION_FILES = Object.fromEntries(
   ['door', 'press', 'reach', 'pickup', 'load', 'eat', 'fold', 'restock', 'typing', 'carry'].map((k) => [k, 'actions/' + k + '.json'])
 );
-/** The player's own character, made in Blender (see CUSTOM_BODIES in characterModel.js). */
-const PLAYER_BODY = 'surviver';
+/** The player's default character, made in Blender with MPFB (see CUSTOM_BODIES in characterModel.js). */
+const PLAYER_BODY = 'foundation';
 
 /** Bones the Carrying pose owns when it is layered over the walk. */
 const CARRY_BONES = new Set(['spine_02', 'spine_03', 'clavicle_l', 'clavicle_r', 'upperarm_l', 'upperarm_r', 'lowerarm_l', 'lowerarm_r', 'hand_l', 'hand_r']);

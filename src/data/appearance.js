@@ -10,7 +10,8 @@ export const APPEARANCE_SLOTS = [
     name: 'Outfit',
     kind: 'chip',
     options: [
-      { id: 'casual', name: 'Casual Jacket', color: '#4a90d9' },
+      { id: 'casual', name: 'Foundation Casual', color: '#4a90d9' },
+      { id: 'classicCasual', name: 'Classic Jacket', color: '#5c7c9e' },
       { id: 'workwear', name: 'Town Clerk', color: '#3b6a5a' },
       { id: 'street', name: 'Relaxed Tee', color: '#7a5c46' },
       { id: 'cozy', name: 'Cozy Sweater', color: '#9c5c4e' },
