@@ -281,31 +281,30 @@ export function createCarInterior(car) {
     pickupCockpit.add(ring);
   }
 
-  // Center infotainment / radio bezel, illuminated display & climate knobs.
+  // Center infotainment / radio bezel, level recessed display & climate knobs blended into the dash.
   const consoleBezel = new THREE.Mesh(
-    new THREE.BoxGeometry(0.032, 0.22, 0.30),
-    new THREE.MeshStandardMaterial({ color: 0x181b20, roughness: 0.45, metalness: 0.18 })
+    new THREE.BoxGeometry(0.026, 0.21, 0.29),
+    new THREE.MeshStandardMaterial({ color: 0x202226, roughness: 0.72, metalness: 0.08 })
   );
-  consoleBezel.position.set(0.955, 1.255, 0.055);
-  consoleBezel.rotation.z = -0.10;
+  consoleBezel.position.set(0.956, 1.255, 0.055);
   pickupCockpit.add(consoleBezel);
 
-  const pScreen = plate(0.24, 0.105, 256, () => {}, 0.72);
-  pScreen.mesh.position.set(0.936, 1.285, 0.055);
-  pScreen.mesh.rotation.z = -0.10;
+  const pScreen = plate(0.23, 0.098, 256, () => {}, 0.38);
+  pScreen.mesh.position.set(0.941, 1.288, 0.055);
+  pScreen.mesh.rotation.set(0, -Math.PI / 2, 0);
   pickupCockpit.add(pScreen.mesh);
 
   for (const kz of [-0.025, 0.055, 0.135]) {
-    const knob = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.019, 0.018, 14), bezelMat);
+    const knob = new THREE.Mesh(new THREE.CylinderGeometry(0.017, 0.018, 0.016, 14), bezelMat);
     knob.rotation.z = Math.PI / 2;
-    knob.position.set(0.934, 1.195, kz);
+    knob.position.set(0.938, 1.198, kz);
     pickupCockpit.add(knob);
   }
   const hazardBtn = new THREE.Mesh(
-    new THREE.BoxGeometry(0.014, 0.018, 0.034),
-    new THREE.MeshStandardMaterial({ color: 0xb53228, emissive: 0x4a100c, emissiveIntensity: 0.5, roughness: 0.4 })
+    new THREE.BoxGeometry(0.012, 0.016, 0.032),
+    new THREE.MeshStandardMaterial({ color: 0x9c2e26, emissive: 0x3b0e0a, emissiveIntensity: 0.35, roughness: 0.5 })
   );
-  hazardBtn.position.set(0.935, 1.225, 0.055);
+  hazardBtn.position.set(0.938, 1.226, 0.055);
   pickupCockpit.add(hazardBtn);
 
   // Brushed metallic dash trim accent bar across the dash.

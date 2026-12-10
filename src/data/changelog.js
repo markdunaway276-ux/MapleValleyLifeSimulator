@@ -8,6 +8,16 @@
 
 export const CHANGELOG = [
   {
+    version: '0.35.5',
+    date: '2026-12-10',
+    title: 'Fix 3D Prop Orientation, Flush Loft Placement & Level Car Screen',
+    notes: [
+      'Fixed placeGltfProp so extracted 3D sub-models (like the vintage TV & media console) preserve their parent world orientation instead of importing sideways or shrunken.',
+      'Re-aligned all 2nd-floor loft props (full-height 2.02 m bookshelf, 0.76 m desk with flush laptop, chair, and 0.68 m vintage media console with flush TV) so nothing floats or sinks.',
+      'Leveled the crooked center radio display in the pickup truck and softened its bezel and glow to blend naturally into the dashboard.'
+    ]
+  },
+  {
     version: '0.35.4',
     date: '2026-12-10',
     title: "Sam's Front-Door Visit & Relocated Starting Patrol",

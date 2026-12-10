@@ -112,15 +112,30 @@ export function placeGltfProp(parent, url, {
   parent.add(holder);
 
   loadCachedScene(url).then((srcScene) => {
+    srcScene.updateMatrixWorld(true);
     let targetSrc = srcScene;
+    let worldQuat = null;
+    let worldScale = null;
     if (nodeName) {
       const found = srcScene.getObjectByName(nodeName);
-      if (found) targetSrc = found;
+      if (found) {
+        targetSrc = found;
+        worldQuat = new THREE.Quaternion();
+        worldScale = new THREE.Vector3();
+        found.matrixWorld.decompose(new THREE.Vector3(), worldQuat, worldScale);
+      }
     }
     const clone = targetSrc.clone(true);
-    if (nodeName) clone.position.set(0, 0, 0);
-    clone.updateMatrixWorld(true);
-    const box = new THREE.Box3().setFromObject(clone);
+    if (nodeName && worldQuat && worldScale) {
+      // Preserve upright world orientation & scale from parent hierarchy (e.g. Z-up Sketchfab roots).
+      clone.position.set(0, 0, 0);
+      clone.quaternion.copy(worldQuat);
+      clone.scale.copy(worldScale);
+    }
+    const pivot = new THREE.Group();
+    pivot.add(clone);
+    pivot.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(pivot);
     const size = box.getSize(new THREE.Vector3());
     const center = box.getCenter(new THREE.Vector3());
 
@@ -135,16 +150,16 @@ export function placeGltfProp(parent, url, {
       s = (targetHeight / size.y) * scale;
     }
 
-    clone.scale.setScalar(s);
-    clone.position.set(-center.x * s, -box.min.y * s, -center.z * s);
-    clone.traverse((child) => {
+    pivot.scale.setScalar(s);
+    pivot.position.set(-center.x * s, -box.min.y * s, -center.z * s);
+    pivot.traverse((child) => {
       if (child.isMesh) {
         child.castShadow = !!shadows;
         child.receiveShadow = !!shadows;
       }
     });
 
-    holder.add(clone);
+    holder.add(pivot);
 
     if (hideOnLoad) {
       const list = Array.isArray(hideOnLoad) ? hideOnLoad : [hideOnLoad];
@@ -152,7 +167,9 @@ export function placeGltfProp(parent, url, {
         if (obj) obj.visible = false;
       }
     }
-    if (typeof onLoaded === 'function') onLoaded(holder, clone);
+    if (typeof onLoaded === 'function') {
+      onLoaded(holder, pivot, size.clone().multiplyScalar(s));
+    }
   }).catch(() => {
     // Keep procedural fallback visible if GLB fails to load.
   });

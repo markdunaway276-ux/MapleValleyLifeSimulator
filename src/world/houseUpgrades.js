@@ -695,34 +695,34 @@ export function buildHouseInteriorUpgrades(quality, lightPool = null) {
   addFramedArt(K.west + 0.06, f2 + 1.62, -13.6, 1.15, 0.72, Math.PI / 2, 0x5c7f6b);
 
   // Zone C: East Study, Real 3D Bookshelf, Computer Desk & Vintage Media Console.
-  // Real 3D worn wooden bookshelf in the northeast corner.
-  const bookcaseFallback = new THREE.Mesh(new THREE.BoxGeometry(0.40, 2.05, 1.35), woodMat);
-  bookcaseFallback.position.set(K.east - 0.26, f2 + 1.025, -15.35);
+  // Real 3D worn wooden bookshelf in the northeast corner (full 2.02 m height).
+  const bookcaseFallback = new THREE.Mesh(new THREE.BoxGeometry(0.40, 2.02, 1.35), woodMat);
+  bookcaseFallback.position.set(K.east - 0.28, f2 + 1.01, -15.35);
   loft.add(bookcaseFallback);
   placeGltfProp(loft, './assets/models/interior/bookshelf.glb', {
     name: 'loft-bookshelf-glb',
-    x: K.east - 0.28,
+    x: K.east - 0.30,
     y: f2,
     z: -15.35,
     rotY: -Math.PI / 2,
-    fitSize: [0.46, 2.05, 1.45],
+    targetHeight: 2.02,
     shadows,
     hideOnLoad: bookcaseFallback
   });
 
-  // Real 3D wooden computer desk, chair & laptop along the north back wall.
+  // Real 3D wooden computer desk (exact 0.76 m tabletop), chair & laptop sitting flush on top.
   const studyFallback = new THREE.Group();
   const dTop = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.055, 0.72), oakMat);
-  dTop.position.set(2.35, f2 + 0.76, K.back + 0.45);
+  dTop.position.set(2.35, f2 + 0.76, K.back + 0.48);
   studyFallback.add(dTop);
   loft.add(studyFallback);
   placeGltfProp(loft, './assets/models/interior/dining-table.glb', {
     name: 'loft-desk-glb',
     x: 2.35,
     y: f2,
-    z: K.back + 0.48,
+    z: K.back + 0.52,
     rotY: 0,
-    fitSize: [1.56, 0.78, 0.82],
+    targetHeight: 0.76,
     shadows,
     hideOnLoad: studyFallback
   });
@@ -730,44 +730,44 @@ export function buildHouseInteriorUpgrades(quality, lightPool = null) {
     name: 'loft-desk-chair-glb',
     x: 2.35,
     y: f2,
-    z: K.back + 1.08,
+    z: K.back + 1.15,
     rotY: Math.PI,
-    fitSize: [0.56, 0.94, 0.56],
+    targetHeight: 0.92,
     shadows
   });
   placeGltfProp(loft, './assets/models/interior/laptop.glb', {
     name: 'loft-laptop-glb',
     x: 2.35,
-    y: f2 + 0.78,
-    z: K.back + 0.44,
+    y: f2 + 0.76,
+    z: K.back + 0.48,
     rotY: 0,
-    fitSize: [0.40, 0.28, 0.36],
+    targetHeight: 0.24,
     shadows
   });
 
-  // Real 3D Vintage Media Console & Vintage TV (Renend Studio CC-BY-4.0) along the east wall.
-  const credenzaFallback = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.78, 2.05), oakMat);
-  credenzaFallback.position.set(K.east - 0.32, f2 + 0.39, -12.6);
+  // Real 3D Vintage Media Console (exact 0.68 m height) & Vintage TV sitting flush on top along the east wall.
+  const credenzaFallback = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.68, 1.85), oakMat);
+  credenzaFallback.position.set(K.east - 0.34, f2 + 0.34, -12.6);
   loft.add(credenzaFallback);
   placeGltfProp(loft, './assets/models/interior/vintage-living-room.glb', {
     name: 'loft-media-console-glb',
     nodeName: 'SM_Tv_Unitesi_2',
-    x: K.east - 0.34,
+    x: K.east - 0.36,
     y: f2,
     z: -12.6,
     rotY: -Math.PI / 2,
-    fitSize: [2.05, 0.76, 0.56],
+    targetHeight: 0.68,
     shadows,
     hideOnLoad: credenzaFallback
   });
   placeGltfProp(loft, './assets/models/interior/vintage-living-room.glb', {
     name: 'loft-vintage-tv-glb',
     nodeName: 'SM_Tv_0',
-    x: K.east - 0.34,
-    y: f2 + 0.74,
+    x: K.east - 0.36,
+    y: f2 + 0.68,
     z: -12.6,
     rotY: -Math.PI / 2,
-    fitSize: [0.76, 0.62, 0.48],
+    targetHeight: 0.54,
     shadows
   });
 
