@@ -12,6 +12,7 @@ export const APPEARANCE_SLOTS = [
     options: [
       { id: 'casual', name: 'Foundation Casual', color: '#4a90d9' },
       { id: 'maria', name: 'Maria (Cyber Pop)', color: '#c45c8a' },
+      { id: 'mariaLight', name: 'Maria (No Jacket)', color: '#d87ca4' },
       { id: 'classicCasual', name: 'Classic Jacket', color: '#5c7c9e' },
       { id: 'workwear', name: 'Town Clerk', color: '#3b6a5a' },
       { id: 'street', name: 'Relaxed Tee', color: '#7a5c46' },

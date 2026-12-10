@@ -11,6 +11,7 @@ import { getOptionColor } from '../data/appearance.js';
 export const OUTFIT_BODIES = Object.freeze({
   casual: 'foundation',
   maria: 'maria',
+  mariaLight: 'maria',
   classicCasual: 'surviver',
   workwear: 'clerk',
   street: 'sam',
@@ -34,6 +35,7 @@ export function applyAppearanceToModel(root, look) {
   const skinHex = getOptionColor('skin', look.skin);
   const hairHex = getOptionColor('hair', look.hair);
   const shoesHex = getOptionColor('shoes', look.shoes);
+  const hideOuterJacket = look.outfit === 'mariaLight';
 
   // Compute model Y bounds once for splitting single-mesh suits into shirt vs pants.
   const box = new THREE.Box3().setFromObject(root);
@@ -46,6 +48,12 @@ export function applyAppearanceToModel(root, look) {
     if (mesh.userData?.isAccessory) return;
     const mat = mesh.material;
     const name = `${mesh.name || ''} ${mat.name || ''}`.toLowerCase();
+
+    // Toggle Maria's Cyber Pop outer jacket on/off via the Style app!
+    if (/jeack_cloa3|cloa3/.test(name)) {
+      mesh.visible = !hideOuterJacket;
+      return;
+    }
 
     // 1. Quaternius shader-painted bodies
     const clothes = mat.userData?.clothes;
@@ -216,12 +224,36 @@ function buildBackpack(accentHex, shadows) {
   return g;
 }
 
+function buildStyledHair(hairHex, shadows) {
+  const g = new THREE.Group();
+  g.name = 'acc-foundation-hair';
+  const mat = new THREE.MeshStandardMaterial({ color: hairHex, roughness: 0.88 });
+  const crown = new THREE.Mesh(new THREE.SphereGeometry(0.114, 18, 14, 0, Math.PI * 2, 0, Math.PI * 0.58), mat);
+  crown.scale.set(1.02, 0.96, 1.09);
+  crown.position.set(0, 0.068, -0.012);
+  const sweep = new THREE.Mesh(new THREE.BoxGeometry(0.145, 0.048, 0.095), mat);
+  sweep.position.set(0.012, 0.145, 0.048);
+  sweep.rotation.set(0.22, 0.12, -0.08);
+  const back = new THREE.Mesh(new THREE.SphereGeometry(0.106, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.52), mat);
+  back.scale.set(1.0, 1.05, 0.85);
+  back.position.set(0, 0.042, -0.042);
+  back.rotation.x = -0.35;
+  g.add(crown, sweep, back);
+  g.traverse((o) => {
+    if (o.isMesh) {
+      o.userData.isAccessory = true;
+      o.castShadow = !!shadows;
+    }
+  });
+  return g;
+}
+
 /**
  * Attaches/updates the active wearable accessory (`cap`, `beanie`, `glasses`,
  * `backpack`, or `none`) on a rigged character's skeleton. Returns the list of
  * head-mounted accessory objects so first-person mode can hide them cleanly.
  */
-export function attachAccessories(root, accessoryId, { shirtColor = '#4a90d9', shadows = false } = {}) {
+export function attachAccessories(root, accessoryId, { shirtColor = '#4a90d9', hairColor = '#2e231c', bodyKey = null, shadows = false } = {}) {
   if (!root) return { headAccessories: [], cleanup: () => {} };
   const headBone = root.getObjectByName('Head') || root.getObjectByName('head') || root.getObjectByName('neck02');
   const spineBone = root.getObjectByName('spine_03') || root.getObjectByName('spine_02') || root.getObjectByName('spine_01');
@@ -229,13 +261,36 @@ export function attachAccessories(root, accessoryId, { shirtColor = '#4a90d9', s
   // Remove any previously mounted accessories.
   for (const bone of [headBone, spineBone]) {
     if (!bone) continue;
-    const prev = bone.getObjectByName('maple-accessory-mount');
-    if (prev) prev.removeFromParent();
+    for (const mountName of ['maple-accessory-mount', 'maple-hair-mount']) {
+      const prev = bone.getObjectByName(mountName);
+      if (prev) prev.removeFromParent();
+    }
   }
 
   const headAccessories = [];
+  // Give Human Foundation clean styled 3D hair whenever not wearing a hat.
+  const wearingHat = accessoryId === 'cap' || accessoryId === 'beanie';
+  const isFoundation = bodyKey === 'foundation' || (!bodyKey && !!root.getObjectByName('male_casualsuit01'));
+  if (headBone && isFoundation && !wearingHat) {
+    const hairMount = new THREE.Group();
+    hairMount.name = 'maple-hair-mount';
+    hairMount.add(buildStyledHair(hairColor, shadows));
+    headBone.add(hairMount);
+    headAccessories.push(hairMount);
+  }
+
   if (!accessoryId || accessoryId === 'none') {
-    return { headAccessories, cleanup: () => {} };
+    return {
+      headAccessories,
+      cleanup() {
+        for (const bone of [headBone, spineBone]) {
+          for (const mountName of ['maple-accessory-mount', 'maple-hair-mount']) {
+            const prev = bone?.getObjectByName(mountName);
+            if (prev) prev.removeFromParent();
+          }
+        }
+      }
+    };
   }
 
   if (headBone && (accessoryId === 'cap' || accessoryId === 'beanie' || accessoryId === 'glasses')) {
@@ -260,8 +315,10 @@ export function attachAccessories(root, accessoryId, { shirtColor = '#4a90d9', s
     headAccessories,
     cleanup() {
       for (const bone of [headBone, spineBone]) {
-        const prev = bone?.getObjectByName('maple-accessory-mount');
-        if (prev) prev.removeFromParent();
+        for (const mountName of ['maple-accessory-mount', 'maple-hair-mount']) {
+          const prev = bone?.getObjectByName(mountName);
+          if (prev) prev.removeFromParent();
+        }
       }
     }
   };

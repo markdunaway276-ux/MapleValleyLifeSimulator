@@ -8,6 +8,17 @@
 
 export const CHANGELOG = [
   {
+    version: '0.33',
+    date: '2026-12-10',
+    title: 'GTA-Style 3rd-Person Character Polish Pack',
+    notes: [
+      'Free-Orbit 3rd-Person Camera & Directional Turning: orbit the camera 360° around your character while standing still, and watch her turn smoothly toward any WASD movement direction.',
+      'Full-Body Sitting & NPC Head Look-At: stay in 3rd-person while seated on benches, swings, and sofas with a natural seated pose, and turn your head smoothly toward NPCs during conversations.',
+      'Wardrobe & Hairstyles: added "Maria (No Jacket)" toggle in Phone → Style to take off her Cyber Pop outer jacket anytime, plus sculpted 3D hair for Human Foundation tinted by your Hair swatch.',
+      'Held Props & Weather Details: automatically open a 3D umbrella in the rain, hold a coffee cup when drinking, plus a crisp grounding contact shadow, cold-morning breath mist, and sprint dust/snow puffs.'
+    ]
+  },
+  {
     version: '0.32.1',
     date: '2026-12-10',
     title: 'Natural Night Sky Stars, Soft Particles & Ground Headlights',

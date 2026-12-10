@@ -168,15 +168,29 @@ export function createPlaceholderBody({
 
   if (appearance) apply(appearance);
 
-  function update(player) {
+  let bodyYaw = 0;
+  let bodyYawReady = false;
+
+  function update(player, { thirdPerson = false, delta = 0.016, moveDx = 0, moveDz = 0, sitting = false } = {}) {
     if (!player || !player.position) return;
     group.position.set(
       player.position.x,
       player.position.y - EYE_HEIGHT,
       player.position.z
     );
-    const yaw = player.rotation ? player.rotation.y : 0;
-    group.rotation.set(0, yaw, 0);
+    const camYaw = player.rotation ? player.rotation.y : 0;
+    if (!thirdPerson || sitting || !bodyYawReady) {
+      bodyYaw = camYaw;
+      bodyYawReady = true;
+    } else if (Math.hypot(moveDx, moveDz) > 0.002) {
+      // Smoothly turn the character to face the actual direction of travel (GTA-style).
+      const targetYaw = Math.atan2(-moveDx, -moveDz);
+      let diff = targetYaw - bodyYaw;
+      while (diff > Math.PI) diff -= Math.PI * 2;
+      while (diff < -Math.PI) diff += Math.PI * 2;
+      bodyYaw += diff * (1 - Math.exp(-11 * Math.min(delta, 0.1)));
+    }
+    group.rotation.set(0, bodyYaw, 0);
   }
 
   function dispose() {

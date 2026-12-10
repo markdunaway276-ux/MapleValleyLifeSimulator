@@ -41,13 +41,33 @@ export function startLoop(g) {
       else if (mode.sitting()) g.sitter.update(delta, { blocked: mode.uiBlocked() });
       else player.update(delta);
     }
-    g.playerBody.update(player);
+    const moveDx = player.position.x - prevX;
+    const moveDz = player.position.z - prevZ;
+    const isThirdNow = !!g.presentation.isThirdPerson?.();
+    g.playerBody.update(player, {
+      thirdPerson: isThirdNow,
+      delta,
+      moveDx,
+      moveDz,
+      sitting: mode.sitting()
+    });
     if (g.actions) g.actions.update(delta);
     const currentTime = clock.getTime();
-    g.presentation.update(delta, Math.hypot(player.position.x - prevX, player.position.z - prevZ), currentTime.minutes);
     g.weather.update(delta, currentTime);
     const rain = g.weather.rainAmount();
     const snowfall = g.weather.snowAmount ? g.weather.snowAmount() : 0;
+    const snowCover = g.weather.snowCover ? g.weather.snowCover() : 0;
+    const indoorNow = isIndoors(scene, player.position);
+    const tempF = g.weather.temperature ? g.weather.temperature(currentTime.minutes) : 60;
+    const talkingId = g.dialogue.currentNpc() || g.cutscene?.currentNpc?.() || null;
+    const talkPos = talkingId && g.npcs?.positionOf ? g.npcs.positionOf(talkingId) : null;
+    g.presentation.update(delta, Math.hypot(moveDx, moveDz), currentTime.minutes, {
+      raining: rain >= 0.25,
+      indoor: indoorNow,
+      cold: tempF <= 42 || snowfall >= 0.25,
+      snowCover,
+      lookTarget: talkPos ? { x: talkPos.x, y: 1.55, z: talkPos.z } : null
+    });
     const deerFocus = g.dayOne?.opening ? g.car?.object?.position : (mode.driving() ? g.car?.object?.position : player.position);
     updateScenery(delta, rain, deerFocus);
     g.homeDecor?.update?.(delta);

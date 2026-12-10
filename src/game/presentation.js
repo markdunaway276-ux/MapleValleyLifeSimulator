@@ -184,7 +184,8 @@ body.mobile #hud-camera-view {
   const orientation = new THREE.Quaternion();
   const dark = new THREE.Color(0x070b10);
   const lit = new THREE.Color(0x408b9e);
-  const canUseThird = () => !mode.driving() && !mode.sitting() && !mode.busy();
+  const canUseThird = () => !mode.driving() && !mode.busy();
+  const camEuler = new THREE.Euler(0, 0, 0, 'YXZ');
   function switchView() {
     if (!mode.started() || mode.uiBlocked() || !canUseThird()) return;
     thirdPerson = !thirdPerson;
@@ -201,7 +202,7 @@ body.mobile #hud-camera-view {
     toggle.hidden = !(show && canUseThird());
   }
 
-  function update(delta, moved, minutes) {
+  function update(delta, moved, minutes, rigCtx = null) {
     const open = mode.menu('phone');
     const target = open ? 1 : 0;
     const closing = !open && focus > 0;
@@ -224,7 +225,7 @@ body.mobile #hud-camera-view {
     gripMaterial.color.copy(arm.material.color);
     gripMaterial.emissiveIntensity = glow * (evening + morning) * 0.42;
     phoneHand.setSkin(arm.material.color.getHex(), gripMaterial.emissiveIntensity);
-    const walk = canUseThird() && !open && moved > 0.001;
+    const walk = canUseThird() && !mode.sitting() && !open && moved > 0.001;
     if (walk) stride += moved * 6;
     swing = THREE.MathUtils.lerp(swing, walk ? 0.38 : 0, 1 - Math.exp(-15 * delta));
     const stepAngle = Math.sin(stride) * swing;
@@ -234,7 +235,11 @@ body.mobile #hud-camera-view {
     arm.shoulder.rotation.x = 0.79 * thirdPose + stepAngle * 0.65 * (1 - thirdPose);
     arm.elbow.rotation.x = 1.38 * thirdPose;
     wrist.rotation.set(-2.28 * thirdPose, 0.14 * thirdPose, -0.08 * thirdPose);
-    playerBody.updateRig(delta, walk ? moved : 0, thirdPose, wrist, pressing ? 1 : 0);
+    playerBody.updateRig(delta, walk ? moved : 0, thirdPose, wrist, pressing ? 1 : 0, {
+      ...(rigCtx || {}),
+      sitting: mode.sitting(),
+      thirdPerson: thirdPerson && canUseThird() && focus < 0.75
+    });
     first.phone.position.set(0.21 - 0.105 * pose, -0.42 + 0.28 * pose, -0.42);
     first.phone.rotation.set(0.5 * (1 - pose), 0.16, -0.2 * (1 - pose));
     first.phone.scale.setScalar(1);
@@ -280,9 +285,15 @@ body.mobile #hud-camera-view {
     let inThird = false;
 
     if (thirdPerson && focus < 1 && mode.started() && canUseThird()) {
-      const yaw = playerBody.group.rotation.y;
-      offset.set(Math.sin(yaw) * 2.45 + Math.cos(yaw) * 0.54, 0.53,
-        Math.cos(yaw) * 2.45 - Math.sin(yaw) * 0.54);
+      // Orbit freely around the character using the camera's look yaw (GTA-style).
+      camEuler.setFromQuaternion(orientation, 'YXZ');
+      const yaw = camEuler.y;
+      const pitch = THREE.MathUtils.clamp(camEuler.x, -0.55, 0.45);
+      offset.set(
+        Math.sin(yaw) * 2.55 + Math.cos(yaw) * 0.48,
+        0.52 - Math.sin(pitch) * 0.85,
+        Math.cos(yaw) * 2.55 - Math.sin(yaw) * 0.48
+      );
       const world = scene.userData.colliders;
       let clear = 0;
       for (let i = 1; i <= 18; i++) {
@@ -292,7 +303,7 @@ body.mobile #hud-camera-view {
       }
       if (clear >= 0.3) {
         inThird = true;
-        aim.set(0, 0, -4).applyQuaternion(orientation).add(eye);
+        aim.set(eye.x, eye.y - 0.12, eye.z);
         camera.position.addScaledVector(offset, clear * (1 - THREE.MathUtils.smoothstep(focus, 0, 1)));
         camera.lookAt(aim);
         if (focus < 0.75) camera.layers.enable(HIDDEN_FROM_FP_LAYER);
@@ -360,5 +371,5 @@ body.mobile #hud-camera-view {
     }
   }
 
-  return { update, draw, capture, setHudVisible };
+  return { update, draw, capture, setHudVisible, isThirdPerson: () => thirdPerson && canUseThird() };
 }
