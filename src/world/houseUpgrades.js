@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { KENNEY_INNER, FLOOR_Y, CEILING_Y, SECOND_FLOOR_Y, STAIRWELL, HOUSE_SCALE_XZ, HOUSE_CENTER_Z } from './interior.js';
+import { applyPbrSurface } from './pbrTextures.js';
 
 const sx = (x) => x * HOUSE_SCALE_XZ;
 const sz = (z) => HOUSE_CENTER_Z + (z + 10) * HOUSE_SCALE_XZ;
@@ -350,15 +351,22 @@ export function buildHouseInteriorUpgrades(quality, lightPool = null) {
   group.add(showerObject);
 
   // -------------------------------------------------------------------------
-  // 6. Walkable 3D Hardwood Staircase & Full Second-Floor Loft
+  // 6. Craftsman Hardwood Staircase & Fully Furnished Second-Floor Loft
   // -------------------------------------------------------------------------
   const S = STAIRWELL;
   const f2 = SECOND_FLOOR_Y;
   const ceil2 = 5.75;
-  const oakMat = new THREE.MeshStandardMaterial({ color: 0x8a623f, roughness: 0.68 });
-  const floor2Mat = new THREE.MeshStandardMaterial({ color: 0x9c744d, roughness: 0.65 });
+  const oakMat = new THREE.MeshStandardMaterial({ color: 0x9b724b, roughness: 0.62 });
+  const floor2Mat = new THREE.MeshStandardMaterial({ color: 0xb8936a, roughness: 0.60 });
+  applyPbrSurface(oakMat, 'wood_floor', { repeat: [2, 2], anisotropy: 16, tint: 0xc9a57e });
+  applyPbrSurface(floor2Mat, 'wood_floor', { repeat: [5, 5], anisotropy: 16, tint: 0xd8be9e });
   const wall2Mat = new THREE.MeshStandardMaterial({ color: 0xefe9dc, roughness: 0.85, side: THREE.DoubleSide });
-  const ceil2Mat = new THREE.MeshStandardMaterial({ color: 0xf7f4ed, roughness: 0.9, side: THREE.DoubleSide });
+  const ceil2Mat = new THREE.MeshStandardMaterial({ color: 0xf7f4ed, roughness: 0.9 });
+  const beamMat = new THREE.MeshStandardMaterial({ color: 0x5c3e26, roughness: 0.78 });
+  const runnerMat = new THREE.MeshStandardMaterial({ color: 0x8b3a3a, roughness: 0.94 });
+  const runnerTrimMat = new THREE.MeshStandardMaterial({ color: 0xe6d7bd, roughness: 0.92 });
+  const plantLeafMat = new THREE.MeshStandardMaterial({ color: 0x3b6e44, roughness: 0.76 });
+  const potMat = new THREE.MeshStandardMaterial({ color: 0xd7c7b2, roughness: 0.68 });
   const glass2Mat = new THREE.MeshStandardMaterial({
     color: 0xaad4ec, transparent: true, opacity: 0.24, roughness: 0.08, metalness: 0.12, depthWrite: false, side: THREE.DoubleSide
   });
@@ -366,37 +374,78 @@ export function buildHouseInteriorUpgrades(quality, lightPool = null) {
   const stairsGroup = new THREE.Group();
   stairsGroup.name = 'house-staircase';
   const stepCount = 14;
-  const stairW = S.maxX - S.minX - 0.06;
+  const stairW = S.maxX - S.minX - 0.04;
   const stairMidX = (S.minX + S.maxX) / 2;
   const stairLen = S.maxZ - S.minZ;
   const stepD = stairLen / stepCount;
   const stepH = (f2 - fy) / stepCount;
+  const runnerW = stairW * 0.58;
   for (let i = 0; i < stepCount; i++) {
-    const stepY = fy + (i + 0.5) * stepH;
+    const riserBottomY = fy + i * stepH;
+    const treadTopY = fy + (i + 1) * stepH;
     const stepZ = S.maxZ - (i + 0.5) * stepD;
-    const tread = new THREE.Mesh(new THREE.BoxGeometry(stairW, stepH, stepD + 0.03), oakMat);
-    tread.position.set(stairMidX, stepY, stepZ);
-    stairsGroup.add(tread);
-    if (i % 2 === 0) {
-      const bal = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.88, 8), trimMat);
-      bal.position.set(S.maxX - 0.05, stepY + 0.44, stepZ);
-      stairsGroup.add(bal);
-    }
+    // Solid crisp white riser underneath each tread.
+    const riser = new THREE.Mesh(new THREE.BoxGeometry(stairW - 0.02, stepH, 0.028), trimMat);
+    riser.position.set(stairMidX, riserBottomY + stepH / 2, stepZ + stepD / 2 - 0.014);
+    // Beveled oak tread with slight bullnose overhang.
+    const tread = new THREE.Mesh(new THREE.BoxGeometry(stairW, 0.042, stepD + 0.045), oakMat);
+    tread.position.set(stairMidX, treadTopY - 0.021, stepZ + 0.01);
+    // Woven stair runner + cream border + brass stair rod in the crease.
+    const runTread = new THREE.Mesh(new THREE.BoxGeometry(runnerW, 0.012, stepD + 0.02), runnerMat);
+    runTread.position.set(stairMidX, treadTopY + 0.005, stepZ + 0.005);
+    const runBorder = new THREE.Mesh(new THREE.BoxGeometry(runnerW + 0.045, 0.008, stepD + 0.015), runnerTrimMat);
+    runBorder.position.set(stairMidX, treadTopY + 0.003, stepZ + 0.005);
+    const runRiser = new THREE.Mesh(new THREE.BoxGeometry(runnerW, stepH - 0.03, 0.01), runnerMat);
+    runRiser.position.set(stairMidX, riserBottomY + stepH / 2, stepZ + stepD / 2 + 0.002);
+    const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.007, runnerW + 0.09, 8), brassMat);
+    rod.rotation.z = Math.PI / 2;
+    rod.position.set(stairMidX, riserBottomY + 0.018, stepZ + stepD / 2 + 0.012);
+    stairsGroup.add(riser, tread, runBorder, runTread, runRiser, rod);
+    // Turned white balusters along the open east edge.
+    const bal = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.018, 0.90, 8), trimMat);
+    bal.position.set(S.maxX - 0.045, treadTopY + 0.45, stepZ);
+    stairsGroup.add(bal);
   }
-  // Angled oak handrail along the east side of the stairs.
-  const railLen = Math.hypot(stairLen, f2 - fy);
-  const rail = new THREE.Mesh(new THREE.BoxGeometry(0.065, 0.055, railLen), woodMat);
-  rail.position.set(S.maxX - 0.05, (fy + f2) / 2 + 0.88, (S.minZ + S.maxZ) / 2);
-  rail.rotation.x = Math.atan2(f2 - fy, stairLen);
-  stairsGroup.add(rail);
+  // Angled solid oak stringer beams on both sides of the staircase.
+  const stairSlopeLen = Math.hypot(stairLen, f2 - fy);
+  const stairAngle = Math.atan2(f2 - fy, stairLen);
+  for (const sxEdge of [S.minX + 0.03, S.maxX - 0.03]) {
+    const stringer = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.24, stairSlopeLen + 0.12), beamMat);
+    stringer.position.set(sxEdge, (fy + f2) / 2 - 0.06, (S.minZ + S.maxZ) / 2);
+    stringer.rotation.x = stairAngle;
+    stairsGroup.add(stringer);
+  }
+  // Carved bottom & top newel posts with walnut caps and brass collars.
+  for (const [nx, ny, nz] of [
+    [S.maxX - 0.045, fy, S.maxZ + 0.02],
+    [S.maxX - 0.045, f2, S.minZ - 0.02]
+  ]) {
+    const post = new THREE.Mesh(new THREE.BoxGeometry(0.11, 1.04, 0.11), trimMat);
+    post.position.set(nx, ny + 0.52, nz);
+    const collar = new THREE.Mesh(new THREE.BoxGeometry(0.125, 0.025, 0.125), brassMat);
+    collar.position.set(nx, ny + 1.02, nz);
+    const cap = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.055, 0.14), woodMat);
+    cap.position.set(nx, ny + 1.06, nz);
+    stairsGroup.add(post, collar, cap);
+  }
+  // Angled oak handrails on both the open east banister and the west side.
+  const railEast = new THREE.Mesh(new THREE.BoxGeometry(0.072, 0.055, stairSlopeLen + 0.08), woodMat);
+  railEast.position.set(S.maxX - 0.045, (fy + f2) / 2 + 0.90, (S.minZ + S.maxZ) / 2);
+  railEast.rotation.x = stairAngle;
+  const railWest = new THREE.Mesh(new THREE.BoxGeometry(0.052, 0.045, stairSlopeLen), woodMat);
+  railWest.position.set(S.minX + 0.05, (fy + f2) / 2 + 0.88, (S.minZ + S.maxZ) / 2);
+  railWest.rotation.x = stairAngle;
+  stairsGroup.add(railEast, railWest);
   group.add(stairsGroup);
 
-  // Second-floor loft structure (hardwood floor split around STAIRWELL, walls, windows, ceiling).
+  // Second-floor loft structure (0.05m hardwood slab at y = f2 - 0.025 so its bottom face
+  // sits at y = 3.03, cleanly 3 cm above the ground-floor ceiling at y = 3.00 -> zero z-fighting!).
   const loft = new THREE.Group();
   loft.name = 'house-second-floor-loft';
+  const FLOOR2_THICKNESS = 0.05;
   const addFloor2 = (x0, x1, z0, z1) => {
-    const m = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, 0.08, z1 - z0), floor2Mat);
-    m.position.set((x0 + x1) / 2, f2 - 0.04, (z0 + z1) / 2);
+    const m = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, FLOOR2_THICKNESS, z1 - z0), floor2Mat);
+    m.position.set((x0 + x1) / 2, f2 - FLOOR2_THICKNESS / 2, (z0 + z1) / 2);
     loft.add(m);
   };
   // Front-loft slab + 4 rear-loft slabs framing the stairwell cutout.
@@ -413,15 +462,20 @@ export function buildHouseInteriorUpgrades(quality, lightPool = null) {
     const midZ = (z0 + z1) / 2;
     const horiz = Math.abs(x1 - x0) > Math.abs(z1 - z0);
     const topBar = new THREE.Mesh(
-      new THREE.BoxGeometry(horiz ? len : 0.06, 0.06, horiz ? 0.06 : len),
+      new THREE.BoxGeometry(horiz ? len : 0.068, 0.058, horiz ? 0.068 : len),
       woodMat
     );
     topBar.position.set(midX, f2 + 0.92, midZ);
-    loft.add(topBar);
-    const posts = Math.max(2, Math.round(len / 0.45));
+    const shoeRail = new THREE.Mesh(
+      new THREE.BoxGeometry(horiz ? len : 0.05, 0.03, horiz ? 0.05 : len),
+      trimMat
+    );
+    shoeRail.position.set(midX, f2 + 0.015, midZ);
+    loft.add(topBar, shoeRail);
+    const posts = Math.max(2, Math.round(len / 0.36));
     for (let i = 0; i <= posts; i++) {
       const u = i / posts;
-      const p = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.92, 8), trimMat);
+      const p = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.016, 0.90, 8), trimMat);
       p.position.set(x0 + (x1 - x0) * u, f2 + 0.46, z0 + (z1 - z0) * u);
       loft.add(p);
     }
@@ -430,22 +484,24 @@ export function buildHouseInteriorUpgrades(quality, lightPool = null) {
   addGuardRail(S.minX, S.maxZ, S.maxX, S.maxZ); // south stairwell edge
   addGuardRail(S.minX, S.minZ, S.minX, S.maxZ); // west stairwell edge
 
-  // Second-floor perimeter walls & ceiling.
+  // Second-floor perimeter walls, baseboards & crown moulding.
   const h2 = ceil2 - f2;
   const midY2 = f2 + h2 / 2;
   const addWall2 = (w, d, x, z) => {
     const wall = new THREE.Mesh(new THREE.BoxGeometry(w, h2, d), wall2Mat);
     wall.position.set(x, midY2, z);
-    const base = new THREE.Mesh(new THREE.BoxGeometry(w + 0.01, 0.11, d + 0.01), trimMat);
+    const base = new THREE.Mesh(new THREE.BoxGeometry(w + 0.015, 0.11, d + 0.015), trimMat);
     base.position.set(x, f2 + 0.055, z);
-    loft.add(wall, base);
+    const crown = new THREE.Mesh(new THREE.BoxGeometry(w + 0.02, 0.08, d + 0.02), trimMat);
+    crown.position.set(x, ceil2 - 0.04, z);
+    loft.add(wall, base, crown);
   };
   addWall2(0.04, K.front - K.back, K.west + 0.02, (K.front + K.back) / 2);
   addWall2(K.east - K.west, 0.04, (K.west + K.east) / 2, K.back + 0.02);
   addWall2(0.04, K.notchWall - K.back, K.east - 0.02, (K.notchWall + K.back) / 2);
   addWall2(K.east - K.frontRoomEast, 0.04, (K.frontRoomEast + K.east) / 2, K.notchWall - 0.02);
   addWall2(0.04, K.front - K.notchWall, K.frontRoomEast - 0.02, (K.front + K.notchWall) / 2);
-  // Front lookout wall with a wide framed 2nd-story window overlooking Maple Lane!
+  // Front lookout wall with a wide framed 2nd-story window + sage curtains overlooking Maple Lane!
   addWall2(1.45, 0.04, K.west + 0.74, K.front - 0.02);
   addWall2(1.55, 0.04, K.frontRoomEast - 0.78, K.front - 0.02);
   const win2Frame = new THREE.Mesh(new THREE.BoxGeometry(4.0, 0.85, 0.04), wall2Mat);
@@ -454,11 +510,19 @@ export function buildHouseInteriorUpgrades(quality, lightPool = null) {
   win2Top.position.set(-1.8, ceil2 - 0.275, K.front - 0.02);
   const win2Glass = new THREE.Mesh(new THREE.PlaneGeometry(3.92, 1.32), glass2Mat);
   win2Glass.position.set(-1.8, f2 + 1.50, K.front - 0.02);
-  const win2Sill = new THREE.Mesh(new THREE.BoxGeometry(4.06, 0.05, 0.18), woodMat);
-  win2Sill.position.set(-1.8, f2 + 0.85, K.front - 0.08);
-  loft.add(win2Frame, win2Top, win2Glass, win2Sill);
+  const win2Sill = new THREE.Mesh(new THREE.BoxGeometry(4.10, 0.055, 0.20), woodMat);
+  win2Sill.position.set(-1.8, f2 + 0.85, K.front - 0.09);
+  const win2Rod = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 4.35, 10), brassMat);
+  win2Rod.rotation.z = Math.PI / 2;
+  win2Rod.position.set(-1.8, ceil2 - 0.42, K.front - 0.11);
+  for (const cx of [-3.72, 0.12]) {
+    const drape = new THREE.Mesh(new THREE.BoxGeometry(0.46, 1.85, 0.04), curtainMat);
+    drape.position.set(cx, f2 + 1.32, K.front - 0.10);
+    loft.add(drape);
+  }
+  loft.add(win2Frame, win2Top, win2Glass, win2Sill, win2Rod);
 
-  // Second-floor ceiling & 2 warm pendant lights.
+  // Second-floor ceiling (FrontSide facing down), exposed timber beams & 3 warm brass pendant lights.
   const c2Front = new THREE.Mesh(new THREE.PlaneGeometry(K.frontRoomEast - K.west, K.front - K.notchWall), ceil2Mat);
   c2Front.rotation.x = Math.PI / 2;
   c2Front.position.set((K.west + K.frontRoomEast) / 2, ceil2, (K.front + K.notchWall) / 2);
@@ -466,59 +530,252 @@ export function buildHouseInteriorUpgrades(quality, lightPool = null) {
   c2Rear.rotation.x = Math.PI / 2;
   c2Rear.position.set((K.west + K.east) / 2, ceil2, (K.notchWall + K.back) / 2);
   loft.add(c2Front, c2Rear);
-  for (const [lx, lz] of [[-1.8, -8.0], [2.8, -13.2]]) {
+  for (const bz of [-8.2, -12.0, -14.8]) {
+    const isFront = bz > K.notchWall;
+    const x0 = K.west + 0.05;
+    const x1 = (isFront ? K.frontRoomEast : K.east) - 0.05;
+    const beam = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, 0.14, 0.16), beamMat);
+    beam.position.set((x0 + x1) / 2, ceil2 - 0.07, bz);
+    loft.add(beam);
+  }
+  for (const [lx, lz] of [[-1.8, -8.2], [-2.8, -13.6], [2.8, -13.6]]) {
+    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.24, 8), brassMat);
+    stem.position.set(lx, ceil2 - 0.12, lz);
     const shade = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.14, 0.22, 0.16, 16),
+      new THREE.CylinderGeometry(0.14, 0.23, 0.17, 16),
       new THREE.MeshStandardMaterial({ color: 0xf7ead0, emissive: 0xffd599, emissiveIntensity: 0.85, roughness: 0.5 })
     );
-    shade.position.set(lx, ceil2 - 0.28, lz);
-    loft.add(shade);
+    shade.position.set(lx, ceil2 - 0.30, lz);
+    loft.add(stem, shade);
     if (lightPool) {
-      lightPool.addPoint({ x: lx, y: ceil2 - 0.45, z: lz, color: 0xffebd0, intensity: 11, distance: 8.5, decay: 2 });
+      lightPool.addPoint({ x: lx, y: ceil2 - 0.48, z: lz, color: 0xffebd0, intensity: 11, distance: 8.5, decay: 2 });
     }
   }
 
-  // Front Window Reading & Lookout Nook (bench, area rug, coffee table with book & mug, floor lamp).
-  const benchBase = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.42, 0.58), woodMat);
-  benchBase.position.set(-1.8, f2 + 0.21, K.front - 0.36);
-  const benchPad = new THREE.Mesh(new THREE.BoxGeometry(2.52, 0.08, 0.52), new THREE.MeshStandardMaterial({ color: 0x6f8b74, roughness: 0.92 }));
-  benchPad.position.set(-1.8, f2 + 0.46, K.front - 0.36);
-  const loftRug = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.018, 2.0), new THREE.MeshStandardMaterial({ color: 0xc27b58, roughness: 0.95 }));
-  loftRug.position.set(-1.8, f2 + 0.01, -7.85);
-  const coffeeTbl = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.42, 0.62), oakMat);
-  coffeeTbl.position.set(-1.8, f2 + 0.21, -7.85);
-  const book = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.035, 0.18), new THREE.MeshStandardMaterial({ color: 0x3b607a, roughness: 0.8 }));
-  book.position.set(-1.95, f2 + 0.44, -7.82);
-  const mug = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.038, 0.095, 12), new THREE.MeshStandardMaterial({ color: 0xf4ece0, roughness: 0.4 }));
-  mug.position.set(-1.55, f2 + 0.47, -7.88);
-  const lampPole = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.022, 1.55, 10), brassMat);
-  lampPole.position.set(-3.8, f2 + 0.775, K.front - 0.55);
-  const lampShade = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.14, 0.22, 0.26, 16),
-    new THREE.MeshStandardMaterial({ color: 0xf9eed7, emissive: 0xffd288, emissiveIntensity: 0.75, roughness: 0.6 })
-  );
-  lampShade.position.set(-3.8, f2 + 1.56, K.front - 0.55);
-  loft.add(benchBase, benchPad, loftRug, coffeeTbl, book, mug, lampPole, lampShade);
+  // Helper for potted indoor plants in ceramic planters.
+  const addPottedPlant = (px, pz, scale = 1) => {
+    const p = new THREE.Group();
+    const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.17 * scale, 0.13 * scale, 0.30 * scale, 12), potMat);
+    pot.position.y = 0.15 * scale;
+    const soil = new THREE.Mesh(new THREE.CylinderGeometry(0.155 * scale, 0.155 * scale, 0.03 * scale, 10), beamMat);
+    soil.position.y = 0.29 * scale;
+    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.018 * scale, 0.025 * scale, 0.55 * scale, 8), beamMat);
+    stem.position.y = 0.52 * scale;
+    p.add(pot, soil, stem);
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2;
+      const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.14 * scale, 10, 8), plantLeafMat);
+      leaf.scale.set(1.25, 0.45, 0.85);
+      leaf.position.set(Math.cos(a) * 0.14 * scale, (0.68 + (i % 2) * 0.16) * scale, Math.sin(a) * 0.14 * scale);
+      leaf.rotation.set(0.3, a, 0.2);
+      p.add(leaf);
+    }
+    p.position.set(px, f2, pz);
+    loft.add(p);
+  };
 
-  // Upstairs Hobby & Trophy Loft (east wall: walnut bookcase + Trophy Credenza + armchair).
-  const bookcase = new THREE.Mesh(new THREE.BoxGeometry(0.38, 1.95, 1.25), woodMat);
-  bookcase.position.set(K.east - 0.24, f2 + 0.975, -15.4);
-  const credenza = new THREE.Mesh(new THREE.BoxGeometry(0.50, 0.78, 1.85), oakMat);
-  credenza.position.set(K.east - 0.30, f2 + 0.39, -12.6);
-  // Keepsake trophy cup & framed photo on the credenza.
-  const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.05, 0.22, 14), brassMat);
-  cup.position.set(K.east - 0.30, f2 + 0.89, -12.85);
-  const globe = new THREE.Mesh(new THREE.SphereGeometry(0.11, 14, 12), new THREE.MeshStandardMaterial({ color: 0x4b8bb8, roughness: 0.4 }));
-  globe.position.set(K.east - 0.30, f2 + 0.90, -12.25);
-  // West-loft cozy daybed with pillows.
-  const daybed = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.44, 2.05), new THREE.MeshStandardMaterial({ color: 0x5c6f7e, roughness: 0.88 }));
-  daybed.position.set(K.west + 0.56, f2 + 0.22, -13.6);
-  for (const pz of [-14.25, -12.95]) {
-    const pillow = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.28, 0.42), new THREE.MeshStandardMaterial({ color: 0xe6d6bc, roughness: 0.92 }));
-    pillow.position.set(K.west + 0.30, f2 + 0.54, pz);
+  // Helper for framed wall art paintings.
+  const addFramedArt = (x, y, z, w, h, rotY, canvasHex) => {
+    const frame = new THREE.Group();
+    const outer = new THREE.Mesh(new THREE.BoxGeometry(w + 0.08, h + 0.08, 0.035), woodMat);
+    const matBoard = new THREE.Mesh(new THREE.BoxGeometry(w + 0.02, h + 0.02, 0.038), trimMat);
+    const canvas = new THREE.Mesh(
+      new THREE.BoxGeometry(w - 0.06, h - 0.06, 0.042),
+      new THREE.MeshStandardMaterial({ color: canvasHex, roughness: 0.75 })
+    );
+    frame.add(outer, matBoard, canvas);
+    frame.position.set(x, y, z);
+    frame.rotation.y = rotY;
+    loft.add(frame);
+  };
+
+  // Zone A: Front Window Reading & Lookout Lounge (bench + pillows, bordered rug, detailed coffee table, armchair + floor lamp).
+  const benchBase = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.42, 0.62), woodMat);
+  benchBase.position.set(-1.8, f2 + 0.21, K.front - 0.36);
+  const benchPad = new THREE.Mesh(new THREE.BoxGeometry(2.70, 0.09, 0.56), new THREE.MeshStandardMaterial({ color: 0x6f8b74, roughness: 0.92 }));
+  benchPad.position.set(-1.8, f2 + 0.465, K.front - 0.36);
+  for (const [px, col] of [[-2.85, 0xd8b48a], [-1.8, 0xe8dfd0], [-0.75, 0xc27b58]]) {
+    const cushion = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.30, 0.16), new THREE.MeshStandardMaterial({ color: col, roughness: 0.92 }));
+    cushion.position.set(px, f2 + 0.64, K.front - 0.20);
+    cushion.rotation.x = -0.18;
+    loft.add(cushion);
+  }
+  const loftRugBorder = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.014, 2.2), runnerTrimMat);
+  loftRugBorder.position.set(-1.8, f2 + 0.008, -8.15);
+  const loftRug = new THREE.Mesh(new THREE.BoxGeometry(2.92, 0.018, 1.92), new THREE.MeshStandardMaterial({ color: 0xc27b58, roughness: 0.95 }));
+  loftRug.position.set(-1.8, f2 + 0.012, -8.15);
+  const coffeeTop = new THREE.Mesh(new THREE.BoxGeometry(1.24, 0.055, 0.68), oakMat);
+  coffeeTop.position.set(-1.8, f2 + 0.42, -8.15);
+  const coffeeShelf = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.03, 0.56), oakMat);
+  coffeeShelf.position.set(-1.8, f2 + 0.16, -8.15);
+  for (const [lx, lz] of [[-0.54, -0.26], [0.54, -0.26], [-0.54, 0.26], [0.54, 0.26]]) {
+    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.40, 0.05), beamMat);
+    leg.position.set(-1.8 + lx, f2 + 0.20, -8.15 + lz);
+    loft.add(leg);
+  }
+  const book = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.038, 0.19), new THREE.MeshStandardMaterial({ color: 0x3b607a, roughness: 0.8 }));
+  book.position.set(-2.05, f2 + 0.465, -8.12);
+  const mug = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.038, 0.095, 12), new THREE.MeshStandardMaterial({ color: 0xf4ece0, roughness: 0.4 }));
+  mug.position.set(-1.55, f2 + 0.495, -8.18);
+  const loftCandle = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.08, 10), new THREE.MeshStandardMaterial({ color: 0xf7e7c8, emissive: 0xffb84d, emissiveIntensity: 0.5, roughness: 0.5 }));
+  loftCandle.position.set(-1.76, f2 + 0.488, -8.02);
+  // Cozy lounge armchair + ottoman facing the window nook.
+  const chairMat = new THREE.MeshStandardMaterial({ color: 0x4b6374, roughness: 0.90 });
+  const armChair = new THREE.Group();
+  const cSeat = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.22, 0.80), chairMat);
+  cSeat.position.y = 0.34;
+  const cBack = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.62, 0.18), chairMat);
+  cBack.position.set(0, 0.66, -0.32);
+  for (const ax of [-0.36, 0.36]) {
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.32, 0.78), chairMat);
+    arm.position.set(ax, 0.50, 0);
+    armChair.add(arm);
+  }
+  for (const [lx, lz] of [[-0.34, -0.32], [0.34, -0.32], [-0.34, 0.32], [0.34, 0.32]]) {
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.016, 0.24, 8), woodMat);
+    leg.position.set(lx, 0.12, lz);
+    armChair.add(leg);
+  }
+  armChair.position.set(-3.45, f2, -8.65);
+  armChair.rotation.y = 0.52;
+  const lampPole = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.024, 1.58, 10), brassMat);
+  lampPole.position.set(-4.15, f2 + 0.79, K.front - 0.55);
+  const lampBase = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.18, 0.04, 14), brassMat);
+  lampBase.position.set(-4.15, f2 + 0.02, K.front - 0.55);
+  const lampShade = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.14, 0.23, 0.27, 16),
+    new THREE.MeshStandardMaterial({ color: 0xf9eed7, emissive: 0xffd288, emissiveIntensity: 0.78, roughness: 0.6 })
+  );
+  lampShade.position.set(-4.15, f2 + 1.58, K.front - 0.55);
+  loft.add(benchBase, benchPad, loftRugBorder, loftRug, coffeeTop, coffeeShelf, book, mug, loftCandle, armChair, lampPole, lampBase, lampShade);
+
+  // Zone B: West Guest Lounge & Cozy Daybed (headboard, quilt, pillows, nightstand + warm lamp, rug & wall art).
+  const bedRug = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.016, 2.7), new THREE.MeshStandardMaterial({ color: 0x7b8c7e, roughness: 0.95 }));
+  bedRug.position.set(K.west + 1.45, f2 + 0.008, -13.6);
+  const daybedFrame = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.22, 2.16), woodMat);
+  daybedFrame.position.set(K.west + 0.62, f2 + 0.16, -13.6);
+  const daybedMattress = new THREE.Mesh(new THREE.BoxGeometry(1.04, 0.22, 2.04), new THREE.MeshStandardMaterial({ color: 0xebe3d5, roughness: 0.92 }));
+  daybedMattress.position.set(K.west + 0.62, f2 + 0.36, -13.6);
+  const quilt = new THREE.Mesh(new THREE.BoxGeometry(1.08, 0.09, 1.38), new THREE.MeshStandardMaterial({ color: 0x4b6376, roughness: 0.90 }));
+  quilt.position.set(K.west + 0.62, f2 + 0.46, -13.28);
+  const headboard = new THREE.Mesh(new THREE.BoxGeometry(0.10, 1.05, 2.18), beamMat);
+  headboard.position.set(K.west + 0.08, f2 + 0.525, -13.6);
+  for (const pz of [-14.28, -13.6, -12.92]) {
+    const pillow = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.26, 0.44), new THREE.MeshStandardMaterial({ color: 0xe6d6bc, roughness: 0.92 }));
+    pillow.position.set(K.west + 0.30, f2 + 0.58, pz);
+    pillow.rotation.z = -0.22;
     loft.add(pillow);
   }
-  loft.add(bookcase, credenza, cup, globe, daybed);
+  const loftNightstand = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.56, 0.48), oakMat);
+  loftNightstand.position.set(K.west + 0.34, f2 + 0.28, -15.05);
+  const nsLampBase = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 0.16, 12), brassMat);
+  nsLampBase.position.set(K.west + 0.34, f2 + 0.64, -15.05);
+  const nsLampShade = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.09, 0.14, 0.18, 14),
+    new THREE.MeshStandardMaterial({ color: 0xf9eed7, emissive: 0xffd288, emissiveIntensity: 0.8, roughness: 0.55 })
+  );
+  nsLampShade.position.set(K.west + 0.34, f2 + 0.80, -15.05);
+  loft.add(bedRug, daybedFrame, daybedMattress, quilt, headboard, loftNightstand, nsLampBase, nsLampShade);
+  addFramedArt(K.west + 0.06, f2 + 1.62, -13.6, 1.15, 0.72, Math.PI / 2, 0x5c7f6b);
+
+  // Zone C: East Study, Stocked Library & Vinyl/Trophy Studio.
+  // Stocked walnut bookcase with 4 rows of colorful 3D hardcover books!
+  const bookcase = new THREE.Group();
+  const bcBack = new THREE.Mesh(new THREE.BoxGeometry(0.04, 2.05, 1.45), beamMat);
+  bcBack.position.set(0.18, 1.025, 0);
+  for (const szSide of [-0.71, 0.71]) {
+    const side = new THREE.Mesh(new THREE.BoxGeometry(0.38, 2.05, 0.04), woodMat);
+    side.position.set(0, 1.025, szSide);
+    bookcase.add(side);
+  }
+  const bookPalette = [0x8b3a3a, 0x3b607a, 0x4d7355, 0xc28a3a, 0x5d4b75, 0x9b5a3c, 0x3a4a5c];
+  for (let s = 0; s < 5; s++) {
+    const sy = 0.06 + s * 0.48;
+    const shelf = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.035, 1.44), woodMat);
+    shelf.position.set(0, sy, 0);
+    bookcase.add(shelf);
+    if (s < 4) {
+      for (let b = 0; b < 11; b++) {
+        const bh = 0.24 + ((b * 7 + s * 3) % 5) * 0.025;
+        const bk = new THREE.Mesh(
+          new THREE.BoxGeometry(0.24, bh, 0.085),
+          new THREE.MeshStandardMaterial({ color: bookPalette[(b + s * 2) % bookPalette.length], roughness: 0.78 })
+        );
+        bk.position.set(-0.02, sy + 0.018 + bh / 2, -0.58 + b * 0.115);
+        bookcase.add(bk);
+      }
+    }
+  }
+  bookcase.position.set(K.east - 0.24, f2, -15.35);
+  loft.add(bookcase);
+
+  // Craftsman Study / Home Office Desk along the north back wall (east of stairwell).
+  const studyDesk = new THREE.Group();
+  const dTop = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.055, 0.72), oakMat);
+  dTop.position.y = 0.76;
+  const dDrawers = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.72, 0.64), woodMat);
+  dDrawers.position.set(0.52, 0.36, 0);
+  const dLegL = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.74, 0.64), beamMat);
+  dLegL.position.set(-0.70, 0.37, 0);
+  const monitorStand = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.12, 0.14), steelMat);
+  monitorStand.position.set(-0.08, 0.84, -0.16);
+  const monitorFrame = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.40, 0.035), new THREE.MeshStandardMaterial({ color: 0x22262e, roughness: 0.45 }));
+  monitorFrame.position.set(-0.08, 1.08, -0.16);
+  const monitorGlow = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.62, 0.34),
+    new THREE.MeshStandardMaterial({ color: 0x2c4b6e, emissive: 0x4b7cb0, emissiveIntensity: 0.55, roughness: 0.2 })
+  );
+  monitorGlow.position.set(-0.08, 1.08, -0.14);
+  const keyboard = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.018, 0.14), new THREE.MeshStandardMaterial({ color: 0x2a2d34, roughness: 0.6 }));
+  keyboard.position.set(-0.08, 0.80, 0.10);
+  const dLamp = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.06, 0.10, 0.10, 12),
+    new THREE.MeshStandardMaterial({ color: 0x2c6b48, emissive: 0x4da870, emissiveIntensity: 0.55, roughness: 0.35 })
+  );
+  dLamp.position.set(0.50, 1.04, -0.14);
+  const dLampArm = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.014, 0.28, 8), brassMat);
+  dLampArm.position.set(0.50, 0.90, -0.14);
+  // Upholstered desk chair tucked in front of the desk.
+  const dChairSeat = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.08, 0.46), chairMat);
+  dChairSeat.position.set(-0.08, 0.48, 0.62);
+  const dChairBack = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.48, 0.08), chairMat);
+  dChairBack.position.set(-0.08, 0.74, 0.83);
+  const dChairPed = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.04, 0.46, 10), steelMat);
+  dChairPed.position.set(-0.08, 0.23, 0.62);
+  studyDesk.add(dTop, dDrawers, dLegL, monitorStand, monitorFrame, monitorGlow, keyboard, dLamp, dLampArm, dChairSeat, dChairBack, dChairPed);
+  studyDesk.position.set(2.35, f2, K.back + 0.45);
+  loft.add(studyDesk);
+
+  // Trophy & Vinyl Credenza along the east wall with turntable, speakers, trophy cup & globe.
+  const credenza = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.78, 2.05), oakMat);
+  credenza.position.set(K.east - 0.30, f2 + 0.39, -12.6);
+  const turntableBase = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.07, 0.46), beamMat);
+  turntableBase.position.set(K.east - 0.30, f2 + 0.815, -12.6);
+  const vinylDisc = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.012, 20), new THREE.MeshStandardMaterial({ color: 0x18191c, roughness: 0.28, metalness: 0.3 }));
+  vinylDisc.position.set(K.east - 0.30, f2 + 0.858, -12.6);
+  const vinylLabel = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.014, 12), runnerMat);
+  vinylLabel.position.set(K.east - 0.30, f2 + 0.860, -12.6);
+  for (const spZ of [-13.28, -11.92]) {
+    const spk = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.32, 0.22), beamMat);
+    spk.position.set(K.east - 0.30, f2 + 0.94, spZ);
+    const woofer = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 0.02, 14), new THREE.MeshStandardMaterial({ color: 0x222428, roughness: 0.6 }));
+    woofer.rotation.z = Math.PI / 2;
+    woofer.position.set(K.east - 0.425, f2 + 0.90, spZ);
+    loft.add(spk, woofer);
+  }
+  const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.05, 0.22, 14), brassMat);
+  cup.position.set(K.east - 0.30, f2 + 0.89, -12.98);
+  const globe = new THREE.Mesh(new THREE.SphereGeometry(0.11, 14, 12), new THREE.MeshStandardMaterial({ color: 0x4b8bb8, roughness: 0.4 }));
+  globe.position.set(K.east - 0.30, f2 + 0.90, -12.22);
+  loft.add(credenza, turntableBase, vinylDisc, vinylLabel, cup, globe);
+  addFramedArt(K.east - 0.06, f2 + 1.65, -13.15, 0.78, 0.58, -Math.PI / 2, 0x8f6b47);
+  addFramedArt(K.east - 0.06, f2 + 1.65, -12.05, 0.78, 0.58, -Math.PI / 2, 0x4b6e82);
+
+  // Potted indoor plants in cozy loft corners.
+  addPottedPlant(K.frontRoomEast - 0.42, K.front - 0.45, 1.15);
+  addPottedPlant(K.east - 0.45, K.notchWall - 0.45, 1.05);
+  addPottedPlant(K.west + 0.45, K.back + 0.45, 1.1);
+
   group.add(loft);
 
   // -------------------------------------------------------------------------

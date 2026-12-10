@@ -99,3 +99,27 @@ test('mixamoToClip maps lowercase head bone and lifts A-pose arms to T-pose refe
   const q = new THREE.Quaternion().fromArray(tUpper.values, 0);
   assert.ok(Math.abs(q.w) > 0.9999, 'T-pose upperarm_l should stay at identity on identity frame');
 });
+
+test('second-floor loft slabs stay cleanly above CEILING_Y to prevent z-fighting and staircase/loft are furnished', async () => {
+  const { CEILING_Y, SECOND_FLOOR_Y } = await import('../src/world/interior.js');
+  const { buildHouseInteriorUpgrades } = await import('../src/world/houseUpgrades.js');
+  const built = buildHouseInteriorUpgrades({ shadows: false }, null);
+  const loft = built.group.getObjectByName('house-second-floor-loft');
+  const stairs = built.group.getObjectByName('house-staircase');
+  assert.ok(loft, 'second-floor loft group must exist');
+  assert.ok(stairs, 'craftsman staircase group must exist');
+  assert.ok(stairs.children.length >= 90, 'craftsman staircase should include risers, treads, runner, rods, balusters, stringers, newels, and rails');
+
+  // Verify every floor slab in the loft stays at least 2 cm above CEILING_Y so the downstairs ceiling never z-fights.
+  let checkedSlabs = 0;
+  loft.children.forEach((child) => {
+    if (!child.isMesh || !child.geometry?.parameters) return;
+    const { height } = child.geometry.parameters;
+    if (height && height <= 0.1 && Math.abs((child.position.y + height / 2) - SECOND_FLOOR_Y) < 0.01) {
+      const bottomY = child.position.y - height / 2;
+      assert.ok(bottomY >= CEILING_Y + 0.02, `2nd-floor slab bottom (${bottomY}) must be >= CEILING_Y + 0.02 (${CEILING_Y + 0.02})`);
+      checkedSlabs++;
+    }
+  });
+  assert.equal(checkedSlabs, 5, 'expected 5 second-floor loft slabs framing the stairwell');
+});

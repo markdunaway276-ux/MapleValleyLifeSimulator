@@ -8,6 +8,16 @@
 
 export const CHANGELOG = [
   {
+    version: '0.29',
+    date: '2026-12-10',
+    title: 'Ceiling Flicker Fix, Craftsman Staircase & Furnished Loft',
+    notes: [
+      'Fixed ground-floor ceiling z-fighting flicker by giving the second-floor hardwood slab a clean 3 cm clearance above the downstairs ceiling.',
+      'Upgraded the staircase with closed white risers, PBR oak bullnose treads, a woven stair runner with brass stair rods, angled oak stringer beams, carved newel posts with brass collars, and dual oak handrails.',
+      'Furnished the second-floor loft with PBR wood flooring, exposed timber ceiling beams, sage curtains, a reading armchair & window lounge, a quilted guest daybed with nightstand lamp, a stocked 3D library bookcase, a home-office desk with glowing monitor & chair, a vinyl turntable credenza with speakers, framed wall art, and potted plants.'
+    ]
+  },
+  {
     version: '0.28.1',
     date: '2026-12-10',
     title: 'Fix Double Hands During First-Person Actions',
