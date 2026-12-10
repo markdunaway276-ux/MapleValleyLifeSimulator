@@ -7,9 +7,9 @@ export function createPlayer(camera, scene) {
     radius: PLAYER_RADIUS,
     velocity: new THREE.Vector3(),
     rotation: new THREE.Euler(0, 0, 0, 'YXZ'),
-    speed: 4.5,
+    speed: 2.25,
     // Hold Shift (or push the phone joystick all the way) to run.
-    runSpeed: 7.5,
+    runSpeed: 5.6,
     running: false,
     jumpSpeed: 6,
     onGround: true,
@@ -29,6 +29,8 @@ export function createPlayer(camera, scene) {
   const forward = new THREE.Vector3();
   const right = new THREE.Vector3();
   const move = new THREE.Vector3();
+  const moveVel = new THREE.Vector3();
+  const targetVel = new THREE.Vector3();
 
   player.update = function(delta) {
     // Rotation
@@ -56,6 +58,7 @@ export function createPlayer(camera, scene) {
       if (this.keys.jump) move.y += 1;
       if (this.keys.down) move.y -= 1;
       if (move.lengthSq() > 0) move.normalize().multiplyScalar(this.flySpeed * delta);
+      moveVel.set(0, 0, 0);
       this.position.add(move);
       this.position.y = Math.max(0.4, this.position.y);
       this.velocity.y = 0;
@@ -79,8 +82,20 @@ export function createPlayer(camera, scene) {
     }
 
     const stick = Math.hypot(this.joystickX, this.joystickY);
-    this.running = move.lengthSq() > 0 && (this.keys.run || stick > 0.92);
-    if (move.length() > 0) move.normalize().multiplyScalar((this.running ? this.runSpeed : this.speed) * delta);
+    const hasInput = move.lengthSq() > 0;
+    this.running = hasInput && (this.keys.run || stick > 0.92);
+    if (hasInput) {
+      const targetSpeed = this.running ? this.runSpeed : this.speed;
+      targetVel.copy(move).normalize().multiplyScalar(targetSpeed);
+    } else {
+      targetVel.set(0, 0, 0);
+    }
+    // Smooth acceleration & braking so footsteps stay synced with ground movement.
+    const rate = hasInput ? 12 : 16;
+    const alpha = 1 - Math.exp(-rate * Math.min(delta, 0.1));
+    moveVel.lerp(targetVel, alpha);
+    if (!hasInput && moveVel.lengthSq() < 0.0004) moveVel.set(0, 0, 0);
+    move.copy(moveVel).multiplyScalar(delta);
 
     const getFloor = scene.userData && typeof scene.userData.getFloorHeight === 'function'
       ? scene.userData.getFloorHeight

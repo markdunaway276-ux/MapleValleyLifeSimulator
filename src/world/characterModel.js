@@ -243,9 +243,9 @@ export async function createCharacterModel(look = {}) {
       const [key] = extraEntries[i];
       const clip = data ? mixamoToClip(data, root, key, custom ? { fingers: null, steadyHips: key === 'walk' } : undefined) : null;
       if (clip) extraClips[key] = clip;
-      // A Mixamo walk stores its ground speed in hips-heights per second.
-      if (clip && key === 'walk' && data.speedH) walkSpeed = data.speedH * hipsHeight(root);
-      if (clip && key === 'run' && data.speedH) runSpeed = data.speedH * hipsHeight(root);
+      // A Mixamo walk stores its ground speed in hips-heights per second (scaled by bodyScale).
+      if (clip && key === 'walk' && data.speedH) walkSpeed = data.speedH * hipsHeight(root) * bodyScale;
+      if (clip && key === 'run' && data.speedH) runSpeed = data.speedH * hipsHeight(root) * bodyScale;
     });
 
     const mixer = new THREE.AnimationMixer(root);

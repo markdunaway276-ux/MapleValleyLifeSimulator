@@ -240,19 +240,19 @@ export function attachPlayerRig(body, { shadows, appearance }) {
     if (acting) acting.left -= seconds;
     const busy = acting && acting.left > 0 && lift < 0.05 && !(moving && !acting.loop);
     if (!busy) acting = null;
-    // Steady casual walk cadence (~1.15x at normal 4.5 m/s walk instead of frantic 2.6x speed-walking).
-    const walkScale = THREE.MathUtils.clamp(0.55 + (speed / 4.5) * 0.60, 0.55, 1.22);
-    const runScale = THREE.MathUtils.clamp(0.85 + Math.max(0, speed - 5.4) * 0.17, 0.85, 1.30);
+    // Match stride playback 1:1 with actual ground speed so feet never slide on the road.
+    const walkScale = THREE.MathUtils.clamp(speed / (model.walkSpeed || WALK_CLIP_SPEED), 0.50, 1.65);
+    const runScale = THREE.MathUtils.clamp(speed / (model.runSpeed || 3.4), 0.75, 1.75);
     if (busy) {
       model.play(acting.key, { fade: 0.22, timeScale: acting.rate, restart: acting.fresh });
       acting.fresh = false;
     } else if (carrying && lift < 0.05 && model.has('carry')) {
-      model.play(moving && model.has('carryWalk') ? 'carryWalk' : 'carry', { fade: 0.28, timeScale: moving ? walkScale : 1 });
-    } else if (moving && model.has('run') && model.runSpeed && speed > 5.4) {
-      // Running (Shift): smooth athletic run cadence.
-      model.play('run', { fade: 0.28, timeScale: runScale });
+      model.play(moving && model.has('carryWalk') ? 'carryWalk' : 'carry', { fade: 0.26, timeScale: moving ? walkScale : 1 });
+    } else if (moving && model.has('run') && model.runSpeed && speed > 3.2) {
+      // Running (Shift): foot-matched run cadence.
+      model.play('run', { fade: 0.26, timeScale: runScale });
     } else {
-      model.play(moving ? 'walk' : 'idle', { fade: 0.32, timeScale: moving ? walkScale : 1 });
+      model.play(moving ? 'walk' : 'idle', { fade: 0.28, timeScale: moving ? walkScale : 1 });
     }
     for (const { bone, rotation } of right.animatedPose) bone.quaternion.copy(rotation);
     model.update(seconds);

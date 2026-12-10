@@ -8,6 +8,15 @@
 
 export const CHANGELOG = [
   {
+    version: '0.31.4',
+    date: '2026-12-10',
+    title: 'Foot-Matched Walk Speed & Smooth Movement',
+    notes: [
+      'Matched casual walking speed (2.25 m/s) and Shift-running speed (5.6 m/s) directly to each character’s scaled stride length so footsteps stay planted on the road with no sliding.',
+      'Added smooth acceleration and braking when starting or stopping movement for a natural third-person feel.'
+    ]
+  },
+  {
     version: '0.31.3',
     date: '2026-12-10',
     title: 'Fix Carried Box & Truck-Grab Hand Placement',
