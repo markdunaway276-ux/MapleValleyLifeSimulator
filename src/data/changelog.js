@@ -8,6 +8,14 @@
 
 export const CHANGELOG = [
   {
+    version: '0.31.3',
+    date: '2026-12-10',
+    title: 'Fix Carried Box & Truck-Grab Hand Placement',
+    notes: [
+      'Fixed carried boxes and laundry baskets floating beside the character or clipping into the torso/shoulders by refreshing posed arm world matrices each frame and tracking the box cleanly in front of both hands during grab, lift, and walk animations.'
+    ]
+  },
+  {
     version: '0.31.2',
     date: '2026-12-10',
     title: 'Steady Casual Third-Person Walk',

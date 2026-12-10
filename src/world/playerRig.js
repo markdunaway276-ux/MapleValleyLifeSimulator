@@ -257,6 +257,8 @@ export function attachPlayerRig(body, { shadows, appearance }) {
     for (const { bone, rotation } of right.animatedPose) bone.quaternion.copy(rotation);
     model.update(seconds);
     for (const { bone, rotation } of right.animatedPose) rotation.copy(bone.quaternion);
+    // Refresh world matrices now that arm scales are restored and bones are posed for this frame.
+    model.object.updateMatrixWorld(true);
     if (lift > 0) {
       aimBone(right.upper, right.lower, body.arm.shoulder, body.arm.elbow, lift);
       aimBone(right.lower, right.hand, body.arm.elbow, body.arm.hand, lift);
@@ -273,13 +275,20 @@ export function attachPlayerRig(body, { shadows, appearance }) {
         delta.setFromAxisAngle(curlAxis, lift * angle);
         bone.quaternion.multiply(delta);
       }
+      model.object.updateMatrixWorld(true);
     }
-    if (carrying && leftHand && !busyHands()) {
+    if (carrying && leftHand) {
       right.hand.getWorldPosition(origin);
       leftHand.getWorldPosition(midHands);
       midHands.add(origin).multiplyScalar(0.5);
       body.group.worldToLocal(midHands);
-      basket.position.set(midHands.x, midHands.y - 0.06, midHands.z);
+      // Hold the box/basket cleanly in front of the palms so it never clips into the chest/back
+      // and stays attached to her hands during truck-grab and lift animations.
+      basket.position.set(
+        midHands.x,
+        Math.max(0.72, midHands.y - 0.04),
+        Math.min(midHands.z - 0.14, -0.34)
+      );
     }
     right.hand.getWorldPosition(origin);
     body.group.worldToLocal(origin);
