@@ -8,6 +8,14 @@
 
 export const CHANGELOG = [
   {
+    version: '0.36.1',
+    date: '2026-12-10',
+    title: "Fix Walt's MakeHuman Helper Skirt & Tights Geometry",
+    notes: [
+      'Baked Walt’s 7 MPFB2 shape keys directly into his base mesh and stripped the hidden MakeHuman helper geometry (helper-skirt, helper-tights, and joint proxy cubes) that Blender exported unmasked, reducing npc-walt.glb to a clean 2.48 MB.'
+    ]
+  },
+  {
     version: '0.36',
     date: '2026-12-10',
     title: 'Custom MakeHuman Character for Walt',
