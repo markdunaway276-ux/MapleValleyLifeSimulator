@@ -241,7 +241,7 @@ export async function createCharacterModel(look = {}) {
     let runSpeed = 0;
     (await extraData).forEach((data, i) => {
       const [key] = extraEntries[i];
-      const clip = data ? mixamoToClip(data, root, key, custom ? { fingers: null } : undefined) : null;
+      const clip = data ? mixamoToClip(data, root, key, custom ? { fingers: null, steadyHips: key === 'walk' } : undefined) : null;
       if (clip) extraClips[key] = clip;
       // A Mixamo walk stores its ground speed in hips-heights per second.
       if (clip && key === 'walk' && data.speedH) walkSpeed = data.speedH * hipsHeight(root);

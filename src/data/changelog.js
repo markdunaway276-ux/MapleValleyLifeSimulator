@@ -8,6 +8,15 @@
 
 export const CHANGELOG = [
   {
+    version: '0.31.2',
+    date: '2026-12-10',
+    title: 'Steady Casual Third-Person Walk',
+    notes: [
+      'Tuned third-person walk and run playback cadence so Maria, Foundation, and other playable characters stroll at a relaxed, steady pace (~1.15×) instead of speed-walking at 2.6×.',
+      'Centered and dampened lateral hip sway and vertical crouch sink during the walk cycle for a smooth, natural casual stride.'
+    ]
+  },
+  {
     version: '0.31.1',
     date: '2026-12-10',
     title: 'Fix Character Transparency Holes in Phone Style Viewer',

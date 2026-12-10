@@ -32,7 +32,7 @@ export const MIXAMO_TO_UBC = Object.freeze({
  */
 export const RELAXED_FINGERS = Object.freeze({ axis: [1, 0, 0], angle: 0.45, thumbAngle: 0.2 });
 
-export function mixamoToClip(data, root, name = 'mixamo', { fingers = RELAXED_FINGERS } = {}) {
+export function mixamoToClip(data, root, name = 'mixamo', { fingers = RELAXED_FINGERS, steadyHips = false } = {}) {
   const bones = {};
   root.traverse((o) => { if (o.isBone) bones[o.name] = o; });
   root.updateMatrixWorld(true);
@@ -155,10 +155,27 @@ export function mixamoToClip(data, root, name = 'mixamo', { fingers = RELAXED_FI
     const H = tmpP.y;
     const parentM = new THREE.Matrix4().multiplyMatrices(rootInv, pelvis.parent.matrixWorld);
     const parentInvM = parentM.clone().invert();
+    let meanX = 0, meanY = 0, meanZ = 0;
+    if (steadyHips && n > 0) {
+      for (let f = 0; f < n; f++) {
+        meanX += data.hips[f * 3];
+        meanY += data.hips[f * 3 + 1];
+        meanZ += data.hips[f * 3 + 2];
+      }
+      meanX /= n;
+      meanY /= n;
+      meanZ /= n;
+    }
+    const sx = steadyHips ? 0.35 : 1;
+    const sy = steadyHips ? 0.55 : 1;
+    const sz = steadyHips ? 0.35 : 1;
     const pos = new Float32Array(n * 3);
     const v = new THREE.Vector3();
     for (let f = 0; f < n; f++) {
-      v.set(tmpP.x + data.hips[f * 3] * H, tmpP.y + data.hips[f * 3 + 1] * H, tmpP.z + data.hips[f * 3 + 2] * H)
+      const dx = (data.hips[f * 3] - meanX) * sx;
+      const dy = (data.hips[f * 3 + 1] - meanY) * sy;
+      const dz = (data.hips[f * 3 + 2] - meanZ) * sz;
+      v.set(tmpP.x + dx * H, tmpP.y + dy * H, tmpP.z + dz * H)
         .applyMatrix4(parentInvM);
       v.toArray(pos, f * 3);
     }

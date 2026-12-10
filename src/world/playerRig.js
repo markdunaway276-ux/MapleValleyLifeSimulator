@@ -232,7 +232,7 @@ export function attachPlayerRig(body, { shadows, appearance }) {
     if (leftArmBone && baseLeftArmScale) leftArmBone.scale.copy(baseLeftArmScale);
     if (rightArmBone && baseRightArmScale) rightArmBone.scale.copy(baseRightArmScale);
     const rawSpeed = moved / Math.max(seconds, 0.001);
-    const blend = Math.min(1, seconds * 12);
+    const blend = Math.min(1, seconds * 8);
     smoothSpeed += (rawSpeed - smoothSpeed) * blend;
     const speed = smoothSpeed;
     moving = lift < 0.05 && speed > (moving ? 0.14 : 0.24);
@@ -240,17 +240,19 @@ export function attachPlayerRig(body, { shadows, appearance }) {
     if (acting) acting.left -= seconds;
     const busy = acting && acting.left > 0 && lift < 0.05 && !(moving && !acting.loop);
     if (!busy) acting = null;
-    const walkScale = THREE.MathUtils.clamp(speed / (model.walkSpeed || WALK_CLIP_SPEED), 0.42, 2.6);
+    // Steady casual walk cadence (~1.15x at normal 4.5 m/s walk instead of frantic 2.6x speed-walking).
+    const walkScale = THREE.MathUtils.clamp(0.55 + (speed / 4.5) * 0.60, 0.55, 1.22);
+    const runScale = THREE.MathUtils.clamp(0.85 + Math.max(0, speed - 5.4) * 0.17, 0.85, 1.30);
     if (busy) {
       model.play(acting.key, { fade: 0.22, timeScale: acting.rate, restart: acting.fresh });
       acting.fresh = false;
     } else if (carrying && lift < 0.05 && model.has('carry')) {
-      model.play(moving && model.has('carryWalk') ? 'carryWalk' : 'carry', { fade: 0.24, timeScale: moving ? walkScale : 1 });
+      model.play(moving && model.has('carryWalk') ? 'carryWalk' : 'carry', { fade: 0.28, timeScale: moving ? walkScale : 1 });
     } else if (moving && model.has('run') && model.runSpeed && speed > 5.4) {
-      // Running (Shift): the run clip, matched to ground speed.
-      model.play('run', { fade: 0.24, timeScale: THREE.MathUtils.clamp(speed / model.runSpeed, 0.65, 2.1) });
+      // Running (Shift): smooth athletic run cadence.
+      model.play('run', { fade: 0.28, timeScale: runScale });
     } else {
-      model.play(moving ? 'walk' : 'idle', { fade: 0.24, timeScale: moving ? walkScale : 1 });
+      model.play(moving ? 'walk' : 'idle', { fade: 0.32, timeScale: moving ? walkScale : 1 });
     }
     for (const { bone, rotation } of right.animatedPose) bone.quaternion.copy(rotation);
     model.update(seconds);
