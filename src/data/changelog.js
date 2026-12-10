@@ -8,6 +8,16 @@
 
 export const CHANGELOG = [
   {
+    version: '0.32.1',
+    date: '2026-12-10',
+    title: 'Natural Night Sky Stars, Soft Particles & Ground Headlights',
+    notes: [
+      'Replaced the grid-patterned sky stars with organically scattered, soft circular pinpoint stars across two twinkling layers.',
+      'Added a soft radial glow texture to golden-hour dust motes and nighttime fireflies so they appear as smooth glowing orbs instead of pixelated squares.',
+      'Replaced the floating mid-air headlight cones on traffic cars and the pickup truck with realistic ground-projected light pools on the asphalt.'
+    ]
+  },
+  {
     version: '0.32',
     date: '2026-12-10',
     title: 'Laundry Supply Vending Machine & Quarter Change Machine',

@@ -113,25 +113,38 @@ function createTrafficCar(def, shadows) {
     });
   }
 
-  // Soft volumetric headlight cones at dusk/night
-  const coneGeo = new THREE.ConeGeometry(0.85, 4.2, 10, 1, true);
-  coneGeo.translate(0, -2.1, 0);
-  coneGeo.rotateZ(Math.PI / 2);
+  // Soft ground-projected headlight light pool on the asphalt at dusk/night (no floating cones).
+  let poolTex = null;
+  if (typeof document !== 'undefined') {
+    const c = document.createElement('canvas');
+    c.width = 128;
+    c.height = 64;
+    const ctx = c.getContext('2d');
+    if (ctx) {
+      const g = ctx.createRadialGradient(18, 32, 4, 58, 32, 64);
+      g.addColorStop(0, 'rgba(255, 242, 205, 0.95)');
+      g.addColorStop(0.45, 'rgba(255, 238, 195, 0.35)');
+      g.addColorStop(1, 'rgba(255, 238, 195, 0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 128, 64);
+      poolTex = new THREE.CanvasTexture(c);
+      poolTex.needsUpdate = true;
+    }
+  }
+  const poolGeo = new THREE.PlaneGeometry(5.6, 2.8);
+  poolGeo.rotateX(-Math.PI / 2);
   const coneMat = new THREE.MeshBasicMaterial({
     color: 0xffefc4,
+    map: poolTex,
     transparent: true,
     opacity: 0,
     depthWrite: false,
-    blending: THREE.AdditiveBlending,
-    side: THREE.DoubleSide
+    blending: THREE.AdditiveBlending
   });
   const cones = new THREE.Group();
-  for (const zOff of [-0.56, 0.56]) {
-    const c = new THREE.Mesh(coneGeo, coneMat);
-    c.position.set(w / 2 + 0.05, 0.62, zOff);
-    c.rotation.z = -0.08;
-    cones.add(c);
-  }
+  const pool = new THREE.Mesh(poolGeo, coneMat);
+  pool.position.set(w / 2 + 2.8, 0.04, 0);
+  cones.add(pool);
   cones.visible = false;
   g.add(cones);
 

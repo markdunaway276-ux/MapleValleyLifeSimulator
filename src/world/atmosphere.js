@@ -221,8 +221,27 @@ export function updateWetSurfaces(scene, rainAmount, snowCover = 0) {
  * Ambient golden-hour dust motes & warm nighttime fireflies floating near the
  * player. Single Points draw call, mobile-safe.
  */
+function makeSoftParticleTexture() {
+  if (typeof document === 'undefined') return null;
+  const c = document.createElement('canvas');
+  c.width = 64;
+  c.height = 64;
+  const ctx = c.getContext('2d');
+  if (!ctx) return null;
+  const g = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+  g.addColorStop(0, 'rgba(255, 255, 255, 1)');
+  g.addColorStop(0.28, 'rgba(255, 252, 235, 0.75)');
+  g.addColorStop(0.62, 'rgba(255, 240, 190, 0.20)');
+  g.addColorStop(1, 'rgba(255, 240, 190, 0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 64, 64);
+  const tex = new THREE.CanvasTexture(c);
+  tex.needsUpdate = true;
+  return tex;
+}
+
 export function createAmbientParticles(scene, quality = {}) {
-  const count = quality.shadows ? 90 : 45;
+  const count = quality.shadows ? 75 : 38;
   const positions = new Float32Array(count * 3);
   const seeds = new Float32Array(count * 3);
   const spanX = 34;
@@ -242,7 +261,8 @@ export function createAmbientParticles(scene, quality = {}) {
 
   const mat = new THREE.PointsMaterial({
     color: 0xffe4a0,
-    size: quality.shadows ? 0.085 : 0.11,
+    size: quality.shadows ? 0.14 : 0.17,
+    map: makeSoftParticleTexture(),
     transparent: true,
     opacity: 0,
     depthWrite: false,

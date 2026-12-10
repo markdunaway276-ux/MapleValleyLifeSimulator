@@ -154,15 +154,27 @@ function createSkyDome(quality, look) {
           col = mix(col, cloudCol, cloudMask * (0.68 - nightFactor * 0.24));
         }
 
-        // Crisp multi-tinted twinkling stars at night (masked near horizon and behind clouds).
-        if (nightFactor > 0.2 && dir.y > 0.07) {
-          vec2 starUv = floor(dir.xz / (dir.y + 0.45) * 185.0);
-          float r = hash21(starUv);
-          if (r > 0.992) {
-            float twinkle = 0.62 + 0.38 * sin(time * (2.0 + fract(r * 73.0) * 2.2) + r * 900.0);
-            float starAlpha = smoothstep(0.2, 0.75, nightFactor) * smoothstep(0.07, 0.26, dir.y) * (1.0 - cloudMask * 0.85);
-            vec3 starTint = mix(vec3(0.78, 0.86, 1.0), vec3(1.0, 0.92, 0.78), fract(r * 131.0));
-            col += starTint * twinkle * starAlpha * 0.92;
+        // Organically scattered circular pinpoint stars across two sky layers (zero grid pattern).
+        if (nightFactor > 0.2 && dir.y > 0.06) {
+          float starVis = smoothstep(0.2, 0.75, nightFactor) * smoothstep(0.06, 0.28, dir.y) * (1.0 - cloudMask * 0.88);
+          // Equal-area spherical projection prevents horizon stretching and grid lines.
+          vec2 skyPlane = dir.xz / (1.0 + dir.y);
+          for (int layer = 0; layer < 2; layer++) {
+            float scale = layer == 0 ? 115.0 : 210.0;
+            vec2 p = skyPlane * scale + (layer == 0 ? vec2(0.0) : vec2(43.7, 19.3));
+            vec2 id = floor(p);
+            vec2 gv = fract(p) - 0.5;
+            float r1 = hash21(id + float(layer) * 97.1);
+            if (r1 > (layer == 0 ? 0.962 : 0.972)) {
+              vec2 jitter = vec2(hash21(id * 1.37 + 11.4), hash21(id * 2.13 + 29.8)) - 0.5;
+              vec2 d = gv - jitter * 0.72;
+              float radius = mix(0.06, 0.13, fract(r1 * 53.0)) * (layer == 0 ? 1.0 : 0.72);
+              float core = smoothstep(radius, 0.0, length(d));
+              float twinkle = 0.68 + 0.32 * sin(time * (1.6 + fract(r1 * 73.0) * 2.0) + r1 * 900.0);
+              vec3 starTint = mix(vec3(0.78, 0.88, 1.0), vec3(1.0, 0.92, 0.78), fract(r1 * 131.0));
+              float bright = layer == 0 ? 0.95 : 0.58;
+              col += starTint * core * core * twinkle * starVis * bright;
+            }
           }
         }
 

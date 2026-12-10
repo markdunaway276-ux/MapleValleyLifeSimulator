@@ -103,46 +103,47 @@ export function createPlayerPickup({ shadows }) {
     }
   }
 
-  // Volumetric dusk/night headlight cones & lens halos at the front bumper (+X).
+  // Ground-projected dusk/night headlight light pool on the pavement + glowing lens halos (+X front).
   const headGroup = new THREE.Group();
   headGroup.name = 'pickup-headlights';
-  const beamLen = 5.4;
-  const beamGeo = new THREE.ConeGeometry(1.15, beamLen, 14, 1, true);
-  beamGeo.translate(0, -beamLen / 2, 0);
-  beamGeo.rotateZ(Math.PI / 2); // Point along +X (front of truck)
+  const poolLen = 6.5;
+  const poolWidth = 3.2;
+  const poolGeo = new THREE.PlaneGeometry(poolLen, poolWidth);
+  poolGeo.rotateX(-Math.PI / 2);
   const beamMat = new THREE.ShaderMaterial({
     uniforms: {
       color: { value: new THREE.Color(0xfff0cc) },
       opacity: { value: 0 }
     },
     vertexShader: /* glsl */`
-      varying float vDist;
-      varying float vRim;
+      varying vec2 vUv;
       void main() {
-        vDist = clamp(position.x / ${beamLen.toFixed(2)}, 0.0, 1.0);
-        vec3 n = normalize(normalMatrix * normal);
-        vec4 mv = modelViewMatrix * vec4(position, 1.0);
-        vec3 v = normalize(-mv.xyz);
-        vRim = pow(abs(dot(n, v)), 1.4);
-        gl_Position = projectionMatrix * mv;
+        vUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
       }
     `,
     fragmentShader: /* glsl */`
       uniform vec3 color;
       uniform float opacity;
-      varying float vDist;
-      varying float vRim;
+      varying vec2 vUv;
       void main() {
-        float fade = pow(1.0 - vDist, 1.75) * smoothstep(0.0, 0.08, vDist) * vRim;
-        gl_FragColor = vec4(color, fade * opacity);
+        // vUv.x goes 0 (bumper) -> 1 (far road); vUv.y is across width (0..1).
+        float forward = smoothstep(0.0, 0.10, vUv.x) * pow(1.0 - vUv.x, 1.8);
+        float spread = mix(0.22, 0.50, vUv.x);
+        float lateral = smoothstep(spread, 0.0, abs(vUv.y - 0.5));
+        float glow = forward * lateral * lateral;
+        gl_FragColor = vec4(color, glow * opacity);
       }
     `,
     transparent: true,
     depthWrite: false,
-    blending: THREE.AdditiveBlending,
-    side: THREE.DoubleSide
+    blending: THREE.AdditiveBlending
   });
-  const lensGeo = new THREE.SphereGeometry(0.16, 10, 8);
+  const pool = new THREE.Mesh(poolGeo, beamMat);
+  pool.position.set(2.25 + poolLen / 2, 0.04, 0);
+  headGroup.add(pool);
+
+  const lensGeo = new THREE.SphereGeometry(0.11, 10, 8);
   const lensMat = new THREE.MeshBasicMaterial({
     color: 0xfff3d4,
     transparent: true,
@@ -151,12 +152,9 @@ export function createPlayerPickup({ shadows }) {
     blending: THREE.AdditiveBlending
   });
   for (const zOff of [-0.66, 0.66]) {
-    const beam = new THREE.Mesh(beamGeo, beamMat);
-    beam.position.set(2.26, 0.78, zOff);
-    beam.rotation.z = -0.09; // Gentle downward pitch toward the road
     const lens = new THREE.Mesh(lensGeo, lensMat);
     lens.position.set(2.26, 0.78, zOff);
-    headGroup.add(beam, lens);
+    headGroup.add(lens);
   }
   headGroup.visible = false;
   car.add(headGroup);
@@ -167,9 +165,9 @@ export function createPlayerPickup({ shadows }) {
     const strength = Math.max(dark, driving && rain > 0.25 ? 0.55 : 0);
     headGroup.visible = strength > 0.03;
     if (headGroup.visible) {
-      const haze = 1 + Math.min(1, Number(rain) || 0) * 0.45;
-      beamMat.uniforms.opacity.value = (driving ? 0.19 : 0.09) * strength * haze;
-      lensMat.opacity = (driving ? 0.42 : 0.24) * strength * haze;
+      const haze = 1 + Math.min(1, Number(rain) || 0) * 0.35;
+      beamMat.uniforms.opacity.value = (driving ? 0.34 : 0.16) * strength * haze;
+      lensMat.opacity = (driving ? 0.45 : 0.24) * strength * haze;
     }
   };
 
