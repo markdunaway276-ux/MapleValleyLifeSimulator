@@ -17,10 +17,9 @@ export const SHOP_DEFS = [
   },
   {
     id: 'laundromat-vending',
-    name: 'Laundromat vending machine',
+    name: 'Laundry supply vending machine',
     stock: [
       { item: 'detergent', name: 'Detergent', price: 2, sfx: 'vending' },
-      { item: 'snack', name: 'Snack', price: 5, sfx: 'vending' },
       { item: 'softener', name: 'Fabric Softener', price: 2, sfx: 'vending' }
     ]
   },

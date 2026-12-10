@@ -92,6 +92,8 @@ test('detergent is stocked at both laundromat-vending and corner-shop', () => {
   const vend = getShop('laundromat-vending');
   const market = getShop('corner-shop');
   assert.ok(vend.stock.some((o) => o.item === 'detergent' && o.price === 2));
+  assert.ok(vend.stock.some((o) => o.item === 'softener' && o.price === 2));
+  assert.equal(vend.stock.some((o) => o.item === 'snack'), false, 'laundromat vending machine should only stock laundry supplies');
   assert.ok(market.stock.some((o) => o.item === 'detergent' && o.price === 2));
 });
 

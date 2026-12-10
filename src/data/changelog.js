@@ -8,6 +8,16 @@
 
 export const CHANGELOG = [
   {
+    version: '0.32',
+    date: '2026-12-10',
+    title: 'Laundry Supply Vending Machine & Quarter Change Machine',
+    notes: [
+      'Replaced the plain outdoor box at Maple Lane Laundromat with a detailed 3D Laundry Supplies Vending Machine featuring a lit glass display, 3 shelves of detergent boxes & lavender softener bottles, glowing LED readout, coin/bill slots, selection buttons, and a chrome delivery chute.',
+      'Stocked the laundromat vending machine exclusively with laundry supplies (Detergent $2 and Fabric Softener $2 — no snacks).',
+      'Added an interactive commercial Quarter Change Machine right beside it with a glowing bill slot, status LED, silver quarters tray, and coin-clink change exchange.'
+    ]
+  },
+  {
     version: '0.31.5',
     date: '2026-12-10',
     title: 'Straighter Natural Walk Stance & Brisker Speed',

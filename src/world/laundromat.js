@@ -49,6 +49,7 @@ const SOLIDS = [
   ['filing-cabinets', -6.0, -5.4, -7.55, -5.65],
   ['water-cooler', -2.2, -1.55, -6.95, -5.65],
   ['vending', -6.2, -4.9, 0.05, 0.85],
+  ['change-machine', -4.82, -4.28, 0.05, 0.48],
   ['bench-out', -2.8, -1.0, 0.05, 0.65]
 ];
 
@@ -980,11 +981,105 @@ export function buildLaundromat(scene, quality) {
     }));
   }
 
-  // Vending machine out front: detergent, snacks, and fabric softener.
-  const vendSign = signPlate('SOAP $2 · SNACKS $5', 'LAUNDRY VENDING', 1.05, 0.34);
-  vendSign.position.set(-5.55, 1.92, 0.87);
+  // Outdoor Laundry Supply Vending Machine (replaces the plain GLB box with a detailed 3D soap/softener cabinet).
+  const laundryVend = new THREE.Group();
+  laundryVend.name = 'laundromat-vending-machine-3d';
+  const vendBodyMat = new THREE.MeshStandardMaterial({ color: 0x2a5a68, roughness: 0.38, metalness: 0.35 });
+  const vendTrimMat = new THREE.MeshStandardMaterial({ color: 0xd0d8e0, roughness: 0.25, metalness: 0.82 });
+  const vendDarkMat = new THREE.MeshStandardMaterial({ color: 0x1d232b, roughness: 0.55, metalness: 0.4 });
+  const vendGlassMat = new THREE.MeshStandardMaterial({
+    color: 0xd8f0ff, transparent: true, opacity: 0.24, roughness: 0.06, metalness: 0.15, depthWrite: false
+  });
+  const vendGlowMat = new THREE.MeshStandardMaterial({
+    color: 0xf6fbff, emissive: 0xdcf4ff, emissiveIntensity: 0.72, roughness: 0.3
+  });
+  // Main cabinet shell, brushed stainless top cap, side bezels & dark base kickplate.
+  const vendShell = new THREE.Mesh(new THREE.BoxGeometry(1.14, 1.84, 0.72), vendBodyMat);
+  vendShell.position.set(0, 0.96, 0);
+  const vendKick = new THREE.Mesh(new THREE.BoxGeometry(1.10, 0.10, 0.68), vendDarkMat);
+  vendKick.position.set(0, 0.05, 0);
+  const vendCap = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.06, 0.76), vendTrimMat);
+  vendCap.position.set(0, 1.90, 0);
+  // Illuminated display bay interior + glass front window (left 68% of cabinet).
+  const vendBayBack = new THREE.Mesh(new THREE.BoxGeometry(0.72, 1.04, 0.04), vendGlowMat);
+  vendBayBack.position.set(-0.15, 1.12, 0.20);
+  const vendGlass = new THREE.Mesh(new THREE.BoxGeometry(0.74, 1.06, 0.018), vendGlassMat);
+  vendGlass.position.set(-0.15, 1.12, 0.365);
+  // Chrome frame around the display window.
+  for (const [fx, fy, fw, fh] of [
+    [-0.15, 1.66, 0.78, 0.035], [-0.15, 0.58, 0.78, 0.035],
+    [-0.53, 1.12, 0.035, 1.08], [0.23, 1.12, 0.035, 1.08]
+  ]) {
+    const fBar = new THREE.Mesh(new THREE.BoxGeometry(fw, fh, 0.04), vendTrimMat);
+    fBar.position.set(fx, fy, 0.36);
+    laundryVend.add(fBar);
+  }
+  // 3 shelves stocked with 3D detergent boxes, lavender fabric softener jugs & dryer sheets!
+  const prodMats = [
+    new THREE.MeshStandardMaterial({ color: 0x2c78c8, roughness: 0.45 }), // blue detergent box
+    new THREE.MeshStandardMaterial({ color: 0xe26a2c, roughness: 0.45 }), // orange detergent box
+    new THREE.MeshStandardMaterial({ color: 0x8e6ec8, roughness: 0.42 }), // lavender softener
+    new THREE.MeshStandardMaterial({ color: 0x3ba88f, roughness: 0.45 })  // fresh linen sheets
+  ];
+  for (let row = 0; row < 3; row++) {
+    const sy = 1.44 - row * 0.32;
+    const shelf = new THREE.Mesh(new THREE.BoxGeometry(0.70, 0.022, 0.18), vendTrimMat);
+    shelf.position.set(-0.15, sy - 0.10, 0.27);
+    laundryVend.add(shelf);
+    for (let col = 0; col < 4; col++) {
+      const px = -0.40 + col * 0.165;
+      const box = new THREE.Mesh(
+        new THREE.BoxGeometry(0.11, 0.16, 0.09),
+        prodMats[(row + col) % prodMats.length]
+      );
+      box.position.set(px, sy - 0.01, 0.28);
+      const label = new THREE.Mesh(
+        new THREE.BoxGeometry(0.085, 0.055, 0.095),
+        new THREE.MeshStandardMaterial({ color: 0xf7f5ef, roughness: 0.6 })
+      );
+      label.position.set(px, sy + 0.01, 0.28);
+      laundryVend.add(box, label);
+    }
+  }
+  // Right-side brushed stainless control column: LED readout, coin/bill slots & selection buttons.
+  const ctrlPanel = new THREE.Mesh(new THREE.BoxGeometry(0.28, 1.06, 0.035), vendDarkMat);
+  ctrlPanel.position.set(0.39, 1.12, 0.36);
+  const ledScreen = new THREE.Mesh(
+    new THREE.BoxGeometry(0.18, 0.075, 0.015),
+    new THREE.MeshStandardMaterial({ color: 0x102818, emissive: 0x32e078, emissiveIntensity: 0.95, roughness: 0.2 })
+  );
+  ledScreen.position.set(0.39, 1.48, 0.382);
+  const coinSlot = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.10, 0.025), vendTrimMat);
+  coinSlot.position.set(0.34, 1.28, 0.382);
+  const billSlot = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.055, 0.025), vendTrimMat);
+  billSlot.position.set(0.43, 1.28, 0.382);
+  const retBtn = new THREE.Mesh(
+    new THREE.BoxGeometry(0.04, 0.04, 0.025),
+    new THREE.MeshStandardMaterial({ color: 0xc93838, roughness: 0.4 })
+  );
+  retBtn.position.set(0.34, 1.15, 0.382);
+  // Selection buttons for Detergent & Fabric Softener.
+  for (let b = 0; b < 4; b++) {
+    const btn = new THREE.Mesh(
+      new THREE.BoxGeometry(0.075, 0.045, 0.028),
+      new THREE.MeshStandardMaterial({ color: b < 2 ? 0x3b86d4 : 0x9b7bd8, emissive: b < 2 ? 0x1e4c80 : 0x563e8a, emissiveIntensity: 0.55, roughness: 0.35 })
+    );
+    btn.position.set(0.34 + (b % 2) * 0.10, 0.96 - Math.floor(b / 2) * 0.09, 0.382);
+    laundryVend.add(btn);
+  }
+  // Bottom recessed PUSH delivery chute.
+  const chuteFrame = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.28, 0.05), vendDarkMat);
+  chuteFrame.position.set(-0.15, 0.32, 0.355);
+  const chuteFlap = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.20, 0.025), vendTrimMat);
+  chuteFlap.position.set(-0.15, 0.32, 0.382);
+  laundryVend.add(vendShell, vendKick, vendCap, vendBayBack, vendGlass, ctrlPanel, ledScreen, coinSlot, billSlot, retBtn, chuteFrame, chuteFlap);
+  laundryVend.position.set(-5.55, 0, 0.45);
+  group.add(laundryVend);
+
+  const vendSign = signPlate('SOAP $2 · SOFTENER $2', 'LAUNDRY SUPPLIES', 1.12, 0.30);
+  vendSign.position.set(-5.55, 1.78, 0.83);
   group.add(vendSign);
-  const vendSpacing = vend.stock.length > 2 ? 0.45 : 0.6;
+  const vendSpacing = 0.52;
   const vendStart = -5.55 - ((vend.stock.length - 1) * vendSpacing) / 2;
   vend.stock.forEach((offer, i) => {
     spot('laundromat-vend-' + offer.item, vendStart + i * vendSpacing, 1.35, 1.15, 1.8, () => ({
@@ -992,6 +1087,58 @@ export function buildLaundromat(scene, quality) {
       run: (ctx) => (buyFromShop(vend, ctx, offer) ? 'press' : false)
     }));
   });
+
+  // Outdoor Commercial Quarter Change Machine mounted beside the laundry vending machine.
+  const changer = new THREE.Group();
+  changer.name = 'laundromat-change-machine-3d';
+  const chPedestal = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.82, 0.28), vendDarkMat);
+  chPedestal.position.set(0, 0.41, 0);
+  const chBase = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.06, 0.36), vendDarkMat);
+  chBase.position.set(0, 0.03, 0);
+  const chCabinet = new THREE.Mesh(
+    new THREE.BoxGeometry(0.46, 0.72, 0.32),
+    new THREE.MeshStandardMaterial({ color: 0x223a54, roughness: 0.38, metalness: 0.45 })
+  );
+  chCabinet.position.set(0, 1.18, 0);
+  const chFace = new THREE.Mesh(new THREE.BoxGeometry(0.40, 0.50, 0.025), vendTrimMat);
+  chFace.position.set(0, 1.12, 0.16);
+  const chBillSlot = new THREE.Mesh(
+    new THREE.BoxGeometry(0.14, 0.075, 0.028),
+    new THREE.MeshStandardMaterial({ color: 0x16241a, emissive: 0x2be06e, emissiveIntensity: 0.85, roughness: 0.25 })
+  );
+  chBillSlot.position.set(0, 1.24, 0.175);
+  const chLed = new THREE.Mesh(
+    new THREE.SphereGeometry(0.016, 10, 8),
+    new THREE.MeshStandardMaterial({ color: 0x4cff88, emissive: 0x32ff78, emissiveIntensity: 1.2, roughness: 0.2 })
+  );
+  chLed.position.set(0.13, 1.31, 0.178);
+  const chCup = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.14, 0.06), vendDarkMat);
+  chCup.position.set(0, 0.97, 0.165);
+  // Gleaming silver quarters stacked inside the dispenser cup!
+  const coinMat = new THREE.MeshStandardMaterial({ color: 0xe6ecf2, metalness: 0.92, roughness: 0.18 });
+  for (const cx of [-0.06, -0.02, 0.02, 0.06]) {
+    const q = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.008, 12), coinMat);
+    q.position.set(cx, 0.92, 0.175);
+    changer.add(q);
+  }
+  changer.add(chBase, chPedestal, chCabinet, chFace, chBillSlot, chLed, chCup);
+  changer.position.set(-4.55, 0, 0.25);
+  group.add(changer);
+  const changeSign = signPlate('$1 · $5 → QUARTERS', 'CHANGE', 0.46, 0.18);
+  changeSign.position.set(-4.55, 1.46, 0.425);
+  group.add(changeSign);
+  spot('laundromat-change-machine', -4.55, 1.18, 0.72, 1.8, () => ({
+    prompt: 'get quarters ($1 → 4 quarters)',
+    run: (ctx) => {
+      if (ctx?.money && typeof ctx.money.get === 'function' && ctx.money.get() < 1) {
+        ctx.toast?.('Need at least $1 to make change.');
+        return false;
+      }
+      ctx?.sfx?.play?.('cash');
+      ctx?.toast?.('Clink! Exchanged $1 for 4 shiny quarters — ready for the washers.');
+      return 'press';
+    }
+  }));
 
   // Benches you can sit on (two inside facing the machines, one outside facing the street).
   ud.seats = ud.seats || [];
@@ -1035,6 +1182,11 @@ export function buildLaundromat(scene, quality) {
     model.traverse((o) => {
       if (!o.isMesh) return;
       const m = o.material;
+      // Hide the old plain vending box from the GLB — replaced by our detailed 3D laundry vending & change machines.
+      if (/Vending_machine/i.test(o.name || '') || /Vending_machine/i.test(m?.name || '')) {
+        o.visible = false;
+        return;
+      }
       const glass = m && m.transparent;
       o.castShadow = !!quality.shadows && !glass;
       o.receiveShadow = !!quality.shadows;
