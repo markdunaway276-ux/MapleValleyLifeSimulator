@@ -8,6 +8,14 @@
 
 export const CHANGELOG = [
   {
+    version: '0.31.1',
+    date: '2026-12-10',
+    title: 'Fix Character Transparency Holes in Phone Style Viewer',
+    notes: [
+      'Fixed solid skin, eyes, clothing, and hair materials on Human Foundation, Maria (Cyber Pop), and other MakeHuman characters so they write properly to the depth buffer instead of showing see-through holes when spinning in the Phone Style 3D viewer or third-person camera.'
+    ]
+  },
+  {
     version: '0.31',
     date: '2026-12-10',
     title: 'Playable Character: Maria (Cyber Pop)',

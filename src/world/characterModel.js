@@ -192,18 +192,35 @@ export async function createCharacterModel(look = {}) {
       if (!o.isMesh) return;
       o.castShadow = !!look.shadows;
       o.receiveShadow = false;
-      if (/superhero/i.test(o.material.name || '')) {
+      o.frustumCulled = false;
+      const matName = o.material?.name || '';
+      const meshMatName = `${o.name || ''} ${matName}`.toLowerCase();
+      if (/superhero/i.test(matName)) {
         o.material = paintClothes(o.material.clone(), { ...outfit, zones: BODY_ZONES[bodyKind] });
-      } else if (/hair/i.test(o.material.name || '') && look.hairColor != null) {
+      } else if (/hair/i.test(matName) && look.hairColor != null) {
         // The eyebrow texture is pale grey, meant to be tinted; match it to the hair.
         o.material = o.material.clone();
         o.material.color = new THREE.Color(look.hairColor);
-      } else if (custom && look.suitTint != null && /suit/i.test(o.material.name || '')) {
+      } else if (custom && look.suitTint != null && /suit/i.test(matName)) {
         o.material = o.material.clone();
         o.material.color = new THREE.Color(look.suitTint);
-      } else if (custom && look.hairTint != null && /(bob|ponytail|short)/i.test(o.material.name || '')) {
+      } else if (custom && look.hairTint != null && /(bob|ponytail|short)/i.test(matName)) {
         o.material = o.material.clone();
         o.material.color = new THREE.Color(look.hairTint);
+      }
+      // Prevent MPFB/Blender alphaMode=BLEND exports from turning solid skin/clothes/hair
+      // into depth-sorting holes when rotating in the Style viewer or 3rd-person camera.
+      if (custom && o.material) {
+        const isCutout = /eyebrow|eyelash|braid|ponytail|hair/.test(meshMatName);
+        if (isCutout) {
+          o.material.transparent = false;
+          o.material.alphaTest = 0.35;
+          o.material.depthWrite = true;
+        } else if (o.material.transparent) {
+          o.material.transparent = false;
+          o.material.alphaTest = 0;
+          o.material.depthWrite = true;
+        }
       }
     });
     if (hairGltf) attachToHead(root, hairGltf.scene, look.hairColor, look.shadows);
