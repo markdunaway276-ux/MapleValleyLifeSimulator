@@ -8,6 +8,15 @@
 
 export const CHANGELOG = [
   {
+    version: '0.35.3',
+    date: '2026-12-10',
+    title: 'Upgraded 3D Unpacked Living-Room & Desk Keepsakes',
+    notes: [
+      'Replaced the blocky unpacked living-room crate & radio with a real 3D wooden nightstand (nightstand.glb), 3D potted houseplant (potted-plant.glb), detailed retro walnut tabletop radio with glowing amber dial & antenna, and stacked hardcover books.',
+      'Upgraded the unpacked home-office desk setup with a real 3D laptop (laptop.glb), handled ceramic coffee mug, and framed Maple Lane sunset photo.'
+    ]
+  },
+  {
     version: '0.35.2',
     date: '2026-12-10',
     title: "Fix Kyle's Folded Note Closing",

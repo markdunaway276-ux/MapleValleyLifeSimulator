@@ -5,6 +5,7 @@ import { createNpc } from '../world/npc.js';
 import { STORY_NPCS } from '../data/npcs.js';
 import { toggleDoor } from '../systems/doors.js';
 import { DESK_CENTER } from '../world/interior.js';
+import { placeGltfProp } from '../world/modelProps.js';
 
 /**
  * Day One: the move-in story for a new game, then a short tutorial.
@@ -197,33 +198,154 @@ export function createDayOne(g, saveData, beginPlay) {
   keepsakes.name = 'day-one-keepsakes';
   scene.add(keepsakes);
 
-  // Box 1: crate of books + compact radio by the living room wall.
+  // Box 1: real 3D wooden nightstand + potted plant + detailed retro tabletop radio & hardcover books.
   const box1Props = new THREE.Group();
-  box1Props.position.set(PILE.x + 0.12, 0.02, PILE.z);
-  const crate = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.24, 0.34), new THREE.MeshStandardMaterial({ color: 0x6f5136, roughness: 0.88 }));
-  crate.position.y = 0.12;
-  const book1 = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.04, 0.24), new THREE.MeshStandardMaterial({ color: 0x3b5848, roughness: 0.85 }));
-  book1.position.set(-0.08, 0.26, 0.01);
-  book1.rotation.y = 0.12;
-  const book2 = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.035, 0.22), new THREE.MeshStandardMaterial({ color: 0x8a3a2f, roughness: 0.85 }));
-  book2.position.set(-0.07, 0.298, 0);
-  book2.rotation.y = -0.08;
-  const radio = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.13, 0.11), new THREE.MeshStandardMaterial({ color: 0x2c3035, roughness: 0.55, metalness: 0.2 }));
-  radio.position.set(0.11, 0.305, -0.02);
-  box1Props.add(crate, book1, book2, radio);
+  box1Props.position.set(PILE.x + 0.14, 0.0, PILE.z);
+  const crateFallback = new THREE.Mesh(
+    new THREE.BoxGeometry(0.48, 0.56, 0.38),
+    new THREE.MeshStandardMaterial({ color: 0x6f5136, roughness: 0.85 })
+  );
+  crateFallback.position.y = 0.28;
+  box1Props.add(crateFallback);
+  placeGltfProp(box1Props, 'assets/models/interior/nightstand.glb', {
+    name: 'unpacked-nightstand',
+    x: 0,
+    y: 0,
+    z: 0,
+    rotY: 0,
+    targetHeight: 0.56,
+    shadows: true,
+    hideOnLoad: crateFallback
+  });
+  placeGltfProp(box1Props, 'assets/models/interior/potted-plant.glb', {
+    name: 'unpacked-potted-plant',
+    x: -0.46,
+    y: 0,
+    z: 0.04,
+    rotY: 0.4,
+    targetHeight: 0.48,
+    shadows: true
+  });
 
-  // Box 2: framed photo, mug, and notebook on top of the home desk.
+  // Tabletop keepsakes resting cleanly on top of the 0.56 m nightstand:
+  const tableTop = new THREE.Group();
+  tableTop.position.y = 0.56;
+  // Detailed retro walnut tabletop radio with woven grille, glowing amber dial, chrome knobs & antenna.
+  const radioGroup = new THREE.Group();
+  radioGroup.position.set(0.09, 0.0, -0.02);
+  radioGroup.rotation.y = -0.14;
+  const walnutMat = new THREE.MeshStandardMaterial({ color: 0x5c3a24, roughness: 0.58, metalness: 0.06 });
+  const grilleMat = new THREE.MeshStandardMaterial({ color: 0xcab897, roughness: 0.92 });
+  const chromeMat = new THREE.MeshStandardMaterial({ color: 0xcfd6dc, roughness: 0.25, metalness: 0.85 });
+  const radioBody = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.135, 0.12), walnutMat);
+  radioBody.position.y = 0.068;
+  const radioGrille = new THREE.Mesh(new THREE.BoxGeometry(0.135, 0.088, 0.008), grilleMat);
+  radioGrille.position.set(-0.038, 0.072, 0.061);
+  const dialGlow = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.068, 0.028),
+    new THREE.MeshStandardMaterial({ color: 0xffe2a8, emissive: 0xffb84d, emissiveIntensity: 0.65, roughness: 0.4 })
+  );
+  dialGlow.position.set(0.070, 0.095, 0.062);
+  const knob1 = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.012, 12), chromeMat);
+  knob1.rotation.x = Math.PI / 2;
+  knob1.position.set(0.055, 0.048, 0.064);
+  const knob2 = knob1.clone();
+  knob2.position.x = 0.088;
+  const antenna = new THREE.Mesh(new THREE.CylinderGeometry(0.0022, 0.0032, 0.26, 6), chromeMat);
+  antenna.position.set(-0.085, 0.24, -0.035);
+  antenna.rotation.z = 0.18;
+  radioGroup.add(radioBody, radioGrille, dialGlow, knob1, knob2, antenna);
+
+  // Stacked hardcover books with ivory page blocks & spine bands.
+  const pageMat = new THREE.MeshStandardMaterial({ color: 0xefe7d6, roughness: 0.9 });
+  function makeHardcover(color, w, h, d) {
+    const bg = new THREE.Group();
+    const cover = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshStandardMaterial({ color, roughness: 0.78 }));
+    const pages = new THREE.Mesh(new THREE.BoxGeometry(w - 0.012, h - 0.008, d - 0.010), pageMat);
+    pages.position.x = 0.005;
+    bg.add(cover, pages);
+    return bg;
+  }
+  const book1 = makeHardcover(0x2e5240, 0.17, 0.034, 0.22);
+  book1.position.set(-0.11, 0.017, 0.01);
+  book1.rotation.y = 0.16;
+  const book2 = makeHardcover(0x88382c, 0.15, 0.028, 0.20);
+  book2.position.set(-0.10, 0.048, 0.005);
+  book2.rotation.y = -0.10;
+  tableTop.add(radioGroup, book1, book2);
+  box1Props.add(tableTop);
+
+  // Box 2: real 3D Laptop + detailed handled ceramic coffee mug + framed Maple Lane sunset photo on the desk.
   const box2Props = new THREE.Group();
   box2Props.position.set(DESK_CENTER.x, 0.74, DESK_CENTER.z);
-  const frame = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.17, 0.14), new THREE.MeshStandardMaterial({ color: 0x4b3523, roughness: 0.75 }));
-  frame.position.set(0.08, 0.085, -0.18);
-  frame.rotation.y = -0.25;
-  const mug = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.036, 0.095, 10), new THREE.MeshStandardMaterial({ color: 0xd9cbb2, roughness: 0.55 }));
-  mug.position.set(-0.06, 0.048, 0.18);
-  const notebook = new THREE.Mesh(new THREE.BoxGeometry(0.19, 0.018, 0.24), new THREE.MeshStandardMaterial({ color: 0x384d62, roughness: 0.85 }));
-  notebook.position.set(-0.04, 0.009, -0.02);
-  notebook.rotation.y = 0.18;
-  box2Props.add(frame, mug, notebook);
+  const notebookFallback = new THREE.Mesh(
+    new THREE.BoxGeometry(0.26, 0.018, 0.20),
+    new THREE.MeshStandardMaterial({ color: 0x384d62, roughness: 0.75 })
+  );
+  notebookFallback.position.set(-0.02, 0.009, 0.0);
+  box2Props.add(notebookFallback);
+  placeGltfProp(box2Props, 'assets/models/interior/laptop.glb', {
+    name: 'unpacked-desk-laptop',
+    x: -0.02,
+    y: 0.0,
+    z: 0.0,
+    rotY: -Math.PI / 2,
+    fitSize: [0.36, 0.26, 0.28],
+    shadows: true,
+    hideOnLoad: notebookFallback
+  });
+
+  // Framed Maple Lane photo with wooden bezel and warm painted landscape.
+  const frameGroup = new THREE.Group();
+  frameGroup.position.set(0.08, 0.082, -0.24);
+  frameGroup.rotation.set(0, -0.35, -0.12);
+  const frameBorder = new THREE.Mesh(
+    new THREE.BoxGeometry(0.018, 0.16, 0.125),
+    new THREE.MeshStandardMaterial({ color: 0x523622, roughness: 0.62 })
+  );
+  let photoTex = null;
+  if (typeof document !== 'undefined') {
+    const pc = document.createElement('canvas');
+    pc.width = 64;
+    pc.height = 80;
+    const pctx = pc.getContext('2d');
+    if (pctx) {
+      const sky = pctx.createLinearGradient(0, 0, 0, 52);
+      sky.addColorStop(0, '#4f7aa6');
+      sky.addColorStop(1, '#f0b878');
+      pctx.fillStyle = sky;
+      pctx.fillRect(0, 0, 64, 52);
+      pctx.fillStyle = '#3b5c42';
+      pctx.beginPath();
+      pctx.moveTo(0, 52); pctx.lineTo(22, 34); pctx.lineTo(44, 46); pctx.lineTo(64, 30); pctx.lineTo(64, 80); pctx.lineTo(0, 80);
+      pctx.fill();
+      photoTex = new THREE.CanvasTexture(pc);
+      photoTex.needsUpdate = true;
+    }
+  }
+  const photoMat = new THREE.MeshStandardMaterial({ color: 0xffffff, map: photoTex, roughness: 0.35 });
+  const photoFace = new THREE.Mesh(new THREE.PlaneGeometry(0.10, 0.135), photoMat);
+  photoFace.rotation.y = -Math.PI / 2;
+  photoFace.position.x = -0.010;
+  frameGroup.add(frameBorder, photoFace);
+
+  // Detailed ceramic mug with curved handle and dark coffee surface.
+  const mugGroup = new THREE.Group();
+  mugGroup.position.set(-0.06, 0.0, 0.24);
+  const ceramicMat = new THREE.MeshStandardMaterial({ color: 0xe8dfd0, roughness: 0.38 });
+  const mugCup = new THREE.Mesh(new THREE.CylinderGeometry(0.041, 0.037, 0.095, 16), ceramicMat);
+  mugCup.position.y = 0.048;
+  const mugHandle = new THREE.Mesh(new THREE.TorusGeometry(0.026, 0.006, 8, 16, Math.PI), ceramicMat);
+  mugHandle.rotation.z = -Math.PI / 2;
+  mugHandle.position.set(0.039, 0.050, 0);
+  const coffeeTop = new THREE.Mesh(
+    new THREE.CircleGeometry(0.035, 14),
+    new THREE.MeshStandardMaterial({ color: 0x362012, roughness: 0.2 })
+  );
+  coffeeTop.rotation.x = -Math.PI / 2;
+  coffeeTop.position.y = 0.088;
+  mugGroup.add(mugCup, mugHandle, coffeeTop);
+  box2Props.add(frameGroup, mugGroup);
 
   // Box 3: Kyle's folded yellowed note left on the living room floor (interactive & readable).
   const box3Props = new THREE.Group();
