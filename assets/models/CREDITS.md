@@ -90,6 +90,13 @@
 - **License:** Creative Commons Zero (CC0 1.0), https://creativecommons.org/publicdomain/zero/1.0/
 - **Changes:** Downloaded 1K glTF models and packed each into a self-contained `.glb` with embedded `EXT_texture_webp` textures resized to max 512 px.
 
+## interior/vintage-living-room.glb
+
+- **Source:** Vintage living room furniture pack (https://sketchfab.com/RenendStudio)
+- **Author:** Renend Studio
+- **License:** [Creative Commons Attribution 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/)
+- **Changes:** Embedded PNG textures converted to WebP (`EXT_texture_webp`, max 1024 px) for fast browser loading (2.1 MB → 1.19 MB). Individual nodes (media console, vintage TV, dresser, seating) placed in the upstairs loft.
+
 ## props/*.glb (park-bench, picnic-table, trash-can, planter-box, rocking-chair, patio-set)
 
 - **Source:** [Poly Haven](https://polyhaven.com/models) (`painted_wooden_bench`, `wooden_picnic_table`, `metal_trash_can`, `planter_box_01`, `Rockingchair_01`, `outdoor_table_chair_set_01`)

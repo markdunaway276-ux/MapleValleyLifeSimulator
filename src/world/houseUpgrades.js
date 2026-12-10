@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { KENNEY_INNER, FLOOR_Y, CEILING_Y, SECOND_FLOOR_Y, STAIRWELL, HOUSE_SCALE_XZ, HOUSE_CENTER_Z } from './interior.js';
 import { applyPbrSurface } from './pbrTextures.js';
+import { placeGltfProp } from './modelProps.js';
 
 const sx = (x) => x * HOUSE_SCALE_XZ;
 const sz = (z) => HOUSE_CENTER_Z + (z + 10) * HOUSE_SCALE_XZ;
@@ -552,26 +553,27 @@ export function buildHouseInteriorUpgrades(quality, lightPool = null) {
     }
   }
 
-  // Helper for potted indoor plants in ceramic planters.
+  const shadows = !!quality?.shadows;
+
+  // Helper for potted indoor plants (real 3D GLB with lightweight fallback).
   const addPottedPlant = (px, pz, scale = 1) => {
     const p = new THREE.Group();
     const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.17 * scale, 0.13 * scale, 0.30 * scale, 12), potMat);
     pot.position.y = 0.15 * scale;
-    const soil = new THREE.Mesh(new THREE.CylinderGeometry(0.155 * scale, 0.155 * scale, 0.03 * scale, 10), beamMat);
-    soil.position.y = 0.29 * scale;
     const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.018 * scale, 0.025 * scale, 0.55 * scale, 8), beamMat);
     stem.position.y = 0.52 * scale;
-    p.add(pot, soil, stem);
-    for (let i = 0; i < 6; i++) {
-      const a = (i / 6) * Math.PI * 2;
-      const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.14 * scale, 10, 8), plantLeafMat);
-      leaf.scale.set(1.25, 0.45, 0.85);
-      leaf.position.set(Math.cos(a) * 0.14 * scale, (0.68 + (i % 2) * 0.16) * scale, Math.sin(a) * 0.14 * scale);
-      leaf.rotation.set(0.3, a, 0.2);
-      p.add(leaf);
-    }
+    p.add(pot, stem);
     p.position.set(px, f2, pz);
     loft.add(p);
+    placeGltfProp(loft, './assets/models/interior/potted-plant.glb', {
+      name: 'loft-plant-glb',
+      x: px,
+      y: f2,
+      z: pz,
+      fitSize: [0.62 * scale, 1.15 * scale, 0.62 * scale],
+      shadows,
+      hideOnLoad: p
+    });
   };
 
   // Helper for framed wall art paintings.
@@ -589,7 +591,7 @@ export function buildHouseInteriorUpgrades(quality, lightPool = null) {
     loft.add(frame);
   };
 
-  // Zone A: Front Window Reading & Lookout Lounge (bench + pillows, bordered rug, detailed coffee table, armchair + floor lamp).
+  // Zone A: Front Window Reading & Lookout Lounge (bench + pillows, bordered rug, real 3D coffee table & armchair, floor lamp).
   const benchBase = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.42, 0.62), woodMat);
   benchBase.position.set(-1.8, f2 + 0.21, K.front - 0.36);
   const benchPad = new THREE.Mesh(new THREE.BoxGeometry(2.70, 0.09, 0.56), new THREE.MeshStandardMaterial({ color: 0x6f8b74, roughness: 0.92 }));
@@ -604,40 +606,44 @@ export function buildHouseInteriorUpgrades(quality, lightPool = null) {
   loftRugBorder.position.set(-1.8, f2 + 0.008, -8.15);
   const loftRug = new THREE.Mesh(new THREE.BoxGeometry(2.92, 0.018, 1.92), new THREE.MeshStandardMaterial({ color: 0xc27b58, roughness: 0.95 }));
   loftRug.position.set(-1.8, f2 + 0.012, -8.15);
+  const coffeeFallback = new THREE.Group();
   const coffeeTop = new THREE.Mesh(new THREE.BoxGeometry(1.24, 0.055, 0.68), oakMat);
   coffeeTop.position.set(-1.8, f2 + 0.42, -8.15);
-  const coffeeShelf = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.03, 0.56), oakMat);
-  coffeeShelf.position.set(-1.8, f2 + 0.16, -8.15);
-  for (const [lx, lz] of [[-0.54, -0.26], [0.54, -0.26], [-0.54, 0.26], [0.54, 0.26]]) {
-    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.40, 0.05), beamMat);
-    leg.position.set(-1.8 + lx, f2 + 0.20, -8.15 + lz);
-    loft.add(leg);
-  }
+  coffeeFallback.add(coffeeTop);
+  loft.add(coffeeFallback);
+  placeGltfProp(loft, './assets/models/interior/coffee-table.glb', {
+    name: 'loft-coffee-table-glb',
+    x: -1.8,
+    y: f2,
+    z: -8.15,
+    rotY: Math.PI / 2,
+    fitSize: [1.24, 0.44, 0.68],
+    shadows,
+    hideOnLoad: coffeeFallback
+  });
   const book = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.038, 0.19), new THREE.MeshStandardMaterial({ color: 0x3b607a, roughness: 0.8 }));
-  book.position.set(-2.05, f2 + 0.465, -8.12);
+  book.position.set(-2.05, f2 + 0.455, -8.12);
   const mug = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.038, 0.095, 12), new THREE.MeshStandardMaterial({ color: 0xf4ece0, roughness: 0.4 }));
-  mug.position.set(-1.55, f2 + 0.495, -8.18);
+  mug.position.set(-1.55, f2 + 0.485, -8.18);
   const loftCandle = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.08, 10), new THREE.MeshStandardMaterial({ color: 0xf7e7c8, emissive: 0xffb84d, emissiveIntensity: 0.5, roughness: 0.5 }));
-  loftCandle.position.set(-1.76, f2 + 0.488, -8.02);
-  // Cozy lounge armchair + ottoman facing the window nook.
+  loftCandle.position.set(-1.76, f2 + 0.478, -8.02);
+
+  // Real 3D mid-century lounge armchair facing the window nook.
   const chairMat = new THREE.MeshStandardMaterial({ color: 0x4b6374, roughness: 0.90 });
-  const armChair = new THREE.Group();
-  const cSeat = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.22, 0.80), chairMat);
-  cSeat.position.y = 0.34;
-  const cBack = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.62, 0.18), chairMat);
-  cBack.position.set(0, 0.66, -0.32);
-  for (const ax of [-0.36, 0.36]) {
-    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.32, 0.78), chairMat);
-    arm.position.set(ax, 0.50, 0);
-    armChair.add(arm);
-  }
-  for (const [lx, lz] of [[-0.34, -0.32], [0.34, -0.32], [-0.34, 0.32], [0.34, 0.32]]) {
-    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.016, 0.24, 8), woodMat);
-    leg.position.set(lx, 0.12, lz);
-    armChair.add(leg);
-  }
-  armChair.position.set(-3.45, f2, -8.65);
+  const armChair = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.72, 0.80), chairMat);
+  armChair.position.set(-3.45, f2 + 0.36, -8.65);
   armChair.rotation.y = 0.52;
+  placeGltfProp(loft, './assets/models/interior/armchair.glb', {
+    name: 'loft-armchair-glb',
+    x: -3.45,
+    y: f2,
+    z: -8.65,
+    rotY: 0.52,
+    fitSize: [0.88, 0.96, 0.88],
+    shadows,
+    hideOnLoad: armChair
+  });
+
   const lampPole = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.024, 1.58, 10), brassMat);
   lampPole.position.set(-4.15, f2 + 0.79, K.front - 0.55);
   const lampBase = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.18, 0.04, 14), brassMat);
@@ -647,9 +653,9 @@ export function buildHouseInteriorUpgrades(quality, lightPool = null) {
     new THREE.MeshStandardMaterial({ color: 0xf9eed7, emissive: 0xffd288, emissiveIntensity: 0.78, roughness: 0.6 })
   );
   lampShade.position.set(-4.15, f2 + 1.58, K.front - 0.55);
-  loft.add(benchBase, benchPad, loftRugBorder, loftRug, coffeeTop, coffeeShelf, book, mug, loftCandle, armChair, lampPole, lampBase, lampShade);
+  loft.add(benchBase, benchPad, loftRugBorder, loftRug, book, mug, loftCandle, armChair, lampPole, lampBase, lampShade);
 
-  // Zone B: West Guest Lounge & Cozy Daybed (headboard, quilt, pillows, nightstand + warm lamp, rug & wall art).
+  // Zone B: West Guest Lounge & Cozy Daybed (headboard, quilt, pillows, real 3D nightstand + warm lamp, rug & wall art).
   const bedRug = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.016, 2.7), new THREE.MeshStandardMaterial({ color: 0x7b8c7e, roughness: 0.95 }));
   bedRug.position.set(K.west + 1.45, f2 + 0.008, -13.6);
   const daybedFrame = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.22, 2.16), woodMat);
@@ -668,110 +674,107 @@ export function buildHouseInteriorUpgrades(quality, lightPool = null) {
   }
   const loftNightstand = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.56, 0.48), oakMat);
   loftNightstand.position.set(K.west + 0.34, f2 + 0.28, -15.05);
+  placeGltfProp(loft, './assets/models/interior/nightstand.glb', {
+    name: 'loft-nightstand-glb',
+    x: K.west + 0.34,
+    y: f2,
+    z: -15.05,
+    rotY: Math.PI / 2,
+    fitSize: [0.52, 0.58, 0.48],
+    shadows,
+    hideOnLoad: loftNightstand
+  });
   const nsLampBase = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 0.16, 12), brassMat);
-  nsLampBase.position.set(K.west + 0.34, f2 + 0.64, -15.05);
+  nsLampBase.position.set(K.west + 0.34, f2 + 0.65, -15.05);
   const nsLampShade = new THREE.Mesh(
     new THREE.CylinderGeometry(0.09, 0.14, 0.18, 14),
     new THREE.MeshStandardMaterial({ color: 0xf9eed7, emissive: 0xffd288, emissiveIntensity: 0.8, roughness: 0.55 })
   );
-  nsLampShade.position.set(K.west + 0.34, f2 + 0.80, -15.05);
+  nsLampShade.position.set(K.west + 0.34, f2 + 0.81, -15.05);
   loft.add(bedRug, daybedFrame, daybedMattress, quilt, headboard, loftNightstand, nsLampBase, nsLampShade);
   addFramedArt(K.west + 0.06, f2 + 1.62, -13.6, 1.15, 0.72, Math.PI / 2, 0x5c7f6b);
 
-  // Zone C: East Study, Stocked Library & Vinyl/Trophy Studio.
-  // Stocked walnut bookcase with 4 rows of colorful 3D hardcover books!
-  const bookcase = new THREE.Group();
-  const bcBack = new THREE.Mesh(new THREE.BoxGeometry(0.04, 2.05, 1.45), beamMat);
-  bcBack.position.set(0.18, 1.025, 0);
-  for (const szSide of [-0.71, 0.71]) {
-    const side = new THREE.Mesh(new THREE.BoxGeometry(0.38, 2.05, 0.04), woodMat);
-    side.position.set(0, 1.025, szSide);
-    bookcase.add(side);
-  }
-  const bookPalette = [0x8b3a3a, 0x3b607a, 0x4d7355, 0xc28a3a, 0x5d4b75, 0x9b5a3c, 0x3a4a5c];
-  for (let s = 0; s < 5; s++) {
-    const sy = 0.06 + s * 0.48;
-    const shelf = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.035, 1.44), woodMat);
-    shelf.position.set(0, sy, 0);
-    bookcase.add(shelf);
-    if (s < 4) {
-      for (let b = 0; b < 11; b++) {
-        const bh = 0.24 + ((b * 7 + s * 3) % 5) * 0.025;
-        const bk = new THREE.Mesh(
-          new THREE.BoxGeometry(0.24, bh, 0.085),
-          new THREE.MeshStandardMaterial({ color: bookPalette[(b + s * 2) % bookPalette.length], roughness: 0.78 })
-        );
-        bk.position.set(-0.02, sy + 0.018 + bh / 2, -0.58 + b * 0.115);
-        bookcase.add(bk);
-      }
-    }
-  }
-  bookcase.position.set(K.east - 0.24, f2, -15.35);
-  loft.add(bookcase);
+  // Zone C: East Study, Real 3D Bookshelf, Computer Desk & Vintage Media Console.
+  // Real 3D worn wooden bookshelf in the northeast corner.
+  const bookcaseFallback = new THREE.Mesh(new THREE.BoxGeometry(0.40, 2.05, 1.35), woodMat);
+  bookcaseFallback.position.set(K.east - 0.26, f2 + 1.025, -15.35);
+  loft.add(bookcaseFallback);
+  placeGltfProp(loft, './assets/models/interior/bookshelf.glb', {
+    name: 'loft-bookshelf-glb',
+    x: K.east - 0.28,
+    y: f2,
+    z: -15.35,
+    rotY: -Math.PI / 2,
+    fitSize: [0.46, 2.05, 1.45],
+    shadows,
+    hideOnLoad: bookcaseFallback
+  });
 
-  // Craftsman Study / Home Office Desk along the north back wall (east of stairwell).
-  const studyDesk = new THREE.Group();
+  // Real 3D wooden computer desk, chair & laptop along the north back wall.
+  const studyFallback = new THREE.Group();
   const dTop = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.055, 0.72), oakMat);
-  dTop.position.y = 0.76;
-  const dDrawers = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.72, 0.64), woodMat);
-  dDrawers.position.set(0.52, 0.36, 0);
-  const dLegL = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.74, 0.64), beamMat);
-  dLegL.position.set(-0.70, 0.37, 0);
-  const monitorStand = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.12, 0.14), steelMat);
-  monitorStand.position.set(-0.08, 0.84, -0.16);
-  const monitorFrame = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.40, 0.035), new THREE.MeshStandardMaterial({ color: 0x22262e, roughness: 0.45 }));
-  monitorFrame.position.set(-0.08, 1.08, -0.16);
-  const monitorGlow = new THREE.Mesh(
-    new THREE.PlaneGeometry(0.62, 0.34),
-    new THREE.MeshStandardMaterial({ color: 0x2c4b6e, emissive: 0x4b7cb0, emissiveIntensity: 0.55, roughness: 0.2 })
-  );
-  monitorGlow.position.set(-0.08, 1.08, -0.14);
-  const keyboard = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.018, 0.14), new THREE.MeshStandardMaterial({ color: 0x2a2d34, roughness: 0.6 }));
-  keyboard.position.set(-0.08, 0.80, 0.10);
-  const dLamp = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.06, 0.10, 0.10, 12),
-    new THREE.MeshStandardMaterial({ color: 0x2c6b48, emissive: 0x4da870, emissiveIntensity: 0.55, roughness: 0.35 })
-  );
-  dLamp.position.set(0.50, 1.04, -0.14);
-  const dLampArm = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.014, 0.28, 8), brassMat);
-  dLampArm.position.set(0.50, 0.90, -0.14);
-  // Upholstered desk chair tucked in front of the desk.
-  const dChairSeat = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.08, 0.46), chairMat);
-  dChairSeat.position.set(-0.08, 0.48, 0.62);
-  const dChairBack = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.48, 0.08), chairMat);
-  dChairBack.position.set(-0.08, 0.74, 0.83);
-  const dChairPed = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.04, 0.46, 10), steelMat);
-  dChairPed.position.set(-0.08, 0.23, 0.62);
-  studyDesk.add(dTop, dDrawers, dLegL, monitorStand, monitorFrame, monitorGlow, keyboard, dLamp, dLampArm, dChairSeat, dChairBack, dChairPed);
-  studyDesk.position.set(2.35, f2, K.back + 0.45);
-  loft.add(studyDesk);
+  dTop.position.set(2.35, f2 + 0.76, K.back + 0.45);
+  studyFallback.add(dTop);
+  loft.add(studyFallback);
+  placeGltfProp(loft, './assets/models/interior/dining-table.glb', {
+    name: 'loft-desk-glb',
+    x: 2.35,
+    y: f2,
+    z: K.back + 0.48,
+    rotY: 0,
+    fitSize: [1.56, 0.78, 0.82],
+    shadows,
+    hideOnLoad: studyFallback
+  });
+  placeGltfProp(loft, './assets/models/interior/dining-chair.glb', {
+    name: 'loft-desk-chair-glb',
+    x: 2.35,
+    y: f2,
+    z: K.back + 1.08,
+    rotY: Math.PI,
+    fitSize: [0.56, 0.94, 0.56],
+    shadows
+  });
+  placeGltfProp(loft, './assets/models/interior/laptop.glb', {
+    name: 'loft-laptop-glb',
+    x: 2.35,
+    y: f2 + 0.78,
+    z: K.back + 0.44,
+    rotY: 0,
+    fitSize: [0.40, 0.28, 0.36],
+    shadows
+  });
 
-  // Trophy & Vinyl Credenza along the east wall with turntable, speakers, trophy cup & globe.
-  const credenza = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.78, 2.05), oakMat);
-  credenza.position.set(K.east - 0.30, f2 + 0.39, -12.6);
-  const turntableBase = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.07, 0.46), beamMat);
-  turntableBase.position.set(K.east - 0.30, f2 + 0.815, -12.6);
-  const vinylDisc = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.012, 20), new THREE.MeshStandardMaterial({ color: 0x18191c, roughness: 0.28, metalness: 0.3 }));
-  vinylDisc.position.set(K.east - 0.30, f2 + 0.858, -12.6);
-  const vinylLabel = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.014, 12), runnerMat);
-  vinylLabel.position.set(K.east - 0.30, f2 + 0.860, -12.6);
-  for (const spZ of [-13.28, -11.92]) {
-    const spk = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.32, 0.22), beamMat);
-    spk.position.set(K.east - 0.30, f2 + 0.94, spZ);
-    const woofer = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 0.02, 14), new THREE.MeshStandardMaterial({ color: 0x222428, roughness: 0.6 }));
-    woofer.rotation.z = Math.PI / 2;
-    woofer.position.set(K.east - 0.425, f2 + 0.90, spZ);
-    loft.add(spk, woofer);
-  }
-  const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.05, 0.22, 14), brassMat);
-  cup.position.set(K.east - 0.30, f2 + 0.89, -12.98);
-  const globe = new THREE.Mesh(new THREE.SphereGeometry(0.11, 14, 12), new THREE.MeshStandardMaterial({ color: 0x4b8bb8, roughness: 0.4 }));
-  globe.position.set(K.east - 0.30, f2 + 0.90, -12.22);
-  loft.add(credenza, turntableBase, vinylDisc, vinylLabel, cup, globe);
-  addFramedArt(K.east - 0.06, f2 + 1.65, -13.15, 0.78, 0.58, -Math.PI / 2, 0x8f6b47);
-  addFramedArt(K.east - 0.06, f2 + 1.65, -12.05, 0.78, 0.58, -Math.PI / 2, 0x4b6e82);
+  // Real 3D Vintage Media Console & Vintage TV (Renend Studio CC-BY-4.0) along the east wall.
+  const credenzaFallback = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.78, 2.05), oakMat);
+  credenzaFallback.position.set(K.east - 0.32, f2 + 0.39, -12.6);
+  loft.add(credenzaFallback);
+  placeGltfProp(loft, './assets/models/interior/vintage-living-room.glb', {
+    name: 'loft-media-console-glb',
+    nodeName: 'SM_Tv_Unitesi_2',
+    x: K.east - 0.34,
+    y: f2,
+    z: -12.6,
+    rotY: -Math.PI / 2,
+    fitSize: [2.05, 0.76, 0.56],
+    shadows,
+    hideOnLoad: credenzaFallback
+  });
+  placeGltfProp(loft, './assets/models/interior/vintage-living-room.glb', {
+    name: 'loft-vintage-tv-glb',
+    nodeName: 'SM_Tv_0',
+    x: K.east - 0.34,
+    y: f2 + 0.74,
+    z: -12.6,
+    rotY: -Math.PI / 2,
+    fitSize: [0.76, 0.62, 0.48],
+    shadows
+  });
 
-  // Potted indoor plants in cozy loft corners.
+  addFramedArt(K.east - 0.06, f2 + 1.65, -13.25, 0.78, 0.58, -Math.PI / 2, 0x8f6b47);
+  addFramedArt(K.east - 0.06, f2 + 1.65, -11.95, 0.78, 0.58, -Math.PI / 2, 0x4b6e82);
+
+  // Real 3D potted indoor plants in cozy loft corners.
   addPottedPlant(K.frontRoomEast - 0.42, K.front - 0.45, 1.15);
   addPottedPlant(K.east - 0.45, K.notchWall - 0.45, 1.05);
   addPottedPlant(K.west + 0.45, K.back + 0.45, 1.1);

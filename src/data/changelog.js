@@ -8,6 +8,15 @@
 
 export const CHANGELOG = [
   {
+    version: '0.30',
+    date: '2026-12-10',
+    title: 'Real 3D Upstairs Loft Furniture & Vintage Media Console',
+    notes: [
+      'Replaced the blocky procedural upstairs bookshelf, computer desk, chair, laptop, armchair, coffee table, nightstand, and corner potted plants with detailed CC0 3D GLB models.',
+      'Imported and WebP-optimized the Vintage Living Room Furniture pack (CC-BY-4.0, Renend Studio) for a real 3D wooden media console and vintage TV along the east loft wall.'
+    ]
+  },
+  {
     version: '0.29',
     date: '2026-12-10',
     title: 'Ceiling Flicker Fix, Craftsman Staircase & Furnished Loft',

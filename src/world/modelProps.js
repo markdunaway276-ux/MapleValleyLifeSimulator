@@ -91,6 +91,7 @@ function loadCachedScene(url) {
  */
 export function placeGltfProp(parent, url, {
   name = '',
+  nodeName = null,
   x = 0,
   y = 0,
   z = 0,
@@ -111,7 +112,13 @@ export function placeGltfProp(parent, url, {
   parent.add(holder);
 
   loadCachedScene(url).then((srcScene) => {
-    const clone = srcScene.clone(true);
+    let targetSrc = srcScene;
+    if (nodeName) {
+      const found = srcScene.getObjectByName(nodeName);
+      if (found) targetSrc = found;
+    }
+    const clone = targetSrc.clone(true);
+    if (nodeName) clone.position.set(0, 0, 0);
     clone.updateMatrixWorld(true);
     const box = new THREE.Box3().setFromObject(clone);
     const size = box.getSize(new THREE.Vector3());
