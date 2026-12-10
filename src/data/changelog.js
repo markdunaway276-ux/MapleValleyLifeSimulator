@@ -8,6 +8,15 @@
 
 export const CHANGELOG = [
   {
+    version: '0.33.2',
+    date: '2026-12-10',
+    title: 'Restore Full-Res Maria Face & Grounded Foot Shadow',
+    notes: [
+      'Rebuilt Maria (Cyber Pop) with selective cloth optimization only, keeping her face, eyes, eyebrows, eyelashes, hair, and feet at 100% original resolution so her face renders cleanly without distortion.',
+      'Lowered, shrunk, and softened the 3rd-person contact shadow disc so it sits cleanly beneath her soles instead of clipping across her feet.'
+    ]
+  },
+  {
     version: '0.33.1',
     date: '2026-12-10',
     title: 'Fix Body Clipping During First-Person Actions',

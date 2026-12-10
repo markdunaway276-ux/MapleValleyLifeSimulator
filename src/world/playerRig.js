@@ -131,9 +131,9 @@ export function attachPlayerRig(body, { shadows, appearance }) {
     c.height = 64;
     const ctx = c.getContext('2d');
     if (ctx) {
-      const g = ctx.createRadialGradient(32, 32, 4, 32, 32, 30);
-      g.addColorStop(0, 'rgba(10, 14, 20, 0.52)');
-      g.addColorStop(0.55, 'rgba(10, 14, 20, 0.24)');
+      const g = ctx.createRadialGradient(32, 32, 3, 32, 32, 30);
+      g.addColorStop(0, 'rgba(10, 14, 20, 0.34)');
+      g.addColorStop(0.55, 'rgba(10, 14, 20, 0.14)');
       g.addColorStop(1, 'rgba(10, 14, 20, 0)');
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, 64, 64);
@@ -142,18 +142,21 @@ export function attachPlayerRig(body, { shadows, appearance }) {
     }
   }
   const footShadow = new THREE.Mesh(
-    new THREE.PlaneGeometry(0.86, 0.86),
+    new THREE.PlaneGeometry(0.58, 0.58),
     new THREE.MeshBasicMaterial({
       color: 0x0a0e14,
       map: shadowTex,
       transparent: true,
-      opacity: shadowTex ? 0.85 : 0.28,
-      depthWrite: false
+      opacity: shadowTex ? 0.65 : 0.22,
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+      polygonOffsetUnits: -1
     })
   );
   footShadow.name = 'player-contact-shadow';
   footShadow.rotation.x = -Math.PI / 2;
-  footShadow.position.set(0, 0.015, 0);
+  footShadow.position.set(0, 0.003, 0);
   body.group.add(footShadow);
 
   // 3rd-person held props: automatic rain umbrella + coffee/snack drink cup.

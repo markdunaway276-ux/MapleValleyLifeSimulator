@@ -68,7 +68,7 @@ test('Human Foundation and Maria (Cyber Pop) characters are registered, WebP-opt
   const mariaPath = path.resolve('assets/characters/maria-cyberpop.glb');
   assert.ok(fs.existsSync(mariaPath), 'maria-cyberpop.glb must exist in assets/characters/');
   const mariaSize = fs.statSync(mariaPath).size;
-  assert.ok(mariaSize < 5.0 * 1024 * 1024, `maria-cyberpop.glb should stay web-optimized (<5 MB), got ${mariaSize}`);
+  assert.ok(mariaSize < 6.5 * 1024 * 1024, `maria-cyberpop.glb should stay web-optimized (<6.5 MB), got ${mariaSize}`);
 });
 
 test('mixamoToClip maps lowercase head bone and lifts A-pose arms to T-pose reference', () => {
