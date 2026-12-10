@@ -210,22 +210,185 @@ export function createCarInterior(car) {
     lines.forEach((line,i)=>ctx.fillText(line,8,24+i*21,canvas.width-16));
     map.needsUpdate = true;
   }
-  // The pickup's steering wheel is baked into the imported cabin.
+  // --- High-detail cockpit overlay for the imported pickup.glb interior ---
+  const pickupCockpit = new THREE.Group();
+  pickupCockpit.name = 'pickup-cockpit-detail';
+  pickupCockpit.visible = false;
+  car.add(pickupCockpit);
+
+  // Warm cabin fill light so the pickup interior has rich depth instead of flat dark grey.
+  const pickupFill = new THREE.HemisphereLight(0xffefd6, 0x3b4454, 0.65);
+  pickupFill.position.set(0.4, 1.65, 0);
+  pickupCockpit.add(pickupFill);
+
+  // Leather-wrapped steering wheel + rotating 9-and-3 hand grips aligned to the pickup column.
+  const pickupWheelPivot = new THREE.Group();
+  pickupWheelPivot.name = 'pickup-steering-pivot';
+  pickupWheelPivot.position.set(0.795, 1.258, -0.342);
+  pickupWheelPivot.rotation.order = 'YXZ';
+  pickupWheelPivot.rotation.y = -Math.PI / 2;
+  pickupWheelPivot.rotation.x = 0.34;
+
+  const leatherMat = new THREE.MeshStandardMaterial({ color: 0x1b1d22, roughness: 0.52, metalness: 0.08 });
+  const spokeSilver = new THREE.MeshStandardMaterial({ color: 0x9aa3ad, roughness: 0.34, metalness: 0.68 });
+  const hubMat = new THREE.MeshStandardMaterial({ color: 0x22252b, roughness: 0.62, metalness: 0.12 });
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.158, 0.017, 12, 36), leatherMat);
+  const topMarker = new THREE.Mesh(new THREE.TorusGeometry(0.158, 0.0178, 8, 10, 0.22),
+    new THREE.MeshStandardMaterial({ color: 0x8b3a2e, roughness: 0.55 }));
+  topMarker.rotation.z = Math.PI / 2 - 0.11;
+  const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.056, 0.032, 18), hubMat);
+  hub.rotation.x = Math.PI / 2;
+  hub.position.z = 0.01;
+  const badge = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.006, 16), spokeSilver);
+  badge.rotation.x = Math.PI / 2;
+  badge.position.z = 0.027;
+  pickupWheelPivot.add(rim, topMarker, hub, badge);
+  for (const a of [0, Math.PI, -Math.PI / 2]) {
+    const sp = new THREE.Mesh(new THREE.BoxGeometry(0.115, 0.022, 0.016), spokeSilver);
+    sp.position.set(Math.cos(a) * 0.082, Math.sin(a) * 0.082, 0.002);
+    sp.rotation.z = a;
+    pickupWheelPivot.add(sp);
+  }
   const pickupGrips = [-1, 1].map(side => {
     const grip = new THREE.Object3D();
-    grip.position.set(0.813, 1.267, -0.337 + side * 0.137);
-    grip.rotation.y = -Math.PI / 2;
-    car.add(grip);
+    grip.position.set(side * 0.148, 0.035, 0.024);
+    pickupWheelPivot.add(grip);
     return grip;
   });
+  pickupCockpit.add(pickupWheelPivot);
+
+  // Recessed glowing instrument cluster right behind the steering wheel.
+  const clusterHood = new THREE.Mesh(
+    new THREE.BoxGeometry(0.08, 0.16, 0.42),
+    new THREE.MeshStandardMaterial({ color: 0x16181c, roughness: 0.72 })
+  );
+  clusterHood.position.set(0.985, 1.325, -0.342);
+  pickupCockpit.add(clusterHood);
+
+  const pGauges = [
+    [dial(0.062, 120, 20, 'MPH'), 0.942, 1.335, -0.435],
+    [dial(0.054, 8, 2, 'RPM'), 0.942, 1.335, -0.255],
+    [dial(0.026, 4, 2, 'FUEL'), 0.941, 1.285, -0.345]
+  ];
+  const bezelMat = new THREE.MeshStandardMaterial({ color: 0xb0b8c0, roughness: 0.28, metalness: 0.78 });
+  for (const [d, gx, gy, gz] of pGauges) {
+    d.mesh.position.set(gx, gy, gz);
+    pickupCockpit.add(d.mesh);
+    const r = d === pGauges[0][0] ? 0.064 : (d === pGauges[1][0] ? 0.056 : 0.028);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(r, 0.0035, 8, 24), bezelMat);
+    ring.rotation.y = -Math.PI / 2;
+    ring.position.set(gx - 0.002, gy, gz);
+    pickupCockpit.add(ring);
+  }
+
+  // Center infotainment / radio bezel, illuminated display & climate knobs.
+  const consoleBezel = new THREE.Mesh(
+    new THREE.BoxGeometry(0.032, 0.22, 0.30),
+    new THREE.MeshStandardMaterial({ color: 0x181b20, roughness: 0.45, metalness: 0.18 })
+  );
+  consoleBezel.position.set(0.955, 1.255, 0.055);
+  consoleBezel.rotation.z = -0.10;
+  pickupCockpit.add(consoleBezel);
+
+  const pScreen = plate(0.24, 0.105, 256, () => {}, 0.72);
+  pScreen.mesh.position.set(0.936, 1.285, 0.055);
+  pScreen.mesh.rotation.z = -0.10;
+  pickupCockpit.add(pScreen.mesh);
+
+  for (const kz of [-0.025, 0.055, 0.135]) {
+    const knob = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.019, 0.018, 14), bezelMat);
+    knob.rotation.z = Math.PI / 2;
+    knob.position.set(0.934, 1.195, kz);
+    pickupCockpit.add(knob);
+  }
+  const hazardBtn = new THREE.Mesh(
+    new THREE.BoxGeometry(0.014, 0.018, 0.034),
+    new THREE.MeshStandardMaterial({ color: 0xb53228, emissive: 0x4a100c, emissiveIntensity: 0.5, roughness: 0.4 })
+  );
+  hazardBtn.position.set(0.935, 1.225, 0.055);
+  pickupCockpit.add(hazardBtn);
+
+  // Brushed metallic dash trim accent bar across the dash.
+  const dashTrim = new THREE.Mesh(
+    new THREE.BoxGeometry(0.012, 0.014, 0.85),
+    bezelMat
+  );
+  dashTrim.position.set(0.94, 1.23, 0.32);
+  pickupCockpit.add(dashTrim);
+
+  // Dash-mounted smartphone cradle (displays Rita's arrival text during the opening drive).
+  const phoneMount = new THREE.Group();
+  phoneMount.position.set(0.895, 1.385, -0.075);
+  phoneMount.rotation.y = 0.24;
+  const cradle = new THREE.Mesh(
+    new THREE.BoxGeometry(0.012, 0.125, 0.070),
+    new THREE.MeshStandardMaterial({ color: 0x1b1e24, roughness: 0.4, metalness: 0.4 })
+  );
+  const pPhone = plate(0.062, 0.114, 128, () => {}, 0.75);
+  pPhone.mesh.position.x = -0.007;
+  phoneMount.add(cradle, pPhone.mesh);
+  pickupCockpit.add(phoneMount);
+
+  // Rear-view mirror + gently swaying pine air freshener.
+  const mirrorArm = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.08, 8), hubMat);
+  mirrorArm.position.set(0.68, 1.70, 0);
+  const mirrorHousing = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.058, 0.22), hubMat);
+  mirrorHousing.position.set(0.66, 1.655, 0);
+  const mirrorGlass = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.20, 0.046),
+    new THREE.MeshStandardMaterial({ color: 0x627482, roughness: 0.12, metalness: 0.85 })
+  );
+  mirrorGlass.rotation.y = -Math.PI / 2;
+  mirrorGlass.position.set(0.644, 1.655, 0);
+  const charmPivot = new THREE.Group();
+  charmPivot.position.set(0.66, 1.625, 0);
+  const charmString = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.0015, 0.0015, 0.055, 4),
+    new THREE.MeshBasicMaterial({ color: 0xd8d2c4 })
+  );
+  charmString.position.y = -0.028;
+  const charmTree = new THREE.Mesh(
+    new THREE.ConeGeometry(0.026, 0.068, 6),
+    new THREE.MeshStandardMaterial({ color: 0x2e6b46, roughness: 0.75 })
+  );
+  charmTree.scale.set(0.25, 1, 1);
+  charmTree.position.y = -0.075;
+  charmPivot.add(charmString, charmTree);
+  pickupCockpit.add(mirrorArm, mirrorHousing, mirrorGlass, charmPivot);
+
+  let lastPickupScreen = '';
+  let lastPickupPhone = null;
+
   return {
     get grips() { return car.userData.pickupGlass ? pickupGrips : grips; },
     update({ visible, speed=0, steer=0, fuel=1, opening=false, boxes=false, notice=false, clock='', shade=1 }) {
       if (car.userData.pickupGlass) {
         cabin.visible = false;
+        pickupCockpit.visible = !!visible;
         for (const material of car.userData.pickupGlass) material.opacity = visible ? 0.09 : 0.2883;
+        if (!visible) return;
+        pickupFill.intensity = 0.65 * shade;
+        pickupWheelPivot.rotation.z = -steer * 2.4;
+        charmPivot.rotation.x = THREE.MathUtils.lerp(charmPivot.rotation.x, steer * 0.45, 0.18);
+        pGauges[0][0].set(Math.abs(speed) * 2.237);
+        pGauges[1][0].set(0.8 + Math.abs(speed) * 0.115);
+        pGauges[2][0].set(fuel * 4);
+        const pGlow = clock && (Number(clock.slice(0, 2)) >= 19 || Number(clock.slice(0, 2)) < 6) ? 0.85 : 0.55;
+        for (const [gauge] of pGauges) gauge.mesh.material.emissiveIntensity = pGlow;
+        const pLabel = opening ? 'radio' : clock;
+        if (lastPickupScreen !== pLabel) {
+          lastPickupScreen = pLabel;
+          display(pScreen, opening ? ['WMPL 98.1 · Maple Lane Radio', 'Route 9 · Morning Drive'] : ['MAPLE LANE', clock || '08:30', 'Local route']);
+        }
+        if (lastPickupPhone !== notice) {
+          lastPickupPhone = notice;
+          display(pPhone, notice ? ['RITA', 'Keys are', 'ready! 8:30'] : ['8:12 AM', 'Maple Ln']);
+        }
+        phoneMount.visible = opening || notice;
+        pickupWheelPivot.updateMatrixWorld(true);
         return;
       }
+      pickupCockpit.visible = false;
       if (cabin.visible !== visible) {
         cabin.visible = visible;
         for(const mesh of exterior) mesh.visible = !visible;

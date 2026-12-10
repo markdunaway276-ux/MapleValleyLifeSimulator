@@ -8,6 +8,16 @@
 
 export const CHANGELOG = [
   {
+    version: '0.35',
+    date: '2026-12-10',
+    title: 'Upgraded Pickup Cab Interior & Opening Drive Hands',
+    notes: [
+      'Upgraded the pickup truck interior with a leather-wrapped rotating steering wheel, glowing MPH/RPM/Fuel instrument cluster with brushed chrome bezels, illuminated center radio screen with climate knobs, dash phone cradle, rear-view mirror with swaying pine air freshener, and warm cabin lighting.',
+      'Fixed the missing camera matrix sync during the opening cinematic drive so your character’s hands now grip the steering wheel cleanly at 9-and-3 and turn with the wheel.',
+      'Seated your full 3D character behind the wheel during the exterior Route 9 highway shots so you can see her driving the pickup from outside.'
+    ]
+  },
+  {
     version: '0.34.3',
     date: '2026-12-10',
     title: "Interactive Kyle's Folded Note & Sam's Snack Fix",

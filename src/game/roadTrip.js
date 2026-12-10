@@ -184,9 +184,29 @@ export function createRoadTrip(g, onFinish, wave) {
       }
       forward.lerp(target.set(0.0,1.5,-4.40).sub(camera.position).normalize(), arrivalLook);
       camera.lookAt(target.copy(camera.position).add(forward));
+      camera.updateMatrixWorld(true);
+      // Hide full-body rig during first-person cab shots so it never clips the camera.
+      g.playerBody?.showRig?.(false, { firstPerson: true, fpActionActive: true });
       g.actions.drive(g.cabin.grips);
     } else {
       g.actions.rig.visible=false;
+      // Show Maria's real 3D body seated behind the steering wheel during exterior highway shots!
+      if (g.playerBody && car.userData.seat) {
+        const seat = car.userData.seat;
+        const seatWorldPos = car.localToWorld(target.set(seat.x, seat.y, seat.z));
+        g.playerBody.update({ position: seatWorldPos, rotation: { y: car.rotation.y - Math.PI / 2 } }, {
+          thirdPerson: true,
+          delta: 0.016,
+          driving: true,
+          carYaw: car.rotation.y
+        });
+        g.playerBody.updateRig?.(0.016, 0, 0, g.playerBody.rigSocket, 0, {
+          driving: true,
+          steer,
+          thirdPerson: true
+        });
+        g.playerBody.showRig?.(true, { firstPerson: false });
+      }
       if(at<7) {
         const k=smooth(at,0,7);
         camera.position.set(x-16+8*k,23-13*k,z-9);
