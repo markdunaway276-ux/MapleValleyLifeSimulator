@@ -430,6 +430,7 @@ export function createDayOne(g, saveData, beginPlay) {
         noteClosedAt = performance.now();
         modal.hidden = true;
         modal.style.display = 'none';
+        window.setTimeout(triggerSamDoorKnock, 500);
       };
       closeBtn.addEventListener('click', close);
       closeBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
@@ -623,19 +624,29 @@ export function createDayOne(g, saveData, beginPlay) {
       enabled: () => box3Props.visible }
   );
 
+  let samKnocked = false;
   function triggerSamDoorKnock() {
-    // Rhythmic knock-knock-knock at the front door, and position Sam on your front walk.
+    if (samKnocked || greeted.has('sam')) return;
+    samKnocked = true;
+    const playKnock = () => {
+      g.sfx?.play?.('click');
+      window.setTimeout(() => g.sfx?.play?.('click'), 220);
+      window.setTimeout(() => g.sfx?.play?.('click'), 440);
+      window.setTimeout(() => {
+        g.hud?.toast?.("Knock, knock… Sam is at your front door!");
+      }, 520);
+    };
     const sam = g.npcs?.list?.find?.((n) => n && n.id === 'sam');
-    if (sam && sam.position) {
-      sam.position.x = 0.0;
-      sam.position.z = -3.7;
+    if (sam && typeof sam.walkTo === 'function') {
+      sam.walkTo(0.0, -4.55, {
+        speed: 1.55,
+        endYaw: 0,
+        holdUntilTalked: true,
+        onArrive: playKnock
+      });
+    } else {
+      playKnock();
     }
-    g.sfx?.play?.('click');
-    window.setTimeout(() => g.sfx?.play?.('click'), 220);
-    window.setTimeout(() => g.sfx?.play?.('click'), 440);
-    window.setTimeout(() => {
-      g.hud?.toast?.("Knock, knock… Sam is waiting out by your front path!");
-    }, 520);
   }
 
   function finishUnpacking() {
@@ -657,7 +668,6 @@ export function createDayOne(g, saveData, beginPlay) {
       g.hud?.toast?.(isMobile
         ? 'Found a folded note on the floor — tap to read it (also saved to Phone)!'
         : 'Found a folded note on the floor — press E to read it (also saved to Phone)!');
-      window.setTimeout(triggerSamDoorKnock, 2400);
     }
     renderTask();
     g.prompt?.update();
@@ -897,7 +907,10 @@ export function createDayOne(g, saveData, beginPlay) {
       const phoneOpen = g.phone.isOpen();
       panel.hidden = (g.mode.menuOpen() && !phoneOpen) || !!g.cutscene?.isActive?.();
       const prior = stage;
-      if (stage === 'phone' && phoneOpen) stage = 'market';
+      if (stage === 'phone' && phoneOpen) {
+        stage = 'market';
+        triggerSamDoorKnock();
+      }
       if (stage === 'realtor') guide('rita');
       else if (stage === 'unload') guide(carrying() === 'box' ? 'home' : 'trunk');
       else if (stage === 'unpack') guide(null);

@@ -8,6 +8,15 @@
 
 export const CHANGELOG = [
   {
+    version: '0.35.4',
+    date: '2026-12-10',
+    title: "Sam's Front-Door Visit & Relocated Starting Patrol",
+    notes: [
+      'Moved Sam’s starting patrol down the street by his own house so he no longer loiters outside your front yard at the start of the game.',
+      'Fixed Sam’s front-door knock after you finish reading Kyle’s note: Sam now actually walks up the sidewalk to your front door, knocks on arrival, and waits for you to answer.'
+    ]
+  },
+  {
     version: '0.35.3',
     date: '2026-12-10',
     title: 'Upgraded 3D Unpacked Living-Room & Desk Keepsakes',

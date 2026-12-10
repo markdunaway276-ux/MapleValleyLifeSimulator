@@ -16,9 +16,9 @@ export const NPC_TALK_RANGE = 3;
  */
 export const SAM_PATROL = {
   z: -3.5,
-  x0: -5.5,
-  x1: 5.5,
-  startX: -4.8,
+  x0: -12.0,
+  x1: -6.5,
+  startX: -10.5,
   speed: 0.8,
   idle: 2.5
 };

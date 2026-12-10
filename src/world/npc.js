@@ -245,8 +245,10 @@ export function createNpc(def, { scene, shadows = false } = {}) {
   }
 
   let walkTarget = null;
-  function walkTo(tx, tz, { speed = 1.05, endYaw = null } = {}) {
-    walkTarget = { x: tx, z: tz, speed, endYaw };
+  let waitingAtDoor = false;
+  function walkTo(tx, tz, { speed = 1.05, endYaw = null, holdUntilTalked = false, onArrive = null } = {}) {
+    waitingAtDoor = false;
+    walkTarget = { x: tx, z: tz, speed, endYaw, holdUntilTalked, onArrive };
   }
 
   function update(dt, ctx = {}) {
@@ -256,25 +258,25 @@ export function createNpc(def, { scene, shadows = false } = {}) {
     umbrella.visible = !!ctx.raining && !indoorNpc;
     const player = ctx.player;
     const talking = ctx.talkingId === def.id;
+    if (talking && waitingAtDoor) waitingAtDoor = false;
     const seconds = Math.max(0, Number(dt) || 0);
     const px = player && player.position ? player.position.x : null;
     const pz = player && player.position ? player.position.z : null;
 
-    // Scripted walk-aside destination (e.g. Rita stepping off the front path after handing over keys).
-    // Runs as soon as dialogue ends, even while the player is standing nearby.
+    // Scripted walk-aside or visit destination (e.g. Rita stepping off the path, or Sam walking up to knock).
     if (walkTarget && !talking) {
       const dx = walkTarget.x - x;
       const dz = walkTarget.z - z;
       const distance = Math.hypot(dx, dz);
       const speed = walkTarget.speed || 1.05;
-      if (distance > 0.06) {
+      if (distance > 0.08) {
         const fraction = Math.min(1, (speed * seconds) / distance);
         yaw = yawToward(x, z, walkTarget.x, walkTarget.z);
         moveTo(x + dx * fraction, z + dz * fraction, player);
         mode = 'walk';
         phase += seconds * speed * 10;
         applyPose(model ? 0 : Math.abs(Math.sin(phase)) * 0.04);
-        animate('walk', seconds, speed / (model?.walkSpeed || WALK_CLIP_SPEED));
+        animate('walk', seconds, speed / (model?.walkSpeed || WALK_CLIP_SPEED), player);
         return;
       }
       x = walkTarget.x;
@@ -283,11 +285,22 @@ export function createNpc(def, { scene, shadows = false } = {}) {
         yaw = walkTarget.endYaw;
         if (def.stationary) def.stationary = { ...def.stationary, yaw: walkTarget.endYaw };
       }
+      const arriveCb = walkTarget.onArrive;
+      waitingAtDoor = !!walkTarget.holdUntilTalked;
       walkTarget = null;
       mode = 'idle';
       phase = 0;
       applyPose(0);
-      animate('idle', seconds);
+      animate('idle', seconds, 1, player);
+      if (typeof arriveCb === 'function') arriveCb();
+      return;
+    }
+
+    if (waitingAtDoor && !talking) {
+      mode = 'idle';
+      phase = 0;
+      applyPose(0);
+      animate('idle', seconds, 1, player);
       return;
     }
 
