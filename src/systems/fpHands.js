@@ -153,6 +153,15 @@ export function makeHand(side) {
       mesh.material = mesh.material.clone();
       // Nothing ever stands between the camera and your hands: keep them crisp.
       mesh.material.fog = false;
+      if (mesh.material.name === 'hands-skin') {
+        mesh.material.roughness = 0.62;
+        mesh.material.metalness = 0.0;
+        if (mesh.material.normalScale) mesh.material.normalScale.set(0.65, 0.65);
+      } else if (mesh.material.name === 'hands-nails') {
+        mesh.material.color.setHex(0xe2baa9);
+        mesh.material.roughness = 0.30;
+        mesh.material.metalness = 0.0;
+      }
     }
   }
 
@@ -166,14 +175,22 @@ export function makeHand(side) {
   const y = new THREE.Vector3().crossVectors(z, x).normalize();
   x.crossVectors(y, z).normalize();
   const basis = new THREE.Matrix4().makeBasis(x, y, z).setPosition(handHead);
+  const basisInv = basis.clone().invert();
   const scale = HAND_LENGTH / lengthModel;
   const holder = new THREE.Group();
   holder.name = 'fp-hand-model-' + S;
   holder.matrixAutoUpdate = false;
-  holder.matrix
-    .makeTranslation(HAND_WRIST.x, HAND_WRIST.y, HAND_WRIST.z)
-    .multiply(new THREE.Matrix4().makeScale(scale, scale, scale))
-    .multiply(basis.clone().invert());
+  function applyProportions(slim = false) {
+    const sx = scale * (slim ? 0.85 : 0.94);
+    const sy = scale * (slim ? 0.83 : 0.92);
+    const sz = scale * (slim ? 0.94 : 0.98);
+    holder.matrix
+      .makeTranslation(HAND_WRIST.x, HAND_WRIST.y, HAND_WRIST.z)
+      .multiply(new THREE.Matrix4().makeScale(sx, sy, sz))
+      .multiply(basisInv);
+    holder.matrixWorldNeedsUpdate = true;
+  }
+  applyProportions(false);
   holder.add(root);
   holder.updateMatrixWorld(true);
 
@@ -262,5 +279,5 @@ export function makeHand(side) {
     }
   }
 
-  return { object: holder, setPose, thumbTo, side: S };
+  return { object: holder, setPose, thumbTo, setProportions: applyProportions, side: S };
 }

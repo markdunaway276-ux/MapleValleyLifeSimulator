@@ -415,21 +415,30 @@ function buildArm(sleeveMat, skinMat, side) {
   arm.add(thumbBase);
 
   // Smooth tapered wrist leading into the forearm cuff.
-  const wrist = new THREE.Mesh(new THREE.CylinderGeometry(0.027, 0.031, 0.068, 12), skinMat);
+  const wrist = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.029, 0.068, 16), skinMat);
   wrist.rotation.x = Math.PI / 2;
-  wrist.scale.set(1.06, 1, 0.82);
+  wrist.scale.set(1.04, 1, 0.80);
   wrist.position.set(0, -0.004, 0.072);
   arm.add(wrist);
 
-  // Tapered cylindrical forearm sleeve with a folded cuff ring (no boxy slab).
+  // Slim tapered forearm sleeve with realistic ribbed cuff & jacket trim (matches character outfit).
   const sleeve = new THREE.Group();
   sleeve.name = 'fp-sleeve-' + side;
-  const forearm = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.049, SLEEVE_LENGTH, 14), sleeveMat);
+  const forearm = new THREE.Mesh(new THREE.CylinderGeometry(0.030, 0.039, SLEEVE_LENGTH, 18), sleeveMat);
   forearm.rotation.x = Math.PI / 2;
-  const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.041, 0.040, 0.048, 14), sleeveMat);
+  const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.033, 0.031, 0.046, 18), sleeveMat);
   cuff.rotation.x = Math.PI / 2;
-  cuff.position.z = -SLEEVE_LENGTH / 2 + 0.024;
-  sleeve.add(forearm, cuff);
+  cuff.position.z = -SLEEVE_LENGTH / 2 + 0.023;
+  const cuffTrim = new THREE.Mesh(
+    new THREE.TorusGeometry(0.0325, 0.0022, 8, 20),
+    new THREE.MeshStandardMaterial({ color: 0x6e7888, roughness: 0.35, metalness: 0.72, fog: false })
+  );
+  cuffTrim.position.z = -SLEEVE_LENGTH / 2 + 0.008;
+  cuffTrim.visible = false;
+  sleeve.add(forearm, cuff, cuffTrim);
+  sleeve.userData.forearm = forearm;
+  sleeve.userData.cuff = cuff;
+  sleeve.userData.cuffTrim = cuffTrim;
 
   arm.traverse((m) => { if (m.isMesh) { m.castShadow = false; m.receiveShadow = false; m.frustumCulled = false; } });
   sleeve.traverse((m) => { if (m.isMesh) { m.castShadow = false; m.receiveShadow = false; m.frustumCulled = false; } });
@@ -566,8 +575,43 @@ function buildSpatula() {
 }
 
 export function createPlayerActions({ camera, appearance = null } = {}) {
-  const sleeveMat = new THREE.MeshStandardMaterial({ color: 0x4a90d9, roughness: 0.88, metalness: 0 });
-  const skinMat = new THREE.MeshStandardMaterial({ color: 0xe0b896, roughness: 0.65, metalness: 0 });
+  let fabricBump = null;
+  if (typeof document !== 'undefined') {
+    const c = document.createElement('canvas');
+    c.width = 64;
+    c.height = 64;
+    const ctx = c.getContext('2d');
+    if (ctx) {
+      ctx.fillStyle = '#808080';
+      ctx.fillRect(0, 0, 64, 64);
+      for (let y = 0; y < 64; y += 2) {
+        for (let x = 0; x < 64; x += 2) {
+          const v = ((x + y) % 4 === 0) ? 148 : 112;
+          ctx.fillStyle = `rgb(${v},${v},${v})`;
+          ctx.fillRect(x, y, 2, 2);
+        }
+      }
+      fabricBump = new THREE.CanvasTexture(c);
+      fabricBump.wrapS = THREE.RepeatWrapping;
+      fabricBump.wrapT = THREE.RepeatWrapping;
+      fabricBump.repeat.set(4, 8);
+    }
+  }
+  const sleeveMat = new THREE.MeshStandardMaterial({
+    color: 0x4a90d9,
+    roughness: 0.84,
+    metalness: 0,
+    bumpMap: fabricBump,
+    bumpScale: 0.003,
+    fog: false
+  });
+  const cuffBandMat = new THREE.MeshStandardMaterial({
+    color: 0x20242c,
+    roughness: 0.55,
+    metalness: 0.18,
+    fog: false
+  });
+  const skinMat = new THREE.MeshStandardMaterial({ color: 0xe0b896, roughness: 0.62, metalness: 0, fog: false });
   const rig = new THREE.Group();
   rig.name = 'fp-arms';
   const armR = buildArm(sleeveMat, skinMat, 'R');
@@ -600,6 +644,17 @@ export function createPlayerActions({ camera, appearance = null } = {}) {
 
   // Realistic hands (fp-hands.glb) replace the simple-shape hands once loaded.
   const hands = { R: null, L: null };
+  let skinHex = 0xe0b896;
+  let slimHands = false;
+  function applySkinTone() {
+    for (const h of Object.values(hands)) {
+      if (!h) continue;
+      if (typeof h.setProportions === 'function') h.setProportions(slimHands);
+      h.object.traverse((o) => {
+        if (o.isMesh && o.material && o.material.name === 'hands-skin') skinTint(o.material.color, skinHex);
+      });
+    }
+  }
   if (typeof window !== 'undefined' && typeof document !== 'undefined') {
     loadFpHands(loadGltf).then(() => {
       for (const [side, arm] of [['R', armR], ['L', armL]]) {
@@ -611,15 +666,6 @@ export function createPlayerActions({ camera, appearance = null } = {}) {
       }
       applySkinTone();
     }).catch(() => { /* keep the simple hands */ });
-  }
-  let skinHex = 0xe0b896;
-  function applySkinTone() {
-    for (const h of Object.values(hands)) {
-      if (!h) continue;
-      h.object.traverse((o) => {
-        if (o.isMesh && o.material && o.material.name === 'hands-skin') skinTint(o.material.color, skinHex);
-      });
-    }
   }
   let handClock = 0;
   const typingPose = (phase) => {
@@ -656,9 +702,35 @@ export function createPlayerActions({ camera, appearance = null } = {}) {
 
   function applyLook(data) {
     const s = normalizeAppearance(data);
-    sleeveMat.color.set(getOptionColor('shirt', s.shirt));
+    const isMariaJacket = s.outfit === 'maria';
+    const isMariaNoJacket = s.outfit === 'mariaNoJacket';
+    slimHands = isMariaJacket || isMariaNoJacket;
     skinMat.color.set(getOptionColor('skin', s.skin));
     skinHex = skinMat.color.getHex();
+    if (isMariaJacket) {
+      // Sleek matte charcoal-black Cyber Pop jacket sleeves with metallic cuff trim.
+      sleeveMat.color.setHex(0x22252e);
+      sleeveMat.roughness = 0.56;
+      sleeveMat.metalness = 0.14;
+      sleeveMat.bumpScale = 0.004;
+    } else if (isMariaNoJacket) {
+      // Bare forearms matching Maria's skin tone with a dark cyber-pop wristband.
+      sleeveMat.color.copy(skinMat.color);
+      sleeveMat.roughness = 0.62;
+      sleeveMat.metalness = 0;
+      sleeveMat.bumpScale = 0;
+    } else {
+      sleeveMat.color.set(getOptionColor('shirt', s.shirt));
+      sleeveMat.roughness = 0.84;
+      sleeveMat.metalness = 0;
+      sleeveMat.bumpScale = 0.003;
+    }
+    for (const arm of [armR, armL]) {
+      const sl = arm.userData.sleeve;
+      if (!sl) continue;
+      if (sl.userData.cuff) sl.userData.cuff.material = isMariaNoJacket ? cuffBandMat : sleeveMat;
+      if (sl.userData.cuffTrim) sl.userData.cuffTrim.visible = isMariaJacket;
+    }
     applySkinTone();
   }
   if (appearance) {

@@ -8,6 +8,15 @@
 
 export const CHANGELOG = [
   {
+    version: '0.34.2',
+    date: '2026-12-10',
+    title: 'Realistic Outfit-Matched First-Person Hands & Sleeves',
+    notes: [
+      'Upgraded first-person hand shading with natural skin sheen and realistic nails, and slimmed hand proportions to match Maria.',
+      'Replaced the chunky untextured blue cylinders with slim tapered sleeves featuring a woven fabric bump texture — automatically switching to sleek matte-black Cyber Pop jacket sleeves (with metallic cuff trim) for Maria, or bare skin forearms with a dark wristband for Maria (No Jacket).'
+    ]
+  },
+  {
     version: '0.34.1',
     date: '2026-12-10',
     title: 'Smooth Grab/Interact Animations & Fix Body-Zoom / Ghost Hands',
