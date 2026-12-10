@@ -225,12 +225,97 @@ export function createDayOne(g, saveData, beginPlay) {
   notebook.rotation.y = 0.18;
   box2Props.add(frame, mug, notebook);
 
-  // Box 3: Kyle's folded yellowed note left on the living room floor.
+  // Box 3: Kyle's folded yellowed note left on the living room floor (interactive & readable).
   const box3Props = new THREE.Group();
   box3Props.position.set(PILE.x + 0.52, 0.026, PILE.z + 0.10);
-  const notePaper = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.005, 0.12), new THREE.MeshStandardMaterial({ color: 0xe6d6a8, roughness: 0.9 }));
+  let noteTex = null;
+  if (typeof document !== 'undefined') {
+    const nc = document.createElement('canvas');
+    nc.width = 128;
+    nc.height = 96;
+    const nctx = nc.getContext('2d');
+    if (nctx) {
+      nctx.fillStyle = '#efe0b4';
+      nctx.fillRect(0, 0, 128, 96);
+      // Fold crease line
+      nctx.strokeStyle = 'rgba(110, 86, 48, 0.35)';
+      nctx.lineWidth = 2;
+      nctx.beginPath();
+      nctx.moveTo(0, 48);
+      nctx.lineTo(128, 48);
+      nctx.stroke();
+      // Handwritten ink lines
+      nctx.fillStyle = '#3b3328';
+      for (const [y, w] of [[16, 86], [26, 100], [36, 74], [58, 94], [68, 82], [78, 42]]) {
+        nctx.fillRect(14, y, w, 3);
+      }
+      noteTex = new THREE.CanvasTexture(nc);
+      noteTex.needsUpdate = true;
+    }
+  }
+  const notePaper = new THREE.Mesh(
+    new THREE.BoxGeometry(0.18, 0.008, 0.14),
+    new THREE.MeshStandardMaterial({
+      color: 0xf4e6be,
+      map: noteTex,
+      roughness: 0.85,
+      emissive: 0x3a2d12,
+      emissiveIntensity: 0.22
+    })
+  );
+  notePaper.name = 'day-one-kyle-note-mesh';
   notePaper.rotation.y = 0.42;
   box3Props.add(notePaper);
+
+  function openKyleNoteModal() {
+    if (typeof document === 'undefined') return;
+    if (document.pointerLockElement && document.exitPointerLock) {
+      try { document.exitPointerLock(); } catch {}
+    }
+    let modal = document.getElementById('kyle-note-modal');
+    if (!modal) {
+      modal = document.createElement('div');
+      modal.id = 'kyle-note-modal';
+      modal.setAttribute('role', 'dialog');
+      modal.setAttribute('aria-label', "Kyle's Folded Note");
+      modal.style.cssText = [
+        'position:fixed;inset:0;z-index:85;display:flex;align-items:center;justify-content:center;',
+        'background:rgba(12,14,18,0.62);padding:20px;backdrop-filter:blur(3px);'
+      ].join('');
+      const card = document.createElement('div');
+      card.style.cssText = [
+        'max-width:420px;width:100%;background:#f5e9c8;color:#2b241a;border-radius:10px;',
+        'padding:22px 24px;box-shadow:0 16px 42px rgba(0,0,0,0.45);border:1px solid #c9b484;',
+        'font-family:Georgia,serif;line-height:1.55;'
+      ].join('');
+      const heading = document.createElement('h3');
+      heading.textContent = 'Folded Note (Found Under the Floorboards)';
+      heading.style.cssText = 'margin:0 0 12px;font-size:17px;color:#4a3922;border-bottom:1px solid rgba(74,57,34,0.22);padding-bottom:8px;';
+      const body = document.createElement('p');
+      body.textContent = TENANT_NOTE;
+      body.style.cssText = 'margin:0 0 18px;font-size:16px;font-style:italic;';
+      const closeBtn = document.createElement('button');
+      closeBtn.type = 'button';
+      closeBtn.textContent = 'Keep Note & Close';
+      closeBtn.style.cssText = [
+        'display:block;width:100%;padding:10px 14px;border:none;border-radius:7px;',
+        'background:#3b5848;color:#fff;font:600 14px system-ui,sans-serif;cursor:pointer;'
+      ].join('');
+      const close = () => { modal.hidden = true; };
+      closeBtn.addEventListener('click', close);
+      modal.addEventListener('click', (e) => { if (e.target === modal) close(); });
+      window.addEventListener('keydown', (e) => {
+        if (!modal.hidden && (e.code === 'Escape' || e.code === 'KeyE')) {
+          e.preventDefault();
+          close();
+        }
+      });
+      card.append(heading, body, closeBtn);
+      modal.append(card);
+      document.body.append(modal);
+    }
+    modal.hidden = false;
+  }
 
   keepsakes.add(box1Props, box2Props, box3Props);
   function syncKeepsakes() {
@@ -380,13 +465,30 @@ export function createDayOne(g, saveData, beginPlay) {
     return false;
   };
 
+  const noteSpot = new THREE.Object3D();
+  noteSpot.name = 'day-one-kyle-note';
+  noteSpot.position.set(PILE.x + 0.52, 0.25, PILE.z + 0.10);
+  scene.add(noteSpot);
+  noteSpot.userData.getPrompt = () => prompt("read Kyle's folded note");
+  noteSpot.userData.interact = () => {
+    if (!box3Props.visible) return false;
+    g.storyQuest?.onNoteFound?.();
+    g.inbox?.add?.({ id: 'last-tenant-note', from: 'Folded Note (Under Floorboard)', body: TENANT_NOTE });
+    openKyleNoteModal();
+    g.sfx?.play?.('pickup');
+    g.save?.();
+    return 'grab';
+  };
+
   const interactables = (scene.userData.interactables ??= []);
   interactables.push(
     { id: 'day-one-trunk', kind: 'trunk', object: trunkSpot, range: 2.4,
       getPoint: () => trunkTarget(),
       enabled: () => stage === 'unload' && trunk > 0 && carrying() !== 'box' && !g.mode.driving() && behindCar() },
     { id: 'day-one-pile', kind: 'boxes', object: pileSpot, range: 2.0,
-      enabled: () => (stage === 'unload' && carrying() === 'box') || (stage === 'unpack' && pile > 0) }
+      enabled: () => (stage === 'unload' && carrying() === 'box') || (stage === 'unpack' && pile > 0) },
+    { id: 'day-one-kyle-note', kind: 'note', object: noteSpot, range: 2.2,
+      enabled: () => box3Props.visible }
   );
 
   function triggerSamDoorKnock() {
@@ -420,7 +522,9 @@ export function createDayOne(g, saveData, beginPlay) {
       g.inbox?.add({ id: 'rita-welcome', from: 'Rita (Maple Lane Realty)', body: RITA_TEXT });
       g.inbox?.add({ id: 'last-tenant-note', from: 'Folded Note (Under Floorboard)', body: TENANT_NOTE });
       g.storyQuest?.onNoteFound?.();
-      g.hud?.toast?.('Found a folded note under the floorboards — check your Phone!');
+      g.hud?.toast?.(isMobile
+        ? 'Found a folded note on the floor — tap to read it (also saved to Phone)!'
+        : 'Found a folded note on the floor — press E to read it (also saved to Phone)!');
       window.setTimeout(triggerSamDoorKnock, 2400);
     }
     renderTask();
@@ -460,7 +564,7 @@ export function createDayOne(g, saveData, beginPlay) {
     if (WELCOME[id] && !greeted.has(id) && stage !== 'realtor') {
       greeted.add(id);
       if (id === 'sam') {
-        g.inventory?.add?.({ id: 'snack', count: 1 });
+        g.inventory?.addItem?.('snack', 1);
         g.hud?.toast?.('Sam gave you a housewarming snack!');
       }
       return [{ lines: WELCOME[id] }];

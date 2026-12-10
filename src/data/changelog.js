@@ -8,6 +8,15 @@
 
 export const CHANGELOG = [
   {
+    version: '0.34.3',
+    date: '2026-12-10',
+    title: "Interactive Kyle's Folded Note & Sam's Snack Fix",
+    notes: [
+      "Made Kyle's folded note on the living room floor interactive with a handwritten creased-paper look — press E / tap it anytime to open and read the full note.",
+      "Fixed Sam's Day 1 housewarming snack so it is properly added to your inventory."
+    ]
+  },
+  {
     version: '0.34.2',
     date: '2026-12-10',
     title: 'Realistic Outfit-Matched First-Person Hands & Sleeves',
