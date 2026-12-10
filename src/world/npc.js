@@ -89,20 +89,6 @@ export function createNpc(def, { scene, shadows = false } = {}) {
         || m.root.getObjectByName('head')
         || m.root.getObjectByName('neck02')
         || null;
-      if (def.id === 'walt' && npcHeadBone) {
-        const beanie = new THREE.Group();
-        beanie.name = 'walt-beanie';
-        const knitMat = new THREE.MeshStandardMaterial({ color: 0x5c4a32, roughness: 0.94 });
-        const cuffMat = new THREE.MeshStandardMaterial({ color: 0x473824, roughness: 0.96 });
-        const crown = new THREE.Mesh(new THREE.SphereGeometry(0.116, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.62), knitMat);
-        crown.scale.set(1.0, 1.15, 1.12);
-        crown.position.set(0, 0.085, -0.015);
-        const cuff = new THREE.Mesh(new THREE.TorusGeometry(0.112, 0.022, 8, 18), cuffMat);
-        cuff.rotation.x = Math.PI / 2;
-        cuff.position.set(0, 0.075, -0.005);
-        beanie.add(crown, cuff);
-        npcHeadBone.add(beanie);
-      }
       [body.shirt, body.pants, body.skin, body.head].forEach((mesh) => { if (mesh) mesh.visible = false; });
       group.add(m.object);
     });

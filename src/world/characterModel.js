@@ -59,7 +59,8 @@ export const CUSTOM_BODIES = Object.freeze({
   sam: { file: 'npc-sam.glb', walk: 'actions/walk.json', scale: 1.04 },
   june: { file: 'npc-june.glb', walk: 'actions/walk.json', scale: 1.07 },
   dottie: { file: 'npc-dottie.glb', walk: 'actions/walk.json', scale: 1.12 },
-  clerk: { file: 'npc-clerk.glb', walk: 'actions/walk.json', scale: 1.05 }
+  clerk: { file: 'npc-clerk.glb', walk: 'actions/walk.json', scale: 1.05 },
+  walt: { file: 'npc-walt.glb', walk: 'actions/walk.json', scale: 1.0 }
 });
 
 /** Mixamo run (in place), used by the custom bodies. */

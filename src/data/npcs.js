@@ -165,13 +165,8 @@ export const NPC_DEFS = [
     tagline: 'Market Stocker · Trailer Park',
     jobId: null,
     dialogueId: 'walt',
-    appearance: { skin: 'light', shirt: 'forest', pants: 'charcoal' },
-    look: {
-      body: 'clerk',
-      hair: 'long',
-      hairColor: 0x8a6d42,
-      outfit: { shirt: 0x2d6a47, pants: 0x3b444f, shoes: 0x2a2724 }
-    },
+    appearance: { skin: 'light', shirt: 'gray', pants: 'denim' },
+    look: { body: 'walt' },
     radius: NPC_RADIUS,
     noticeRange: NPC_NOTICE_RANGE,
     talkRange: NPC_TALK_RANGE,

@@ -8,6 +8,14 @@
 
 export const CHANGELOG = [
   {
+    version: '0.36',
+    date: '2026-12-10',
+    title: 'Custom MakeHuman Character for Walt',
+    notes: [
+      'Imported your custom MakeHuman Walt character (npc-walt.glb, 53-bone Game engine rig, WebP-optimized from 22.9 MB to 4.92 MB with 100% original face, eyes, hair, and outfit resolution) and wired him in as Walt at the Trailer Park.'
+    ]
+  },
+  {
     version: '0.35.6',
     date: '2026-12-10',
     title: "Redesigned Walt as a Young Stoner Supermarket Stocker",
