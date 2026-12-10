@@ -546,7 +546,10 @@ export function attachPlayerRig(body, { shadows, appearance }) {
     const vis = !!show;
     rigShown = vis;
     rigFirstPerson = !!firstPerson;
-    model.object.visible = vis;
+    // In first-person, hide the full-body rig completely during actions/carrying so
+    // leaning torso/chest animations never clip into the camera while fpHands is active.
+    const hideBodyForFpAction = firstPerson && (busyHands() || !!carrying);
+    model.object.visible = vis && !hideBodyForFpAction;
     footShadow.visible = vis && !firstPerson;
     for (const part of placeholder) part.visible = !vis;
     if (vis && firstPerson) {
@@ -558,7 +561,7 @@ export function attachPlayerRig(body, { shadows, appearance }) {
       for (const m of headAccessories) m.visible = false;
       umbrella.visible = false;
       drinkCup.visible = false;
-      model.object.position.z = 0.14;
+      model.object.position.z = 0.24;
     } else {
       if (headBone && baseHeadScale) headBone.scale.copy(baseHeadScale);
       if (leftArmBone && baseLeftArmScale) leftArmBone.scale.copy(baseLeftArmScale);

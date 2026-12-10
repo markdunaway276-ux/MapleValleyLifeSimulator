@@ -8,6 +8,14 @@
 
 export const CHANGELOG = [
   {
+    version: '0.33.1',
+    date: '2026-12-10',
+    title: 'Fix Body Clipping During First-Person Actions',
+    notes: [
+      'Hid the full-body character mesh during active first-person actions and carrying (and increased first-person body clearance to 0.24 m) so leaning torso or jacket geometry never clips into the first-person view.'
+    ]
+  },
+  {
     version: '0.33',
     date: '2026-12-10',
     title: 'GTA-Style 3rd-Person Character Polish Pack',
