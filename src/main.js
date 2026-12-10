@@ -546,6 +546,8 @@ const framedPhotos = createFramedPhotos({
 });
 
 const oddJobs = createOddJobs({
+  scene,
+  getMinimap: () => g.minimap,
   clock,
   weather,
   needs,

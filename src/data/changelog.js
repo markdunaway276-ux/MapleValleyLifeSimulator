@@ -8,6 +8,15 @@
 
 export const CHANGELOG = [
   {
+    version: '0.37',
+    date: '2026-12-10',
+    title: 'Interactive 3D Leaf Cleanup Mini-Game for Walt & June',
+    notes: [
+      'Upgraded Walt’s (and June’s) Yard Cleanup odd job from an instant dialogue click into a real 3D leaf-bagging mini-game!',
+      'Accepting the job spawns 6 interactive autumn leaf piles around the lot with golden ring markers, minimap guidance, and a live progress tracker — walk up and press E / tap each pile to bend down, bag it into a tied kraft yard bag, and earn $22 + Fitness XP + Friendship once all 6 are cleared.'
+    ]
+  },
+  {
     version: '0.36.1',
     date: '2026-12-10',
     title: "Fix Walt's MakeHuman Helper Skirt & Tights Geometry",
