@@ -8,6 +8,14 @@
 
 export const CHANGELOG = [
   {
+    version: '0.35.2',
+    date: '2026-12-10',
+    title: "Fix Kyle's Folded Note Closing",
+    notes: [
+      "Fixed Kyle's folded note popup staying stuck open when clicking Close or pressing Esc/E (inline display:flex was overriding the hidden attribute)."
+    ]
+  },
+  {
     version: '0.35.1',
     date: '2026-12-10',
     title: 'Bottom Cinematic Dialogue Bar & Detailed Hand-Fitted Keys',

@@ -267,8 +267,10 @@ export function createDayOne(g, saveData, beginPlay) {
   notePaper.rotation.y = 0.42;
   box3Props.add(notePaper);
 
+  let noteClosedAt = 0;
   function openKyleNoteModal() {
     if (typeof document === 'undefined') return;
+    if (performance.now() - noteClosedAt < 250) return;
     if (document.pointerLockElement && document.exitPointerLock) {
       try { document.exitPointerLock(); } catch {}
     }
@@ -279,7 +281,7 @@ export function createDayOne(g, saveData, beginPlay) {
       modal.setAttribute('role', 'dialog');
       modal.setAttribute('aria-label', "Kyle's Folded Note");
       modal.style.cssText = [
-        'position:fixed;inset:0;z-index:85;display:flex;align-items:center;justify-content:center;',
+        'position:fixed;inset:0;z-index:85;display:none;align-items:center;justify-content:center;',
         'background:rgba(12,14,18,0.62);padding:20px;backdrop-filter:blur(3px);'
       ].join('');
       const card = document.createElement('div');
@@ -301,20 +303,28 @@ export function createDayOne(g, saveData, beginPlay) {
         'display:block;width:100%;padding:10px 14px;border:none;border-radius:7px;',
         'background:#3b5848;color:#fff;font:600 14px system-ui,sans-serif;cursor:pointer;'
       ].join('');
-      const close = () => { modal.hidden = true; };
+      const close = (e) => {
+        if (e) { e.preventDefault?.(); e.stopPropagation?.(); }
+        noteClosedAt = performance.now();
+        modal.hidden = true;
+        modal.style.display = 'none';
+      };
       closeBtn.addEventListener('click', close);
-      modal.addEventListener('click', (e) => { if (e.target === modal) close(); });
+      closeBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
+      card.addEventListener('pointerdown', (e) => e.stopPropagation());
+      modal.addEventListener('click', (e) => { if (e.target === modal) close(e); });
       window.addEventListener('keydown', (e) => {
-        if (!modal.hidden && (e.code === 'Escape' || e.code === 'KeyE')) {
-          e.preventDefault();
-          close();
+        if (modal.style.display !== 'none' && (e.code === 'Escape' || e.code === 'KeyE')) {
+          e.stopImmediatePropagation();
+          close(e);
         }
-      });
+      }, true);
       card.append(heading, body, closeBtn);
       modal.append(card);
       document.body.append(modal);
     }
     modal.hidden = false;
+    modal.style.display = 'flex';
   }
 
   keepsakes.add(box1Props, box2Props, box3Props);
