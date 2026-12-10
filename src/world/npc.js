@@ -75,21 +75,51 @@ export function createNpc(def, { scene, shadows = false } = {}) {
 
   // Swap in the animated character when it has loaded.
   let model = null;
+  let npcHeadBone = null;
+  let npcGlanceYaw = 0;
+  const npcGlanceEuler = new THREE.Euler(0, 0, 0, 'YXZ');
+  const npcGlanceQ = new THREE.Quaternion();
   let disposed = false;
   if (def.look) {
     createCharacterModel({ ...def.look, shadows }).then((m) => {
       if (!m) return;
       if (disposed) { m.dispose(); return; }
       model = m;
+      npcHeadBone = m.root.getObjectByName('Head')
+        || m.root.getObjectByName('head')
+        || m.root.getObjectByName('neck02')
+        || null;
       [body.shirt, body.pants, body.skin, body.head].forEach((mesh) => { if (mesh) mesh.visible = false; });
       group.add(m.object);
     });
   }
 
-  function animate(state, seconds, timeScale = 1) {
+  function animate(state, seconds, timeScale = 1, player = null) {
     if (!model) return;
     model.play(state, { timeScale });
     model.update(seconds);
+    // Natural head glance toward nearby passing player (within 7.5 m).
+    if (npcHeadBone) {
+      let wantGlance = 0;
+      if (player && player.position) {
+        const dx = player.position.x - x;
+        const dz = player.position.z - z;
+        const dist = Math.hypot(dx, dz);
+        if (dist > 0.4 && dist < 7.5) {
+          const toPlayer = yawToward(x, z, player.position.x, player.position.z);
+          let rel = toPlayer - yaw;
+          while (rel > Math.PI) rel -= Math.PI * 2;
+          while (rel < -Math.PI) rel += Math.PI * 2;
+          if (Math.abs(rel) < 1.35) wantGlance = THREE.MathUtils.clamp(rel, -0.65, 0.65);
+        }
+      }
+      npcGlanceYaw = THREE.MathUtils.lerp(npcGlanceYaw, wantGlance, 1 - Math.exp(-6 * Math.min(seconds || 0.016, 0.1)));
+      if (Math.abs(npcGlanceYaw) > 0.005) {
+        npcGlanceEuler.set(0, npcGlanceYaw, 0, 'YXZ');
+        npcGlanceQ.setFromEuler(npcGlanceEuler);
+        npcHeadBone.quaternion.multiply(npcGlanceQ);
+      }
+    }
   }
 
   // A soft contact shadow under the feet (fake ambient occlusion). It is a
@@ -277,7 +307,7 @@ export function createNpc(def, { scene, shadows = false } = {}) {
       yaw = def.stationary.yaw || 0;
       phase = 0;
       applyPose(0);
-      animate('idle', seconds);
+      animate('idle', seconds, 1, player);
       return;
     }
 
@@ -320,7 +350,7 @@ export function createNpc(def, { scene, shadows = false } = {}) {
     const bob = !model && mode === 'walk' ? Math.abs(Math.sin(phase)) * 0.04 : 0;
     applyPose(bob);
     const walking = mode === 'walk';
-    animate(walking ? 'walk' : restPose, seconds, walking ? (patrol.speed || 0.8) / (model?.walkSpeed || WALK_CLIP_SPEED) : 1);
+    animate(walking ? 'walk' : restPose, seconds, walking ? (patrol.speed || 0.8) / (model?.walkSpeed || WALK_CLIP_SPEED) : 1, player);
   }
 
   function dispose() {

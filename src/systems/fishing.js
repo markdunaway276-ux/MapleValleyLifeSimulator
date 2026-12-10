@@ -81,6 +81,9 @@ export function createFishing({
       toast(`Caught a ${catchDef.label}! (+5 Energy · Sell at Vince's Market)`);
     }
     sfx?.play?.('pickup');
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('maple-action', { detail: { name: 'fish', duration: 2.2 } }));
+    }
     onCatch(catchDef);
     save();
     return catchDef;

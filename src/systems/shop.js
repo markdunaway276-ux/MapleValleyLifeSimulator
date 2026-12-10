@@ -64,5 +64,8 @@ export function buyFromShop(shopOrId, ctx = {}, offer = null) {
   if (!added) return false;
   if (ctx.sfx && item.sfx && typeof ctx.sfx.play === 'function') ctx.sfx.play(item.sfx);
   if (toast) toast(shopToast(item));
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('maple-shop-bag', { detail: { shopId: shop.id, item: item.item } }));
+  }
   return added;
 }

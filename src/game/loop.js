@@ -34,6 +34,7 @@ export function startLoop(g) {
     const timeBefore = started && !busy ? clock.getTime().totalMinutes : null;
     if (started && !busy) clock.tick(delta);
     const prevX = player.position.x;
+    const prevY = player.position.y;
     const prevZ = player.position.z;
     const inCutscene = !!g.cutscene?.isActive?.();
     if (started && !inCutscene) {
@@ -42,15 +43,20 @@ export function startLoop(g) {
       else player.update(delta);
     }
     const moveDx = player.position.x - prevX;
+    const moveDy = player.position.y - prevY;
     const moveDz = player.position.z - prevZ;
     const isThirdNow = !!g.presentation.isThirdPerson?.();
-    g.playerBody.update(player, {
+    const drivingNow = mode.driving();
+    const carYaw = drivingNow && g.car?.object ? g.car.object.rotation.y : null;
+    const turnRate = g.playerBody.update(player, {
       thirdPerson: isThirdNow,
       delta,
       moveDx,
       moveDz,
-      sitting: mode.sitting()
-    });
+      sitting: mode.sitting(),
+      driving: drivingNow,
+      carYaw
+    }) || 0;
     if (g.actions) g.actions.update(delta);
     const currentTime = clock.getTime();
     g.weather.update(delta, currentTime);
@@ -61,12 +67,19 @@ export function startLoop(g) {
     const tempF = g.weather.temperature ? g.weather.temperature(currentTime.minutes) : 60;
     const talkingId = g.dialogue.currentNpc() || g.cutscene?.currentNpc?.() || null;
     const talkPos = talkingId && g.npcs?.positionOf ? g.npcs.positionOf(talkingId) : null;
+    const energyNow = g.needs?.get ? (g.needs.get('energy') ?? 100) : 100;
     g.presentation.update(delta, Math.hypot(moveDx, moveDz), currentTime.minutes, {
       raining: rain >= 0.25,
       indoor: indoorNow,
       cold: tempF <= 42 || snowfall >= 0.25,
       snowCover,
-      lookTarget: talkPos ? { x: talkPos.x, y: 1.55, z: talkPos.z } : null
+      lookTarget: talkPos ? { x: talkPos.x, y: 1.55, z: talkPos.z } : null,
+      talkingId,
+      energy: energyNow,
+      moveDy,
+      turnRate,
+      steer: drivingNow && g.car?.getSteer ? g.car.getSteer() : 0,
+      carSpeed: drivingNow && g.car?.getSpeed ? g.car.getSpeed() : 0
     });
     const deerFocus = g.dayOne?.opening ? g.car?.object?.position : (mode.driving() ? g.car?.object?.position : player.position);
     updateScenery(delta, rain, deerFocus);
@@ -187,10 +200,11 @@ export function startLoop(g) {
       g.drawTitleBackdrop(delta);
     } else if (!g.dayOne.draw(delta, g.view.draw)) {
       const driving = mode.driving();
-      g.cabin.update({ visible: driving, speed: g.car.getSpeed(), steer: g.car.getSteer(),
+      const thirdDriving = driving && isThirdNow;
+      g.cabin.update({ visible: driving && !thirdDriving, speed: g.car.getSpeed(), steer: g.car.getSteer(),
         fuel: g.car.fuel.get() / FUEL.TANK, boxes: g.dayOne.stage === 'realtor',
         clock: `${String(Math.floor(time.minutes / 60)).padStart(2, '0')}:${String(Math.floor(time.minutes % 60)).padStart(2, '0')}` });
-      if (driving && !g.phone.isOpen()) g.actions.drive(g.cabin.grips);
+      if (driving && !thirdDriving && !g.phone.isOpen()) g.actions.drive(g.cabin.grips);
       g.cutscene?.update?.(delta);
       g.presentation.draw(g.view.draw);
     }

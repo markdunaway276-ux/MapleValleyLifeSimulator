@@ -111,6 +111,7 @@ export function attachPlayerRig(body, { shadows, appearance }) {
       tub.visible = pile.visible = carrying !== 'box';
       cardboard.visible = carrying === 'box';
       basket.visible = rigShown && !!carrying;
+      if (d.name === 'fish') { fishTimer = d.duration || 2.2; return; }
       if (d.name === 'idle') { acting = null; return; }
       if (d.name === 'carry' || ['sit', 'stand'].includes(d.name)) return;
       const spec = ACTION_CLIPS[d.name];
@@ -121,9 +122,12 @@ export function attachPlayerRig(body, { shadows, appearance }) {
       const seconds = loop ? (d.duration || Infinity) : (clip ? clip.duration / rate : (d.duration || 1));
       acting = { key, rate, loop, left: seconds, fresh: true };
     });
+    window.addEventListener('maple-shop-bag', () => {
+      shopBagTimer = 22;
+    });
   }
 
-  // 3rd-person held props: automatic rain umbrella + coffee/snack drink cup.
+  // 3rd-person held props: automatic rain umbrella, coffee/snack cup, fishing rod, shopping bag & glowing phone.
   const umbrella = new THREE.Group();
   umbrella.name = 'player-umbrella';
   const umbShaft = new THREE.Mesh(
@@ -164,6 +168,75 @@ export function attachPlayerRig(body, { shadows, appearance }) {
   drinkCup.visible = false;
   body.group.add(drinkCup);
 
+  const fishingRod = new THREE.Group();
+  fishingRod.name = 'player-fishing-rod';
+  const rodCork = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.016, 0.014, 0.24, 8),
+    new THREE.MeshStandardMaterial({ color: 0x8f6642, roughness: 0.85 })
+  );
+  rodCork.position.y = 0.06;
+  const rodShaft = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.004, 0.011, 1.35, 8),
+    new THREE.MeshStandardMaterial({ color: 0x2f3b44, roughness: 0.4, metalness: 0.45 })
+  );
+  rodShaft.position.y = 0.82;
+  const rodReel = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.028, 0.028, 0.032, 10),
+    new THREE.MeshStandardMaterial({ color: 0x9aa4ad, roughness: 0.3, metalness: 0.75 })
+  );
+  rodReel.rotation.z = Math.PI / 2;
+  rodReel.position.set(0, 0.18, -0.035);
+  const rodLine = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.0018, 0.0018, 0.72, 4),
+    new THREE.MeshBasicMaterial({ color: 0xe6f2fa, transparent: true, opacity: 0.7 })
+  );
+  rodLine.position.set(0, 1.12, -0.18);
+  rodLine.rotation.x = 0.45;
+  const rodBobber = new THREE.Mesh(
+    new THREE.SphereGeometry(0.024, 8, 8),
+    new THREE.MeshStandardMaterial({ color: 0xd93829, roughness: 0.4 })
+  );
+  rodBobber.position.set(0, 0.78, -0.34);
+  fishingRod.add(rodCork, rodShaft, rodReel, rodLine, rodBobber);
+  fishingRod.visible = false;
+  body.group.add(fishingRod);
+
+  const shoppingBag = new THREE.Group();
+  shoppingBag.name = 'player-shopping-bag';
+  const bagBody = new THREE.Mesh(
+    new THREE.BoxGeometry(0.22, 0.28, 0.12),
+    new THREE.MeshStandardMaterial({ color: 0xc8a172, roughness: 0.88 })
+  );
+  bagBody.position.y = -0.22;
+  const bagBand = new THREE.Mesh(
+    new THREE.BoxGeometry(0.224, 0.055, 0.124),
+    new THREE.MeshStandardMaterial({ color: 0x3b6e52, roughness: 0.75 })
+  );
+  bagBand.position.y = -0.19;
+  const handleMat = new THREE.MeshStandardMaterial({ color: 0x7c5c3c, roughness: 0.85 });
+  const bagHandleL = new THREE.Mesh(new THREE.TorusGeometry(0.052, 0.008, 6, 12, Math.PI), handleMat);
+  bagHandleL.position.set(0, -0.08, 0.042);
+  const bagHandleR = bagHandleL.clone();
+  bagHandleR.position.z = -0.042;
+  shoppingBag.add(bagBody, bagBand, bagHandleL, bagHandleR);
+  shoppingBag.visible = false;
+  body.group.add(shoppingBag);
+
+  const heldPhone = new THREE.Group();
+  heldPhone.name = 'player-held-phone';
+  const phoneChassis = new THREE.Mesh(
+    new THREE.BoxGeometry(0.072, 0.142, 0.009),
+    new THREE.MeshStandardMaterial({ color: 0x252b33, roughness: 0.35, metalness: 0.55 })
+  );
+  const phoneGlow = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.064, 0.130),
+    new THREE.MeshBasicMaterial({ color: 0x6ec5e9 })
+  );
+  phoneGlow.position.z = 0.0052;
+  heldPhone.add(phoneChassis, phoneGlow);
+  heldPhone.visible = false;
+  body.group.add(heldPhone);
+
   // Lightweight particle puff pool for cold-weather breath mist & sprint footstep dust/snow.
   const puffGeo = new THREE.SphereGeometry(0.045, 7, 6);
   const puffs = Array.from({ length: 14 }, () => {
@@ -175,6 +248,15 @@ export function attachPlayerRig(body, { shadows, appearance }) {
   });
   let breathTimer = 0;
   let dustTimer = 0;
+  let fishTimer = 0;
+  let shopBagTimer = 0;
+  let waveTimer = 0;
+  let lastTalkingId = null;
+  let idleClock = 0;
+  let stairLean = 0;
+  let bankRoll = 0;
+  let stopPulse = 0;
+  let prevSpeed = 0;
   function spawnPuff({ x, y, z, vx = 0, vy = 0.22, vz = 0, color = 0xffffff, maxLife = 1.1, scale = 1, grow = 1.6 }) {
     const slot = puffs.find((p) => p.life <= 0) || puffs[0];
     slot.life = maxLife;
@@ -190,6 +272,7 @@ export function attachPlayerRig(body, { shadows, appearance }) {
   }
 
   let headBone = null;
+  let spineBone = null;
   let baseHeadScale = null;
   let leftArmBone = null;
   let rightArmBone = null;
@@ -211,8 +294,11 @@ export function attachPlayerRig(body, { shadows, appearance }) {
   let lookPitch = 0;
   const sitBendQ = new THREE.Quaternion();
   const sitAxisX = new THREE.Vector3(1, 0, 0);
+  const sitAxisZ = new THREE.Vector3(0, 0, 1);
   const lookEuler = new THREE.Euler(0, 0, 0, 'YXZ');
   const lookQ = new THREE.Quaternion();
+  const spineEuler = new THREE.Euler(0, 0, 0, 'YXZ');
+  const spineQ = new THREE.Quaternion();
   const lookVec = new THREE.Vector3();
 
   function applyPalette() {
@@ -275,6 +361,12 @@ export function attachPlayerRig(body, { shadows, appearance }) {
         || loaded.root.getObjectByName('head')
         || loaded.root.getObjectByName('neck02')
         || null;
+      spineBone = loaded.root.getObjectByName('spine_02')
+        || loaded.root.getObjectByName('spine_01')
+        || loaded.root.getObjectByName('spine')
+        || loaded.root.getObjectByName('Spine1')
+        || loaded.root.getObjectByName('Spine')
+        || null;
       baseHeadScale = headBone ? headBone.scale.clone() : null;
       headParts = [];
       loaded.root.traverse(obj => {
@@ -315,16 +407,38 @@ export function attachPlayerRig(body, { shadows, appearance }) {
   function updateRig(seconds, moved, lift, wrist, thumbPress, ctx = {}) {
     if (!model) return;
     const dt = Math.min(seconds, 0.1);
+    idleClock += dt;
+    if (fishTimer > 0) fishTimer = Math.max(0, fishTimer - dt);
+    if (shopBagTimer > 0) shopBagTimer = Math.max(0, shopBagTimer - dt);
+    if (waveTimer > 0) waveTimer = Math.max(0, waveTimer - dt);
+
     // Restore full arm scales before computing hand/socket world transforms.
     if (leftArmBone && baseLeftArmScale) leftArmBone.scale.copy(baseLeftArmScale);
     if (rightArmBone && baseRightArmScale) rightArmBone.scale.copy(baseRightArmScale);
+
     const rawSpeed = moved / Math.max(seconds, 0.001);
     const blend = Math.min(1, seconds * 8);
     smoothSpeed += (rawSpeed - smoothSpeed) * blend;
     const speed = smoothSpeed;
+    // Detect sprint-to-stop deceleration for a brief weighty settle pulse.
+    if (prevSpeed > 4.0 && speed < 1.35) stopPulse = 1;
+    prevSpeed = speed;
+    if (stopPulse > 0) stopPulse = Math.max(0, stopPulse - dt * 3.8);
+
     const sitting = !!ctx.sitting;
+    const driving = !!ctx.driving;
+    const seated = sitting || driving;
     const showThirdProps = !!ctx.thirdPerson;
-    moving = !sitting && lift < 0.05 && speed > (moving ? 0.14 : 0.24);
+    const phoneOpen = !!ctx.phoneOpen && !driving;
+
+    // Trigger a friendly greeting wave whenever starting a conversation with an NPC.
+    const talkId = ctx.talkingId || null;
+    if (talkId && talkId !== lastTalkingId && !driving && !carrying) {
+      waveTimer = 1.15;
+    }
+    lastTalkingId = talkId;
+
+    moving = !seated && lift < 0.05 && speed > (moving ? 0.14 : 0.24);
     // Walking away ends a one-off action; jobs keep you in place anyway.
     if (acting) acting.left -= seconds;
     const busy = acting && acting.left > 0 && lift < 0.05 && !(moving && !acting.loop);
@@ -332,7 +446,7 @@ export function attachPlayerRig(body, { shadows, appearance }) {
     // Match stride playback 1:1 with actual ground speed so feet never slide on the road.
     const walkScale = THREE.MathUtils.clamp(speed / (model.walkSpeed || WALK_CLIP_SPEED), 0.50, 1.65);
     const runScale = THREE.MathUtils.clamp(speed / (model.runSpeed || 3.4), 0.75, 1.75);
-    if (sitting) {
+    if (seated) {
       model.play('idle', { fade: 0.28, timeScale: 0.85 });
     } else if (busy) {
       model.play(acting.key, { fade: 0.22, timeScale: acting.rate, restart: acting.fresh });
@@ -349,9 +463,9 @@ export function attachPlayerRig(body, { shadows, appearance }) {
     model.update(seconds);
     for (const { bone, rotation } of right.animatedPose) rotation.copy(bone.quaternion);
 
-    // Feature #2A: Smooth full-body seated pose on benches, swings & sofas.
-    sitBlend = THREE.MathUtils.lerp(sitBlend, sitting ? 1 : 0, 1 - Math.exp(-10 * dt));
-    model.object.position.y = -0.30 * sitBlend;
+    // 1) Smooth full-body seated pose (benches, swings, sofas, and pickup truck driver seat).
+    sitBlend = THREE.MathUtils.lerp(sitBlend, seated ? 1 : 0, 1 - Math.exp(-10 * dt));
+    model.object.position.y = (driving ? -0.34 : -0.30) * sitBlend;
     if (sitBlend > 0.01) {
       sitBendQ.setFromAxisAngle(sitAxisX, -1.35 * sitBlend);
       if (leftThigh) leftThigh.quaternion.multiply(sitBendQ);
@@ -361,23 +475,81 @@ export function attachPlayerRig(body, { shadows, appearance }) {
       if (rightCalf) rightCalf.quaternion.multiply(sitBendQ);
     }
 
-    // Feature #2B: Smooth head look-at toward active dialogue NPC.
+    // 2) Seated driving steering-wheel hands (react smoothly to steering input).
+    const steer = THREE.MathUtils.clamp(Number(ctx.steer) || 0, -1, 1);
+    if (driving && leftArmBone && rightArmBone && leftLowerArm && right.lower) {
+      sitBendQ.setFromAxisAngle(sitAxisX, -0.92 - steer * 0.22);
+      leftArmBone.quaternion.multiply(sitBendQ);
+      sitBendQ.setFromAxisAngle(sitAxisX, -0.45);
+      leftLowerArm.quaternion.multiply(sitBendQ);
+
+      sitBendQ.setFromAxisAngle(sitAxisX, -0.92 + steer * 0.22);
+      rightArmBone.quaternion.multiply(sitBendQ);
+      sitBendQ.setFromAxisAngle(sitAxisX, -0.45);
+      right.lower.quaternion.multiply(sitBendQ);
+    }
+
+    // 3) Stairs lean, turn banking, sprint stop momentum, cold shiver & low-energy slouch on spine.
+    const energy = ctx.energy != null ? ctx.energy : 100;
+    const climbRate = dt > 0.001 ? (ctx.moveDy || 0) / dt : 0;
+    const wantStairLean = (moving && !seated)
+      ? (climbRate > 0.14 ? 0.14 : (climbRate < -0.14 ? -0.08 : 0))
+      : 0;
+    stairLean = THREE.MathUtils.lerp(stairLean, wantStairLean, 1 - Math.exp(-8 * dt));
+    const wantBank = (moving && !seated && speed > 1.8)
+      ? THREE.MathUtils.clamp((ctx.turnRate || 0) * 0.032, -0.11, 0.11)
+      : 0;
+    bankRoll = THREE.MathUtils.lerp(bankRoll, wantBank, 1 - Math.exp(-9 * dt));
+
+    const tiredWeight = !driving && energy < 25 ? THREE.MathUtils.clamp((25 - energy) / 25, 0, 1) : 0;
+    const coldShiver = showThirdProps && !!ctx.cold && !ctx.indoor && !moving && !seated && !carrying;
+    const shiverRoll = coldShiver ? Math.sin(idleClock * 24) * 0.022 : 0;
+    const idleSway = (!moving && !seated && !busy) ? Math.sin(idleClock * 1.15) * 0.018 : 0;
+    const stopPitch = stopPulse > 0 ? Math.sin(stopPulse * Math.PI) * 0.09 : 0;
+    const totalSpinePitch = stairLean + stopPitch + tiredWeight * 0.11;
+    const totalSpineRoll = bankRoll + shiverRoll + idleSway;
+    if (spineBone && !rigFirstPerson && (Math.abs(totalSpinePitch) > 0.002 || Math.abs(totalSpineRoll) > 0.002)) {
+      spineEuler.set(totalSpinePitch, 0, totalSpineRoll, 'YXZ');
+      spineQ.setFromEuler(spineEuler);
+      spineBone.quaternion.multiply(spineQ);
+    }
+
+    // 4) Head animation: NPC look-at + dialogue nods, phone look-down, driving turn glance, or organic idle glance.
     let wantYaw = 0;
     let wantPitch = 0;
-    if (ctx.lookTarget && headBone && !rigFirstPerson) {
-      lookVec.set(
-        ctx.lookTarget.x - body.group.position.x,
-        ctx.lookTarget.y - (body.group.position.y + 1.52),
-        ctx.lookTarget.z - body.group.position.z
-      );
-      const horiz = Math.hypot(lookVec.x, lookVec.z);
-      if (horiz > 0.25 && horiz < 12) {
-        const worldYaw = Math.atan2(-lookVec.x, -lookVec.z);
-        let relYaw = worldYaw - body.group.rotation.y;
-        while (relYaw > Math.PI) relYaw -= Math.PI * 2;
-        while (relYaw < -Math.PI) relYaw += Math.PI * 2;
-        wantYaw = THREE.MathUtils.clamp(relYaw, -0.75, 0.75);
-        wantPitch = THREE.MathUtils.clamp(Math.atan2(lookVec.y, horiz), -0.35, 0.35);
+    if (headBone && !rigFirstPerson) {
+      if (driving) {
+        wantYaw = -steer * 0.35;
+        wantPitch = 0.03;
+      } else if (phoneOpen && showThirdProps) {
+        wantYaw = 0.06;
+        wantPitch = -0.32;
+      } else if (ctx.lookTarget) {
+        lookVec.set(
+          ctx.lookTarget.x - body.group.position.x,
+          ctx.lookTarget.y - (body.group.position.y + 1.52),
+          ctx.lookTarget.z - body.group.position.z
+        );
+        const horiz = Math.hypot(lookVec.x, lookVec.z);
+        if (horiz > 0.25 && horiz < 12) {
+          const worldYaw = Math.atan2(-lookVec.x, -lookVec.z);
+          let relYaw = worldYaw - body.group.rotation.y;
+          while (relYaw > Math.PI) relYaw -= Math.PI * 2;
+          while (relYaw < -Math.PI) relYaw += Math.PI * 2;
+          wantYaw = THREE.MathUtils.clamp(relYaw, -0.75, 0.75);
+          wantPitch = THREE.MathUtils.clamp(Math.atan2(lookVec.y, horiz), -0.35, 0.35);
+          // Subtle listening nod during dialogue.
+          if (talkId && waveTimer <= 0) {
+            const nodPhase = idleClock % 3.6;
+            if (nodPhase < 0.7) wantPitch -= Math.sin((nodPhase / 0.7) * Math.PI) * 0.12;
+          }
+        }
+      } else if (!moving && !busy) {
+        // Gentle organic idle look-around + subtle tired head droop.
+        wantYaw = Math.sin(idleClock * 0.42) * 0.18 * Math.max(0, Math.sin(idleClock * 0.17));
+        wantPitch = -tiredWeight * 0.09 + Math.sin(idleClock * 0.65) * 0.03;
+      } else if (tiredWeight > 0) {
+        wantPitch = -tiredWeight * 0.08;
       }
     }
     const lookAlpha = 1 - Math.exp(-8 * dt);
@@ -389,18 +561,60 @@ export function attachPlayerRig(body, { shadows, appearance }) {
       headBone.quaternion.multiply(lookQ);
     }
 
-    // Feature #4: Auto-open rain umbrella in left hand when outdoors in rain.
-    const holdUmbrella = showThirdProps && !!ctx.raining && !ctx.indoor && !sitting && !carrying;
+    // 5) Arm poses: rain umbrella, shopping bag, cold arm-hug, fishing rod cast/reel, greeting wave & 3P phone hold.
+    const holdUmbrella = showThirdProps && !!ctx.raining && !ctx.indoor && !seated && !carrying;
+    const holdShopBag = showThirdProps && shopBagTimer > 0 && !seated && !carrying && !holdUmbrella;
     if (holdUmbrella && leftArmBone && leftLowerArm) {
       sitBendQ.setFromAxisAngle(sitAxisX, -0.68);
       leftArmBone.quaternion.multiply(sitBendQ);
       sitBendQ.setFromAxisAngle(sitAxisX, -0.82);
       leftLowerArm.quaternion.multiply(sitBendQ);
+    } else if (holdShopBag && leftArmBone && leftLowerArm) {
+      sitBendQ.setFromAxisAngle(sitAxisX, -0.22);
+      leftArmBone.quaternion.multiply(sitBendQ);
+      sitBendQ.setFromAxisAngle(sitAxisX, -0.35);
+      leftLowerArm.quaternion.multiply(sitBendQ);
+    } else if (coldShiver && !holdUmbrella && leftArmBone && rightArmBone && leftLowerArm && right.lower) {
+      sitBendQ.setFromAxisAngle(sitAxisX, -0.32);
+      leftArmBone.quaternion.multiply(sitBendQ);
+      rightArmBone.quaternion.multiply(sitBendQ);
+      sitBendQ.setFromAxisAngle(sitAxisX, -0.55);
+      leftLowerArm.quaternion.multiply(sitBendQ);
+      right.lower.quaternion.multiply(sitBendQ);
+    }
+
+    const holdFishing = showThirdProps && fishTimer > 0 && !seated && !carrying;
+    const holdHeldPhone = showThirdProps && phoneOpen && lift < 0.05 && !holdFishing && !busy;
+    const waving = showThirdProps && waveTimer > 0 && !seated && !carrying && !holdFishing && !phoneOpen && !busy;
+
+    if (holdFishing && rightArmBone && right.lower) {
+      // Smooth overhead cast (first 0.55s) -> steady hold & reel motion.
+      const u = THREE.MathUtils.clamp(1 - fishTimer / 2.2, 0, 1);
+      const castPitch = u < 0.25
+        ? THREE.MathUtils.lerp(-0.4, -1.65, u / 0.25)
+        : u < 0.45
+          ? THREE.MathUtils.lerp(-1.65, -0.75, (u - 0.25) / 0.20)
+          : -0.75 + Math.sin(idleClock * 5) * 0.05;
+      sitBendQ.setFromAxisAngle(sitAxisX, castPitch);
+      rightArmBone.quaternion.multiply(sitBendQ);
+      sitBendQ.setFromAxisAngle(sitAxisX, -0.45);
+      right.lower.quaternion.multiply(sitBendQ);
+    } else if (waving && rightArmBone && right.lower) {
+      const w = Math.sin(Math.min(1, waveTimer / 1.15) * Math.PI);
+      sitBendQ.setFromAxisAngle(sitAxisZ, -1.05 * w);
+      rightArmBone.quaternion.multiply(sitBendQ);
+      sitBendQ.setFromAxisAngle(sitAxisZ, (-0.75 + Math.sin(idleClock * 13) * 0.34) * w);
+      right.lower.quaternion.multiply(sitBendQ);
+    } else if (holdHeldPhone && rightArmBone && right.lower) {
+      sitBendQ.setFromAxisAngle(sitAxisX, -0.72);
+      rightArmBone.quaternion.multiply(sitBendQ);
+      sitBendQ.setFromAxisAngle(sitAxisX, -0.95);
+      right.lower.quaternion.multiply(sitBendQ);
     }
 
     // Refresh world matrices now that arm scales are restored and bones are posed for this frame.
     model.object.updateMatrixWorld(true);
-    if (lift > 0) {
+    if (lift > 0 && !driving) {
       aimBone(right.upper, right.lower, body.arm.shoulder, body.arm.elbow, lift);
       aimBone(right.lower, right.hand, body.arm.elbow, body.arm.hand, lift);
       wrist.getWorldQuaternion(current);
@@ -419,12 +633,18 @@ export function attachPlayerRig(body, { shadows, appearance }) {
       model.object.updateMatrixWorld(true);
     }
 
-    // Position 3rd-person held umbrella & coffee cup cleanly in her hands.
+    // Position 3rd-person held props cleanly in her hands.
     umbrella.visible = holdUmbrella && !!leftHand;
     if (umbrella.visible && leftHand) {
       leftHand.getWorldPosition(midHands);
       body.group.worldToLocal(midHands);
       umbrella.position.set(midHands.x, midHands.y + 0.04, midHands.z - 0.03);
+    }
+    shoppingBag.visible = holdShopBag && !!leftHand;
+    if (shoppingBag.visible && leftHand) {
+      leftHand.getWorldPosition(midHands);
+      body.group.worldToLocal(midHands);
+      shoppingBag.position.set(midHands.x, midHands.y + 0.02, midHands.z);
     }
     const holdDrink = showThirdProps && busy && acting?.key === 'eat';
     drinkCup.visible = holdDrink;
@@ -433,9 +653,24 @@ export function attachPlayerRig(body, { shadows, appearance }) {
       body.group.worldToLocal(origin);
       drinkCup.position.set(origin.x, origin.y + 0.02, origin.z - 0.03);
     }
+    fishingRod.visible = holdFishing;
+    if (holdFishing) {
+      right.hand.getWorldPosition(origin);
+      body.group.worldToLocal(origin);
+      const u = THREE.MathUtils.clamp(1 - fishTimer / 2.2, 0, 1);
+      fishingRod.position.set(origin.x, origin.y, origin.z - 0.04);
+      fishingRod.rotation.set(u < 0.25 ? 0.25 : -0.68, 0, 0);
+    }
+    heldPhone.visible = holdHeldPhone;
+    if (holdHeldPhone) {
+      right.hand.getWorldPosition(origin);
+      body.group.worldToLocal(origin);
+      heldPhone.position.set(origin.x - 0.02, origin.y + 0.05, origin.z - 0.05);
+      heldPhone.rotation.set(-0.55, 0.22, 0);
+    }
 
-    // Feature #5: Cold-weather breath mist & sprint footstep dust/snow puffs.
-    if (showThirdProps && !ctx.indoor && ctx.cold) {
+    // Cold-weather breath mist & sprint footstep dust/snow puffs.
+    if (showThirdProps && !ctx.indoor && ctx.cold && !driving) {
       breathTimer -= dt;
       if (breathTimer <= 0) {
         breathTimer = 2.2 + Math.random() * 1.1;
@@ -453,7 +688,7 @@ export function attachPlayerRig(body, { shadows, appearance }) {
         });
       }
     }
-    if (showThirdProps && moving && speed > 4.2 && !sitting) {
+    if (showThirdProps && moving && speed > 4.2 && !seated) {
       dustTimer -= dt;
       if (dustTimer <= 0) {
         dustTimer = 0.24;
@@ -527,6 +762,9 @@ export function attachPlayerRig(body, { shadows, appearance }) {
       for (const m of headAccessories) m.visible = false;
       umbrella.visible = false;
       drinkCup.visible = false;
+      fishingRod.visible = false;
+      shoppingBag.visible = false;
+      heldPhone.visible = false;
       model.object.position.z = 0.24;
     } else {
       if (headBone && baseHeadScale) headBone.scale.copy(baseHeadScale);

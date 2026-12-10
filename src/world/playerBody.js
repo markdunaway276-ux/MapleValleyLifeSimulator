@@ -170,16 +170,22 @@ export function createPlaceholderBody({
 
   let bodyYaw = 0;
   let bodyYawReady = false;
+  let lastTurnRate = 0;
 
-  function update(player, { thirdPerson = false, delta = 0.016, moveDx = 0, moveDz = 0, sitting = false } = {}) {
+  function update(player, { thirdPerson = false, delta = 0.016, moveDx = 0, moveDz = 0, sitting = false, driving = false, carYaw = null } = {}) {
     if (!player || !player.position) return;
     group.position.set(
       player.position.x,
       player.position.y - EYE_HEIGHT,
       player.position.z
     );
+    const prevYaw = bodyYaw;
     const camYaw = player.rotation ? player.rotation.y : 0;
-    if (!thirdPerson || sitting || !bodyYawReady) {
+    if (driving && carYaw != null) {
+      // Truck forward is +X when carYaw = 0; character forward is -Z, so add -PI/2.
+      bodyYaw = carYaw - Math.PI / 2;
+      bodyYawReady = true;
+    } else if (!thirdPerson || sitting || !bodyYawReady) {
       bodyYaw = camYaw;
       bodyYawReady = true;
     } else if (Math.hypot(moveDx, moveDz) > 0.002) {
@@ -190,7 +196,12 @@ export function createPlaceholderBody({
       while (diff < -Math.PI) diff += Math.PI * 2;
       bodyYaw += diff * (1 - Math.exp(-11 * Math.min(delta, 0.1)));
     }
+    let dyaw = bodyYaw - prevYaw;
+    while (dyaw > Math.PI) dyaw -= Math.PI * 2;
+    while (dyaw < -Math.PI) dyaw += Math.PI * 2;
+    lastTurnRate = delta > 0.001 ? THREE.MathUtils.clamp(dyaw / delta, -8, 8) : 0;
     group.rotation.set(0, bodyYaw, 0);
+    return lastTurnRate;
   }
 
   function dispose() {

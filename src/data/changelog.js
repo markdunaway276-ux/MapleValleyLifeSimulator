@@ -8,6 +8,19 @@
 
 export const CHANGELOG = [
   {
+    version: '0.34',
+    date: '2026-12-10',
+    title: 'Living Character Animations & World Interactions Pack',
+    notes: [
+      '3rd-Person Driving & Steering Hands: toggle 3rd-person (V / 3P) while driving the pickup to see your character seated behind the wheel with steering-reactive hands and turn glances.',
+      'Visible 3D Held Phone: opening your phone in 3rd-person raises a glowing 3D smartphone in your hand with a natural downward glance.',
+      'Stairs, Banking & Stop Momentum: subtle forward/backward lean on stairs, smooth torso banking into turns while running, and a brief momentum settle when stopping from a sprint.',
+      'World-Interactive Props: cast and reel a 3D fishing rod with bobber at the Maple Lane pond, and carry a visible Maple Lane Market shopping bag after purchases.',
+      'Living Idle, Weather & Mood: organic idle look-around and breathing sway, shivering/arm-hug in freezing weather, and a subtle tired slouch when Energy drops below 25.',
+      'Social Gestures & NPC Awareness: wave hello when starting conversations, nod while listening, and see nearby Maple Lane townsfolk turn their heads to glance at you as you walk past.'
+    ]
+  },
+  {
     version: '0.33.3',
     date: '2026-12-10',
     title: 'Remove Ground Disc Between Character Feet',

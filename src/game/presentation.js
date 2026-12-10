@@ -184,7 +184,7 @@ body.mobile #hud-camera-view {
   const orientation = new THREE.Quaternion();
   const dark = new THREE.Color(0x070b10);
   const lit = new THREE.Color(0x408b9e);
-  const canUseThird = () => !mode.driving() && !mode.busy();
+  const canUseThird = () => !mode.busy();
   const camEuler = new THREE.Euler(0, 0, 0, 'YXZ');
   function switchView() {
     if (!mode.started() || mode.uiBlocked() || !canUseThird()) return;
@@ -225,19 +225,22 @@ body.mobile #hud-camera-view {
     gripMaterial.color.copy(arm.material.color);
     gripMaterial.emissiveIntensity = glow * (evening + morning) * 0.42;
     phoneHand.setSkin(arm.material.color.getHex(), gripMaterial.emissiveIntensity);
-    const walk = canUseThird() && !mode.sitting() && !open && moved > 0.001;
+    const driving = mode.driving();
+    const walk = canUseThird() && !driving && !mode.sitting() && !open && moved > 0.001;
     if (walk) stride += moved * 6;
     swing = THREE.MathUtils.lerp(swing, walk ? 0.38 : 0, 1 - Math.exp(-15 * delta));
     const stepAngle = Math.sin(stride) * swing;
     playerBody.legs[0].rotation.x = stepAngle;
     playerBody.legs[1].rotation.x = -stepAngle;
-    const thirdPose = (thirdPerson && canUseThird() && focus < 0.75) ? pose : 0;
+    const thirdPose = (thirdPerson && canUseThird() && !driving && focus < 0.75) ? pose : 0;
     arm.shoulder.rotation.x = 0.79 * thirdPose + stepAngle * 0.65 * (1 - thirdPose);
     arm.elbow.rotation.x = 1.38 * thirdPose;
     wrist.rotation.set(-2.28 * thirdPose, 0.14 * thirdPose, -0.08 * thirdPose);
     playerBody.updateRig(delta, walk ? moved : 0, thirdPose, wrist, pressing ? 1 : 0, {
       ...(rigCtx || {}),
       sitting: mode.sitting(),
+      driving,
+      phoneOpen: open || raise > 0.05,
       thirdPerson: thirdPerson && canUseThird() && focus < 0.75
     });
     first.phone.position.set(0.21 - 0.105 * pose, -0.42 + 0.28 * pose, -0.42);
@@ -283,27 +286,38 @@ body.mobile #hud-camera-view {
     const oldLayers = camera.layers.mask;
     const actionsVisible = actionRig?.visible;
     let inThird = false;
+    const drivingNow = mode.driving();
 
     if (thirdPerson && focus < 1 && mode.started() && canUseThird()) {
-      // Orbit freely around the character using the camera's look yaw (GTA-style).
+      // Orbit freely around the character (or chase behind the pickup truck while driving).
       camEuler.setFromQuaternion(orientation, 'YXZ');
       const yaw = camEuler.y;
       const pitch = THREE.MathUtils.clamp(camEuler.x, -0.55, 0.45);
-      offset.set(
-        Math.sin(yaw) * 2.55 + Math.cos(yaw) * 0.48,
-        0.52 - Math.sin(pitch) * 0.85,
-        Math.cos(yaw) * 2.55 - Math.sin(yaw) * 0.48
-      );
+      if (drivingNow) {
+        offset.set(
+          Math.sin(yaw) * 5.2,
+          1.75 - Math.sin(pitch) * 0.9,
+          Math.cos(yaw) * 5.2
+        );
+      } else {
+        offset.set(
+          Math.sin(yaw) * 2.55 + Math.cos(yaw) * 0.48,
+          0.52 - Math.sin(pitch) * 0.85,
+          Math.cos(yaw) * 2.55 - Math.sin(yaw) * 0.48
+        );
+      }
       const world = scene.userData.colliders;
-      let clear = 0;
-      for (let i = 1; i <= 18; i++) {
-        const t = i / 18;
-        if (world?.overlaps(eye.x + offset.x * t, eye.z + offset.z * t, 0.18)) break;
-        clear = t;
+      let clear = drivingNow ? 1 : 0;
+      if (!drivingNow) {
+        for (let i = 1; i <= 18; i++) {
+          const t = i / 18;
+          if (world?.overlaps(eye.x + offset.x * t, eye.z + offset.z * t, 0.18)) break;
+          clear = t;
+        }
       }
       if (clear >= 0.3) {
         inThird = true;
-        aim.set(eye.x, eye.y - 0.12, eye.z);
+        aim.set(eye.x, eye.y - (drivingNow ? 0.05 : 0.12), eye.z);
         camera.position.addScaledVector(offset, clear * (1 - THREE.MathUtils.smoothstep(focus, 0, 1)));
         camera.lookAt(aim);
         if (focus < 0.75) camera.layers.enable(HIDDEN_FROM_FP_LAYER);
