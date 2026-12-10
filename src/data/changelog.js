@@ -8,6 +8,15 @@
 
 export const CHANGELOG = [
   {
+    version: '0.31.5',
+    date: '2026-12-10',
+    title: 'Straighter Natural Walk Stance & Brisker Speed',
+    notes: [
+      'Straightened splayed A-stance legs on MPFB/MakeHuman rigs (Maria & Human Foundation) into vertical T-pose reference so walking steps cleanly forward instead of bow-legged.',
+      'Raised casual walking speed to a brisker 3.3 m/s (and Shift-run to 6.5 m/s) while keeping smooth acceleration and braking.'
+    ]
+  },
+  {
     version: '0.31.4',
     date: '2026-12-10',
     title: 'Foot-Matched Walk Speed & Smooth Movement',

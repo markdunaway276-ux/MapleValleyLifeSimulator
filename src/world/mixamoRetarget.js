@@ -83,6 +83,28 @@ export function mixamoToClip(data, root, name = 'mixamo', { fingers = RELAXED_FI
       refWorld.set(lower, rUpper.clone().multiply(bindWorld.get(lower)).normalize());
     }
   }
+  // Straighten splayed A-stance legs (common on MPFB/MakeHuman rigs) to vertical
+  // T-pose reference so walking steps cleanly forward instead of bow-legged.
+  const downDir = new THREE.Vector3(0, -1, 0);
+  for (const side of ['l', 'r']) {
+    const thigh = findBone('thigh_' + side);
+    const calf = findBone('calf_' + side);
+    const foot = findBone('foot_' + side);
+    if (!thigh || !calf) continue;
+    const thighDir = bindPos.get(calf).clone().sub(bindPos.get(thigh));
+    if (thighDir.lengthSq() < 1e-6) continue;
+    thighDir.normalize();
+    if (Math.abs(thighDir.x) <= 0.035) continue; // already vertical T-pose
+    const rThigh = new THREE.Quaternion().setFromUnitVectors(thighDir, downDir);
+    refWorld.set(thigh, rThigh.clone().multiply(bindWorld.get(thigh)).normalize());
+    if (foot) {
+      const calfDir = bindPos.get(foot).clone().sub(bindPos.get(calf));
+      if (calfDir.lengthSq() > 1e-6) {
+        const rCalf = new THREE.Quaternion().setFromUnitVectors(calfDir.normalize(), downDir);
+        refWorld.set(calf, rCalf.clone().multiply(bindWorld.get(calf)).normalize());
+      }
+    }
+  }
 
   const mapped = new Map(); // ubc bone -> mixamo name
   for (const [mx, ubc] of Object.entries(MIXAMO_TO_UBC)) {

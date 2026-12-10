@@ -248,7 +248,7 @@ export function attachPlayerRig(body, { shadows, appearance }) {
       acting.fresh = false;
     } else if (carrying && lift < 0.05 && model.has('carry')) {
       model.play(moving && model.has('carryWalk') ? 'carryWalk' : 'carry', { fade: 0.26, timeScale: moving ? walkScale : 1 });
-    } else if (moving && model.has('run') && model.runSpeed && speed > 3.2) {
+    } else if (moving && model.has('run') && model.runSpeed && speed > 4.2) {
       // Running (Shift): foot-matched run cadence.
       model.play('run', { fade: 0.26, timeScale: runScale });
     } else {

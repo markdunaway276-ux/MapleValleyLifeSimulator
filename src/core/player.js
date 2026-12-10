@@ -7,9 +7,9 @@ export function createPlayer(camera, scene) {
     radius: PLAYER_RADIUS,
     velocity: new THREE.Vector3(),
     rotation: new THREE.Euler(0, 0, 0, 'YXZ'),
-    speed: 2.25,
+    speed: 3.3,
     // Hold Shift (or push the phone joystick all the way) to run.
-    runSpeed: 5.6,
+    runSpeed: 6.5,
     running: false,
     jumpSpeed: 6,
     onGround: true,
