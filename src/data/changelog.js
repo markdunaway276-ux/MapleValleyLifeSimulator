@@ -8,6 +8,14 @@
 
 export const CHANGELOG = [
   {
+    version: '0.35.6',
+    date: '2026-12-10',
+    title: "Redesigned Walt as a Young Stoner Supermarket Stocker",
+    notes: [
+      'Replaced Walt’s female model with a young male body, shaggy shoulder-length hair, slouchy knit beanie, Maple Lane Market green shirt, baggy dark pants, and worn sneakers.'
+    ]
+  },
+  {
     version: '0.35.5',
     date: '2026-12-10',
     title: 'Fix 3D Prop Orientation, Flush Loft Placement & Level Car Screen',
