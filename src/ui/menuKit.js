@@ -209,6 +209,7 @@ export function renderSettings(panel, {
       toggle('splashes', 'Puddles splash', 'Stepping in a rain puddle splashes and ripples (landing a jump in one splashes more), and your next few steps leave wet footprints.');
       toggle('footprints', 'Footprints in snow', 'Walking on settled snow leaves footprints that slowly fill in. Steps on snow crunch either way.');
       toggle('doorPush', 'Doors swing at your pace', 'Doors open as fast as you were moving when you pushed them: gently from standing, quicker when walking, and a run bounces them off their stop. Off: every door swings at one speed as before.');
+      toggle('weatherGround', 'Snow and puddles change the ground', 'Settled snow slowly covers fallen leaves, grass and flowers, and rain puddles shrink and dry up over a few minutes after the rain stops. Off: leaves stay on top of snow and puddles go the moment rain stops, as before.');
       toggle('moods', 'Show how you feel', 'Your posture and fidgets follow your needs: yawning when tired, a hand on the tummy when hungry, scratching their head when grubby, a little bounce when everything\'s good.');
     }
   } else if (state.tab === 'graphics') {

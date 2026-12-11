@@ -292,7 +292,7 @@ test('character settings default on, survive old saved settings, and persist', (
   const ALL_ON = { walkUp: true, handReach: true, headLook: true, groundFeet: true, syncedSteps: true, bodyWeight: true,
     cameraSlide: true, autoShoulder: true, leftShoulder: false,
     turnSteps: true, jumpPose: true, sitMotion: true, idleFidgets: true, moods: true,
-    rustle: true, splashes: true, footprints: true, doorPush: true };
+    rustle: true, splashes: true, footprints: true, doorPush: true, weatherGround: true };
   assert.deepEqual(SETTINGS_DEFAULTS.character, ALL_ON);
   const old = normalizeSettings({ sensitivity: 1.4, quality: 'low' }); // stored before this update
   assert.deepEqual(old.character, ALL_ON);

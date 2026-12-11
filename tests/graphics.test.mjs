@@ -173,8 +173,8 @@ test('living world bundle and live Look Presets work cleanly across time, rain, 
   assert.equal(lw.group.getObjectByName('rain-puddles').visible, false);
   assert.equal(lw.group.getObjectByName('tv-wall-glow').intensity, 0);
 
-  // Rainy night with TV on: puddles visible, birds hidden, TV bounce light active.
-  lw.update(0.05, { minutes: 21 * 60, rain: 0.85, driving: false, tvOn: true });
+  // Rainy night with TV on: puddles fill and show, birds hidden, TV bounce light active.
+  for (let i = 0; i < 40; i++) lw.update(0.1, { minutes: 21 * 60, rain: 0.85, driving: false, tvOn: true });
   assert.equal(lw.group.getObjectByName('rain-puddles').visible, true);
   assert.equal(lw.group.getObjectByName('sky-birds').visible, false);
   assert.ok(lw.group.getObjectByName('tv-wall-glow').intensity > 2);
@@ -315,4 +315,78 @@ test('Part 2 audio & camera: Maple FM Radio cycles stations/volume cleanly and C
 
   assert.ok(CAMERA_FILTERS.length >= 4);
   assert.equal(CAMERA_FILTERS[0].id, 'none');
+});
+
+test('puddles fill in the rain, then shrink and dry over a few minutes (or go at once with the option off)', async () => {
+  const { buildLivingWorld, stepPuddleWater, PUDDLES } = await import('../src/world/livingWorld.js');
+  assert.ok(stepPuddleWater(0, 1, PUDDLES.fill) > 0.9, 'full after the fill time');
+  assert.ok(Math.abs(stepPuddleWater(1, 0, PUDDLES.dry / 2) - 0.5) < 1e-9, 'drains linearly');
+  assert.equal(stepPuddleWater(0.6, 0.4, 1000), 0.4, 'never below the rain still falling');
+
+  const lw = buildLivingWorld(new THREE.Scene(), { shadows: false });
+  const group = lw.group.getObjectByName('rain-puddles');
+  assert.ok(group.children.length >= 20, 'more puddles than the original ten');
+  const run = (secs, rain, opts = {}) => { for (let t = 0; t < secs; t += 0.1) lw.update(0.1, { minutes: 12 * 60, rain, ...opts }); };
+  run(1, 0);
+  run(30, 0.9);
+  const shown = () => group.children.filter((m) => m.visible).length;
+  const all = shown();
+  assert.equal(all, group.children.length);
+  const size0 = group.children[0].scale.x;
+  run(60, 0);
+  assert.equal(group.visible, true, 'still there a minute after the rain');
+  assert.ok(group.children[0].scale.x < size0, 'shrinking');
+  run(90, 0);
+  assert.ok(shown() > 0 && shown() < all, 'the small ones dry first');
+  run(PUDDLES.dry, 0);
+  assert.equal(group.visible, false, 'dry in the end');
+
+  run(30, 0.9, { puddlesDry: false });
+  run(0.2, 0, { puddlesDry: false });
+  assert.equal(group.visible, false, 'option off: gone when the rain stops');
+});
+
+test('ground foliage: fuller grass clumps, snow covers leaves and grass, paving gets cleared onto grass', async () => {
+  const { buildGroundFoliage, createGrassTuftGeometry } = await import('../src/world/foliage.js');
+  const tuft = createGrassTuftGeometry();
+  assert.equal(tuft.attributes.position.count / 3, 21, 'seven two-segment blades');
+  assert.ok(tuft.attributes.color, 'darker root, lighter tip');
+
+  const scene = new THREE.Scene();
+  // A paved slab in the middle of a lawn zone.
+  const slab = new THREE.Mesh(new THREE.BoxGeometry(30, 0.1, 10), new THREE.MeshStandardMaterial());
+  slab.position.set(0, 0.03, -16);
+  scene.add(slab);
+  const foliage = buildGroundFoliage(scene, { shadows: true });
+  const grass = foliage.group.getObjectByName('foliage-grass-tufts');
+  const leaves = foliage.group.getObjectByName('foliage-fallen-leaves');
+  const flowers = foliage.group.getObjectByName('foliage-wildflowers');
+  assert.ok(grass.count > 1500, 'lots of tufts on high quality');
+
+  const m = new THREE.Matrix4();
+  const p = new THREE.Vector3();
+  let onSlab = 0;
+  let hidden = 0;
+  for (const mesh of [grass, leaves, flowers]) {
+    for (let i = 0; i < mesh.count; i++) {
+      mesh.getMatrixAt(i, m);
+      if (m.elements[0] === 0 && m.elements[5] === 0 && m.elements[10] === 0) { hidden++; continue; }
+      p.setFromMatrixPosition(m);
+      if (Math.abs(p.x) < 15 && Math.abs(p.z + 16) < 5) onSlab++;
+    }
+  }
+  assert.equal(onSlab, 0, 'nothing left on the paving');
+  assert.ok(hidden < 5, 'moved onto grass rather than hidden');
+
+  const full = { grass: grass.count, leaves: leaves.count, flowers: flowers.count };
+  foliage.update(0.05, { playerPos: { x: 0, z: 0 }, snow: 0.3 });
+  assert.ok(leaves.count < full.leaves && leaves.count > 0, 'a light snow covers some leaves');
+  assert.equal(grass.count, full.grass);
+  foliage.update(0.05, { playerPos: { x: 0, z: 0 }, snow: 1 });
+  assert.equal(leaves.visible, false);
+  assert.equal(flowers.visible, false);
+  assert.ok(grass.count < full.grass * 0.2, 'deep snow: only a few tufts poke through');
+  assert.equal(foliage.group.getObjectByName('foliage-drifting-leaves').visible, false);
+  foliage.update(0.05, { playerPos: { x: 0, z: 0 }, snow: 0 });
+  assert.equal(leaves.count, full.leaves, 'all back when it melts');
 });

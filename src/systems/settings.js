@@ -26,11 +26,13 @@ export const SETTINGS_DEFAULTS = Object.freeze({
     // Round 4 motions.
     turnSteps: true, jumpPose: true, sitMotion: true, idleFidgets: true, moods: true,
     // Round 5: the world reacts to you.
-    rustle: true, splashes: true, footprints: true, doorPush: true
+    rustle: true, splashes: true, footprints: true, doorPush: true,
+    // Snow covers fallen leaves and grass; puddles dry slowly after rain.
+    weatherGround: true
   })
 });
 
-export const CHARACTER_OPTIONS = Object.freeze(['walkUp', 'handReach', 'headLook', 'groundFeet', 'syncedSteps', 'bodyWeight', 'cameraSlide', 'autoShoulder', 'leftShoulder', 'turnSteps', 'jumpPose', 'sitMotion', 'idleFidgets', 'moods', 'rustle', 'splashes', 'footprints', 'doorPush']);
+export const CHARACTER_OPTIONS = Object.freeze(['walkUp', 'handReach', 'headLook', 'groundFeet', 'syncedSteps', 'bodyWeight', 'cameraSlide', 'autoShoulder', 'leftShoulder', 'turnSteps', 'jumpPose', 'sitMotion', 'idleFidgets', 'moods', 'rustle', 'splashes', 'footprints', 'doorPush', 'weatherGround']);
 
 const clamp = (v, lo, hi, d) => {
   const n = Number(v);

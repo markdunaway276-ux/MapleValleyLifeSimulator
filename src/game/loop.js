@@ -256,10 +256,16 @@ export function startLoop(g) {
     updateWetSurfaces(scene, rain, g.weather.snowCover ? g.weather.snowCover() : 0);
     updateHouseWindows(lightingMinutes);
     scene.userData.ambientParticles?.update(delta, { playerPos: player.position, minutes: lightingMinutes, rain });
-    scene.userData.groundFoliage?.update(delta, { playerPos: player.position, rain });
+    const weatherGround = charPrefs.weatherGround !== false;
+    scene.userData.groundFoliage?.update(delta, {
+      playerPos: player.position,
+      rain,
+      snow: weatherGround && g.weather.snowCover ? g.weather.snowCover() : 0
+    });
     scene.userData.livingWorld?.update(delta, {
       minutes: lightingMinutes,
       rain,
+      puddlesDry: weatherGround,
       car: g.car?.object || null,
       driving: mode.driving(),
       tvOn: !!g.tvSet?.isOn?.()

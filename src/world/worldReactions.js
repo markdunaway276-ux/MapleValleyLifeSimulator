@@ -343,6 +343,7 @@ export function createWorldReactions(scene, { quality = {} } = {}) {
     if (!g || !g.visible) return null;
     if (!puddles.length) findPuddles();
     for (const p of puddles) {
+      if (p.visible === false) continue; // dried up
       const op = p.material?.opacity ?? 1;
       if (op < 0.12) continue;
       if (inPuddle(p, x, z, tmp)) return p;

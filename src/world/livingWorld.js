@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { STREET, SURFACE_Y } from './street.js';
+import { STREET, SURFACE_Y, surfaceHeightAt } from './street.js';
 import { placeGltfProp } from './modelProps.js';
 import { TV_CENTER } from './interior.js';
 
@@ -11,6 +11,21 @@ import { TV_CENTER } from './interior.js';
  * 4. High-altitude soaring birds + perched crows on the north power lines
  * 5. Angled golden interior sunbeams + dynamic living-room TV bounce light
  */
+
+/** Puddle timing, in real seconds: fill quickly in the rain, dry slowly after. */
+export const PUDDLES = Object.freeze({ fill: 14, dry: 210, gone: 0.03 });
+
+/**
+ * Standing water after a step: rises toward the rain amount (fill seconds to fill),
+ * and once the rain eases drains by 1/dry per second (never below the rain).
+ */
+export function stepPuddleWater(water, rain, dt) {
+  const w = Math.max(0, Math.min(1, Number(water) || 0));
+  const r = Math.max(0, Math.min(1, Number(rain) || 0));
+  const d = Math.max(0, Number(dt) || 0);
+  if (r >= w) return w + (r - w) * Math.min(1, (d * 3) / PUDDLES.fill);
+  return Math.max(r, w - d / PUDDLES.dry);
+}
 
 const CHIMNEY_POSITIONS = [
   { x: -1.8, y: 6.1, z: -12.6 },   // Main house chimney
@@ -125,17 +140,35 @@ export function buildLivingWorld(scene, quality = {}) {
     { x: 14.0, z: northGutter, rx: 2.4, rz: 0.92, rot: 0.06 },
     { x: 31.0, z: northGutter, rx: 2.0, rz: 0.84, rot: -0.04 },
     { x: 64.5, z: 4.2, rx: 1.6, rz: 1.05, rot: 0.45 },
-    { x: 75.5, z: 12.2, rx: 1.8, rz: 1.10, rot: -0.35 }
+    { x: 75.5, z: 12.2, rx: 1.8, rz: 1.10, rot: -0.35 },
+    // More along the street, on the sidewalks and round the park.
+    { x: -36, z: southGutter, rx: 1.7, rz: 0.8, rot: 0.06 },
+    { x: 40, z: northGutter, rx: 1.9, rz: 0.82, rot: -0.07 },
+    { x: -29, z: STREET.roadCenterZ + STREET.roadWidth / 2 + 1.1, rx: 0.9, rz: 0.55, rot: 0.2 },
+    { x: 8, z: STREET.roadCenterZ - STREET.roadWidth / 2 - 1.0, rx: 0.8, rz: 0.5, rot: -0.15 },
+    { x: 26, z: STREET.roadCenterZ + STREET.roadWidth / 2 + 1.2, rx: 0.7, rz: 0.45, rot: 0.5 },
+    { x: 74.5, z: 16, rx: 1.3, rz: 0.8, rot: 0.3 },
+    { x: 71.5, z: 25, rx: 1.1, rz: 0.6, rot: 1.5 },
+    { x: 84, z: 32.3, rx: 1.4, rz: 0.6, rot: 0.05 },
+    { x: 58, z: 30, rx: 1.9, rz: 1.0, rot: 1.45 },
+    { x: 86, z: 52, rx: 2.0, rz: 1.0, rot: -0.2 },
+    { x: 95, z: 5.5, rx: 1.7, rz: 0.9, rot: 0.15 }
   ];
   const puddleGeo = new THREE.CircleGeometry(1, 18);
-  for (const p of puddleDefs) {
+  const puddles = [];
+  puddleDefs.forEach((p, i) => {
     const m = new THREE.Mesh(puddleGeo, puddleMat);
     m.rotation.x = -Math.PI / 2;
     m.rotation.z = p.rot;
     m.scale.set(p.rx, p.rz, 1);
-    m.position.set(p.x, SURFACE_Y.road + 0.011, p.z);
+    m.position.set(p.x, surfaceHeightAt(p.x, p.z) + 0.011, p.z);
     puddleGroup.add(m);
-  }
+    // Smaller puddles dry up first; `dryAt` is the water level each one is gone at.
+    const size = Math.min(1, (p.rx * p.rz) / 2.2);
+    puddles.push({ mesh: m, rx: p.rx, rz: p.rz, dryAt: 0.06 + (1 - size) * 0.22 + ((i * 37) % 10) * 0.006 });
+  });
+  // How much water is standing: fills while it rains, then drains slowly (0..1).
+  let puddleWater = null; // set from the rain on the first update (loading into a storm)
   puddleGroup.visible = false;
   group.add(puddleGroup);
 
@@ -252,7 +285,7 @@ export function buildLivingWorld(scene, quality = {}) {
 
   return {
     group,
-    update(delta, { minutes = 600, rain = 0, car = null, driving = false, tvOn = false } = {}) {
+    update(delta, { minutes = 600, rain = 0, car = null, driving = false, tvOn = false, puddlesDry = true } = {}) {
       const dt = Math.max(0, Math.min(0.1, Number(delta) || 0));
       clock += dt;
 
@@ -310,11 +343,19 @@ export function buildLivingWorld(scene, quality = {}) {
         exhaustMesh.instanceMatrix.needsUpdate = true;
       }
 
-      // 3) Reflective roadside puddles during rain.
+      // 3) Reflective puddles: fill in the rain, then shrink and dry over a few minutes.
       const wet = Math.max(0, Math.min(1, Number(rain) || 0));
-      puddleGroup.visible = wet > 0.05;
+      puddleWater = puddlesDry && puddleWater != null ? stepPuddleWater(puddleWater, wet, dt) : wet;
+      const water = puddleWater;
+      puddleGroup.visible = water > PUDDLES.gone;
       if (puddleGroup.visible) {
-        puddleMat.opacity = THREE.MathUtils.smoothstep(wet, 0.05, 0.65) * 0.62;
+        puddleMat.opacity = THREE.MathUtils.smoothstep(water, PUDDLES.gone, 0.65) * 0.62;
+        for (const p of puddles) {
+          const left = puddlesDry ? THREE.MathUtils.clamp((water - p.dryAt) / (0.7 - p.dryAt), 0, 1) : 1;
+          p.mesh.visible = left > 0;
+          const k = 0.35 + 0.65 * Math.sqrt(left);
+          p.mesh.scale.set(p.rx * k, p.rz * k, 1);
+        }
       }
 
       // 4) Soaring daytime birds & idle perched crows.

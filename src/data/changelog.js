@@ -8,6 +8,18 @@
 
 export const CHANGELOG = [
   {
+    version: '0.42.2',
+    date: '2026-12-11',
+    title: 'Snow, Grass and Puddles',
+    notes: [
+      'Snow now covers the ground properly: as it settles, fallen leaves and wildflowers disappear under it and the grass flattens, with only a few tufts poking through deep snow. They come back as it melts.',
+      'Fuller, softer grass: tufts grow in little clumps of bent blades, darker at the root and lighter at the tip, and no longer look dark and spiky against the lawn.',
+      'Leaves, grass and flowers that landed on paving (the gas station, lots, courts) are now moved onto the grass instead of just being removed.',
+      'Puddles shrink and dry up over a few minutes after the rain stops, the small ones first, and there are twice as many: along the street, on the sidewalks and round the park.',
+      'The snow and puddle changes can be switched off in Settings > Character > "Snow and puddles change the ground". Your saves are not affected.'
+    ]
+  },
+  {
     version: '0.42.1',
     date: '2026-12-11',
     title: 'Character Fixes: Poses, Getting Up and Seated View',

@@ -26,8 +26,20 @@ switches and a What's New entry.
 
 ## Open issues (found while testing, not fixed yet)
 
-- Fallen leaves and grass tufts stay on top of settled snow (foliage.js doesn't know about
-  snow). Could fade them with the snow cover.
+- (none open)
+
+## Fixed (v0.42.2)
+
+- `foliage.js`: `applySnow(snow)` thins fallen leaves / flowers (instance `count`, random
+  order so they thin out) and flattens + thins grass (`uSnow` in the grass shader); loop
+  passes `snow` when Settings > Character > `weatherGround` is on. Drifting leaves stop in snow.
+- Grass tufts: `createGrassTuftGeometry()` = 7 two-segment bent blades with a vertex-colour
+  gradient, placed in clumps of 2–4; back faces keep the up-facing normal (no dark blades).
+- `clearPavedInstances(mesh, paved, respot)` moves instances off paving to a new
+  `pickSpot()` grass spot (hides only when 6 tries fail).
+- Puddles (`livingWorld.js`): 21 now, placed at `surfaceHeightAt`; `stepPuddleWater`
+  (`PUDDLES.fill` 14 s, `dry` 210 s) fills/drains standing water, each puddle shrinks and
+  hides at its own `dryAt`. `worldReactions` skips hidden (dried) puddles.
 
 ## Fixed (v0.42.1)
 
