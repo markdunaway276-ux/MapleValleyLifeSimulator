@@ -196,6 +196,9 @@ export function renderSettings(panel, {
       toggle('walkUp', 'Step up to things', 'When you use a door, button or item from a little way off, your character takes a step or two to line up first. Any movement key cancels the step. Off: act from where you stand.');
       toggle('handReach', 'Reach for the real spot', 'Hands go to the actual door handle, button or item instead of a fixed spot.');
       toggle('headLook', 'Look around (third person)', 'Your character glances at nearby people, pets, passing cars and things you can use.');
+      toggle('groundFeet', 'Feet on the ground', 'Feet rest on the sidewalk, curbs and each stair instead of floating or sinking.');
+      toggle('syncedSteps', 'Footsteps on the beat', 'Footstep sounds play as each foot lands, and snow, rain splashes or running dust puff up from that foot (third person). Off: steps on a timer, as before.');
+      toggle('bodyWeight', 'Weight when starting and stopping', 'A slight lean into your first step and a small settle when you stop walking.');
     }
   } else if (state.tab === 'graphics') {
     if (s) {

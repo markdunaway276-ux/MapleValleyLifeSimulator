@@ -53,6 +53,8 @@ const WALK_SPEED = 4.5;
 /** Seconds between steps at WALK_SPEED. */
 const STEP_INTERVAL = 0.4;
 const MOVE_EPSILON = 0.012;
+/** Seconds without a foot landing (while moving) before the step timer fills in. */
+export const SYNC_STEP_GRACE = 0.9;
 
 function readMuted(storage) {
   if (!storage) return false;
@@ -180,6 +182,7 @@ export function createSfx({
 
   let stepAcc = 0;
   let stepping = false;
+  let sinceStep = 0;
   let birdTimer = 2;
   let cricketTimer = 0.4;
   let windSrc = null;
@@ -861,6 +864,29 @@ export function createSfx({
       if (moved < MOVE_EPSILON || !onGround) {
         stepping = false;
         stepAcc = 0;
+        sinceStep = 0;
+      }
+      return;
+    }
+    // Synced to the feet: opts.steps lists this frame's foot landings (world/playerRig.js).
+    // One sound per frame at most, on the surface under that foot. If the feet go quiet
+    // for a while though you are moving (an odd clip), the timer below fills in.
+    if (Array.isArray(opts.steps)) {
+      sinceStep += dt;
+      if (opts.steps.length) {
+        const step = opts.steps[opts.steps.length - 1];
+        const surface = surfaceAt(step.x, step.z, scene);
+        lastSurface = surface;
+        play('footstep-' + surface);
+        sinceStep = 0;
+        stepping = true;
+        stepAcc = 0;
+        return;
+      }
+      if (sinceStep >= SYNC_STEP_GRACE) {
+        sinceStep = 0;
+        lastSurface = surfaceAt(x, z, scene);
+        play('footstep-' + lastSurface);
       }
       return;
     }

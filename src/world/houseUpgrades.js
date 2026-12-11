@@ -28,6 +28,30 @@ export function houseFloorHeight(x, z, currentFloorY = 0) {
   return 0;
 }
 
+/** Treads on the hardwood staircase (must match the steps built below). */
+export const STAIR_STEP_COUNT = 14;
+
+/**
+ * Height of the actual surface a foot rests on at (x, z), or null outside the
+ * house. Unlike houseFloorHeight (a smooth ramp the camera glides up), the
+ * stairs here are the real treads, so feet land on steps (systems/grounding.js).
+ */
+export function houseFootHeight(x, z, currentFloorY = 0) {
+  const K = KENNEY_INNER;
+  const inMainFootprint = (x >= K.west && x <= K.east && z >= K.back && z <= K.notchWall)
+    || (x >= K.west && x <= K.frontRoomEast && z >= K.notchWall && z <= K.front);
+  if (!inMainFootprint) return null;
+  const S = STAIRWELL;
+  if (x >= S.minX - 0.1 && x <= S.maxX + 0.1 && z <= S.maxZ && z >= S.minZ) {
+    const stepD = (S.maxZ - S.minZ) / STAIR_STEP_COUNT;
+    const stepH = (SECOND_FLOOR_Y - FLOOR_Y) / STAIR_STEP_COUNT;
+    const i = Math.min(STAIR_STEP_COUNT - 1, Math.max(0, Math.floor((S.maxZ - z) / stepD)));
+    return FLOOR_Y + (i + 1) * stepH;
+  }
+  if (currentFloorY >= 1.8) return SECOND_FLOOR_Y;
+  return FLOOR_Y;
+}
+
 /**
  * Interior visual & interactive upgrades for the player's main house:
  *  1. Crisp baseboards, crown moulding, doorway casings & curtained windows
@@ -374,7 +398,7 @@ export function buildHouseInteriorUpgrades(quality, lightPool = null) {
 
   const stairsGroup = new THREE.Group();
   stairsGroup.name = 'house-staircase';
-  const stepCount = 14;
+  const stepCount = STAIR_STEP_COUNT;
   const stairW = S.maxX - S.minX - 0.04;
   const stairMidX = (S.minX + S.maxX) / 2;
   const stairLen = S.maxZ - S.minZ;
@@ -847,6 +871,7 @@ export function buildHouseInteriorUpgrades(quality, lightPool = null) {
     group,
     update,
     getFloorHeight: houseFloorHeight,
+    getFootHeight: houseFootHeight,
     upstairsColliders,
     interactables: [
       { id: 'house-fireplace', object: fireplaceObject, range: 2.0 },

@@ -3,6 +3,7 @@ import { getOptionColor } from '../data/appearance.js';
 import { createCharacterModel, WALK_CLIP_SPEED } from './characterModel.js';
 import { applyAppearanceToModel, attachAccessories, outfitToBody } from './characterAccessories.js';
 import { solveTwoBoneIK, reachEnvelope } from '../systems/ik.js';
+import { createFootTracker, groundedRootOffset, MAX_GROUND_SHIFT } from '../systems/grounding.js';
 
 /** First-person action name -> baked Mixamo clip (assets/characters/actions/<key>.json). */
 const ACTION_CLIPS = {
@@ -297,6 +298,24 @@ export function attachPlayerRig(body, { shadows, appearance }) {
   let rightThigh = null;
   let leftCalf = null;
   let rightCalf = null;
+  let leftFoot = null;
+  let rightFoot = null;
+  // Grounding (Round 2): body shift to meet the ground, per-foot lift, landings.
+  let groundOffset = 0;
+  let footDeltaL = 0;
+  let footDeltaR = 0;
+  const footTrackerL = createFootTracker();
+  const footTrackerR = createFootTracker();
+  const footPlants = [];
+  const footPosL = new THREE.Vector3();
+  const footPosR = new THREE.Vector3();
+  const footTarget = new THREE.Vector3();
+  const footWorldQ = new THREE.Quaternion();
+  const calfWorldQ = new THREE.Quaternion();
+  const kneePole = new THREE.Vector3();
+  let startPulse = 0;
+  let stillFor = 1;
+  let stopStrength = 1;
   let baseLeftArmScale = null;
   let baseRightArmScale = null;
   let headParts = [];
@@ -370,6 +389,10 @@ export function attachPlayerRig(body, { shadows, appearance }) {
       rightThigh = loaded.root.getObjectByName('thigh_r') || null;
       leftCalf = loaded.root.getObjectByName('calf_l') || null;
       rightCalf = loaded.root.getObjectByName('calf_r') || null;
+      leftFoot = loaded.root.getObjectByName('foot_l') || null;
+      rightFoot = loaded.root.getObjectByName('foot_r') || null;
+      footTrackerL.reset();
+      footTrackerR.reset();
       rightArmBone = upper;
       baseLeftArmScale = leftArmBone ? leftArmBone.scale.clone() : null;
       baseRightArmScale = rightArmBone ? rightArmBone.scale.clone() : null;
@@ -420,6 +443,81 @@ export function attachPlayerRig(body, { shadows, appearance }) {
 
   const busyHands = () => !!acting;
 
+  /**
+   * Round 2 grounding, after the animation is posed:
+   *  - shift the body so the lower foot meets its ground (sidewalk 11 cm up, a stair tread),
+   *  - bend the other leg (two-bone IK) so that foot rests on its own ground (curb, next step),
+   *  - report each foot landing (footsteps + puffs on the beat).
+   * Feet keep their animated tilt; the shift and lifts are eased so a curb never pops.
+   */
+  function groundFeet(dt, ctx, opts, seated, speed) {
+    if (!model || !leftThigh || !rightThigh || !leftCalf || !rightCalf || !leftFoot || !rightFoot) return;
+    const groundAt = typeof ctx.groundAt === 'function' ? ctx.groundAt : null;
+    const feetOn = opts.groundFeet !== false && !!groundAt && !seated;
+    const ease = (rate) => 1 - Math.exp(-rate * dt);
+    model.object.updateMatrixWorld(true);
+    const base = body.group.position.y;
+    const floorY = base + groundOffset;
+    leftFoot.getWorldPosition(footPosL);
+    rightFoot.getWorldPosition(footPosR);
+
+    // Landings, from the animation itself (before any IK changes the legs).
+    const plantL = footTrackerL.update(footPosL.y - floorY, moving);
+    const plantR = footTrackerR.update(footPosR.y - floorY, moving);
+    if (plantL) onFootPlant('L', footPosL, ctx, opts, speed);
+    if (plantR) onFootPlant('R', footPosR, ctx, opts, speed);
+
+    let wantOffset = 0;
+    let wantL = 0;
+    let wantR = 0;
+    if (feetOn) {
+      const gL = groundAt(footPosL.x, footPosL.z);
+      const gR = groundAt(footPosR.x, footPosR.z);
+      wantOffset = groundedRootOffset(gL, gR, base);
+      // Each foot's own ground, measured from where the shifted body puts it.
+      const clampShift = (v) => Math.max(-MAX_GROUND_SHIFT, Math.min(MAX_GROUND_SHIFT, v));
+      wantL = clampShift(gL - (base + wantOffset));
+      wantR = clampShift(gR - (base + wantOffset));
+    }
+    groundOffset += (wantOffset - groundOffset) * ease(14);
+    footDeltaL += (wantL - footDeltaL) * ease(18);
+    footDeltaR += (wantR - footDeltaR) * ease(18);
+    if (!feetOn && Math.abs(footDeltaL) < 0.003 && Math.abs(footDeltaR) < 0.003) return;
+
+    // Knees bend forward, the way the body faces.
+    kneePole.set(-Math.sin(body.group.rotation.y), 0, -Math.cos(body.group.rotation.y));
+    const legs = [[leftThigh, leftCalf, leftFoot, footPosL, footDeltaL], [rightThigh, rightCalf, rightFoot, footPosR, footDeltaR]];
+    for (const [thigh, calf, foot, pos, delta] of legs) {
+      if (Math.abs(delta) < 0.004) continue;
+      foot.getWorldQuaternion(footWorldQ);
+      footTarget.set(pos.x, pos.y + delta, pos.z);
+      if (!solveTwoBoneIK(thigh, calf, foot, footTarget, { pole: kneePole })) continue;
+      // Keep the foot's animated angle (flat on a tread, toe-off mid-stride).
+      calf.getWorldQuaternion(calfWorldQ).invert();
+      foot.quaternion.copy(calfWorldQ.multiply(footWorldQ));
+      foot.updateWorldMatrix(false, true);
+    }
+  }
+
+  /** A foot landed: remember it for the footstep sound and kick up a puff where it fits. */
+  function onFootPlant(side, pos, ctx, opts, speed) {
+    if (footPlants.length < 8) footPlants.push({ side, x: pos.x, z: pos.z, speed });
+    if (opts.syncedSteps === false || !ctx.thirdPerson || ctx.driving) return;
+    const local = body.group.worldToLocal(footTarget.set(pos.x, body.group.position.y + groundOffset + 0.04, pos.z));
+    const snowy = (ctx.snowCover || 0) > 0.12 && !ctx.indoor;
+    const wet = !!ctx.raining && !ctx.indoor;
+    if (snowy) {
+      spawnPuff({ x: local.x, y: local.y, z: local.z, vx: (Math.random() - 0.5) * 0.12, vy: 0.18, vz: 0.1,
+        color: 0xf2f7ff, maxLife: 0.5, scale: 0.75, grow: 1.6 });
+    } else if (wet) {
+      spawnPuff({ x: local.x, y: local.y - 0.02, z: local.z, vx: (Math.random() - 0.5) * 0.2, vy: 0.32, vz: (Math.random() - 0.5) * 0.2,
+        color: 0xb8c8d8, maxLife: 0.32, scale: 0.55, grow: 1.2 });
+    } else if (speed > 4.2) {
+      spawnPuff({ x: local.x, y: local.y, z: local.z + 0.08, vx: (Math.random() - 0.5) * 0.18, vy: 0.28, vz: 0.22,
+        color: 0xcabaa2, maxLife: 0.55, scale: 0.9, grow: 2.0 });
+    }
+  }
+
   function updateRig(seconds, moved, lift, wrist, thumbPress, ctx = {}) {
     if (!model) return;
     const dt = Math.min(seconds, 0.1);
@@ -436,10 +534,16 @@ export function attachPlayerRig(body, { shadows, appearance }) {
     const blend = Math.min(1, seconds * 8);
     smoothSpeed += (rawSpeed - smoothSpeed) * blend;
     const speed = smoothSpeed;
-    // Detect sprint-to-stop deceleration for a brief weighty settle pulse.
-    if (prevSpeed > 4.0 && speed < 1.35) stopPulse = 1;
+    // Character options (Settings > Character); missing means on.
+    const opts = ctx.character || {};
+    const weightOn = opts.bodyWeight !== false;
+    // Detect stopping for a brief weighty settle pulse (a sprint stop always did this;
+    // with "Weight when starting and stopping" a walk stop settles too, more gently).
+    if (prevSpeed > 4.0 && speed < 1.35) { stopPulse = 1; stopStrength = 1; }
+    else if (weightOn && prevSpeed > 1.6 && speed < 0.5 && stopPulse <= 0) { stopPulse = 1; stopStrength = 0.5; }
     prevSpeed = speed;
     if (stopPulse > 0) stopPulse = Math.max(0, stopPulse - dt * 3.8);
+    if (startPulse > 0) startPulse = Math.max(0, startPulse - dt * 3.2);
 
     const sitting = !!ctx.sitting;
     const driving = !!ctx.driving;
@@ -454,7 +558,11 @@ export function attachPlayerRig(body, { shadows, appearance }) {
     }
     lastTalkingId = talkId;
 
+    const wasMoving = moving;
     moving = !seated && lift < 0.05 && speed > (moving ? 0.14 : 0.24);
+    // A lean into the first step after standing still for a moment.
+    if (moving && !wasMoving && weightOn && stillFor > 0.35) startPulse = 1;
+    stillFor = moving ? 0 : stillFor + dt;
     // Walking away ends a one-off action; jobs keep you in place anyway.
     if (acting) acting.left -= seconds;
     const busy = acting && acting.left > 0 && lift < 0.05 && !(moving && !acting.loop);
@@ -483,7 +591,8 @@ export function attachPlayerRig(body, { shadows, appearance }) {
 
     // 1) Smooth full-body seated pose (benches, swings, sofas, and pickup truck driver seat).
     sitBlend = THREE.MathUtils.lerp(sitBlend, seated ? 1 : 0, 1 - Math.exp(-10 * dt));
-    model.object.position.y = (driving ? -0.34 : -0.30) * sitBlend;
+    // Seated drop, plus the grounding shift (set below from last frame, eased).
+    model.object.position.y = (driving ? -0.34 : -0.30) * sitBlend + groundOffset;
     if (sitBlend > 0.01) {
       sitBendQ.setFromAxisAngle(sitAxisX, -1.35 * sitBlend);
       if (leftThigh) leftThigh.quaternion.multiply(sitBendQ);
@@ -507,6 +616,9 @@ export function attachPlayerRig(body, { shadows, appearance }) {
       right.lower.quaternion.multiply(sitBendQ);
     }
 
+    // 2b) Grounding: feet on the real ground (sidewalk, curb, stair treads) and landings.
+    groundFeet(dt, ctx, opts, seated, speed);
+
     // 3) Stairs lean, turn banking, sprint stop momentum, cold shiver & low-energy slouch on spine.
     const energy = ctx.energy != null ? ctx.energy : 100;
     const climbRate = dt > 0.001 ? (ctx.moveDy || 0) / dt : 0;
@@ -523,8 +635,10 @@ export function attachPlayerRig(body, { shadows, appearance }) {
     const coldShiver = showThirdProps && !!ctx.cold && !ctx.indoor && !moving && !seated && !carrying;
     const shiverRoll = coldShiver ? Math.sin(idleClock * 24) * 0.022 : 0;
     const idleSway = (!moving && !seated && !busy) ? Math.sin(idleClock * 1.15) * 0.018 : 0;
-    const stopPitch = stopPulse > 0 ? Math.sin(stopPulse * Math.PI) * 0.09 : 0;
-    const totalSpinePitch = stairLean + stopPitch + tiredWeight * 0.11;
+    const stopPitch = stopPulse > 0 ? Math.sin(stopPulse * Math.PI) * 0.09 * stopStrength : 0;
+    // Lean forward into the first step (positive pitch = forward, like the stair-climb lean).
+    const startPitch = startPulse > 0 ? Math.sin(startPulse * Math.PI) * 0.07 : 0;
+    const totalSpinePitch = stairLean + stopPitch + startPitch + tiredWeight * 0.11;
     const totalSpineRoll = bankRoll + shiverRoll + idleSway;
     if (spineBone && !rigFirstPerson && (Math.abs(totalSpinePitch) > 0.002 || Math.abs(totalSpineRoll) > 0.002)) {
       spineEuler.set(totalSpinePitch, 0, totalSpineRoll, 'YXZ');
@@ -722,7 +836,7 @@ export function attachPlayerRig(body, { shadows, appearance }) {
         });
       }
     }
-    if (showThirdProps && moving && speed > 4.2 && !seated) {
+    if (showThirdProps && moving && speed > 4.2 && !seated && opts.syncedSteps === false) {
       dustTimer -= dt;
       if (dustTimer <= 0) {
         dustTimer = 0.24;
@@ -833,6 +947,15 @@ export function attachPlayerRig(body, { shadows, appearance }) {
       return look;
     },
     updateRig,
+    /** Foot landings since the last call: [{ side: 'L'|'R', x, z, speed }]. */
+    takeFootPlants() {
+      if (!footPlants.length) return null;
+      const out = footPlants.slice();
+      footPlants.length = 0;
+      return out;
+    },
+    /** True while the loaded body is walking or running (its feet drive the footsteps). */
+    isStepping: () => !!model && !!leftFoot && moving,
     showRig(show, { firstPerson = false, fpActionActive = false } = {}) {
       return applyRigVisibility(show, firstPerson, fpActionActive);
     },

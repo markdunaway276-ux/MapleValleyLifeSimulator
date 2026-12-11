@@ -8,6 +8,17 @@
 
 export const CHANGELOG = [
   {
+    version: '0.39',
+    date: '2026-12-11',
+    title: 'Feet on the Ground, Footsteps on the Beat',
+    notes: [
+      'Feet on the ground: your character\'s feet now sit on the real surface under each foot, so they no longer float over the curb or sink into the porch, and they land on each stair tread in the house.',
+      'Footsteps on the beat: each footstep sound now plays the moment a foot lands, using the surface under that foot (road, sidewalk, grass and more). In third person, snow, rain splashes and running dust puff up from each landing foot.',
+      'Weight when starting and stopping: your character leans into the first step when setting off and settles back when coming to a stop.',
+      'Each of these has its own switch in Settings > Character. Your saves are not affected.'
+    ]
+  },
+  {
     version: '0.38',
     date: '2026-12-11',
     title: 'Your Character Steps Up, Reaches and Looks Around',

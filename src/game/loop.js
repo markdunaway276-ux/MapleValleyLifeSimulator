@@ -8,6 +8,7 @@ import { isIndoors, isInsideMainHouse } from '../world/rain.js';
 import * as THREE from 'three';
 import { createAttention } from '../systems/attention.js';
 import { targetInteractPoint } from '../systems/interactables.js';
+import { groundHeightAt } from '../systems/grounding.js';
 
 /**
  * The frame loop. Order matters: clock, then whoever moves the player
@@ -24,11 +25,14 @@ export function startLoop(g) {
   const attention = createAttention();
   const lookCandidates = [];
   const lookPoint = new THREE.Vector3();
+  // Where feet stand (sidewalk, curb, stair treads): systems/grounding.js, read by the rig.
+  const groundAt = (x, z) => groundHeightAt(scene, x, z, scene.userData.playerFloorY || 0);
+  let charPrefs = {};
   function lookAround(delta, allowed) {
     const focus = g.interactFocus;
     if (focus && focus.until > performance.now() / 1000) return { x: focus.look.x, y: focus.look.y, z: focus.look.z };
     const body = g.playerBody && g.playerBody.group;
-    const on = g.settings?.get?.().character?.headLook !== false;
+    const on = charPrefs.headLook !== false;
     if (!allowed || !on || !body) { attention.reset(); return null; }
     lookCandidates.length = 0;
     for (const n of g.npcs?.list || []) {
@@ -85,6 +89,7 @@ export function startLoop(g) {
         player.update(delta);
       }
     }
+    charPrefs = g.settings?.get?.().character || {};
     const moveDx = player.position.x - prevX;
     const moveDy = player.position.y - prevY;
     const moveDz = player.position.z - prevZ;
@@ -122,6 +127,8 @@ export function startLoop(g) {
       moveDy,
       turnRate,
       steer: drivingNow && g.car?.getSteer ? g.car.getSteer() : 0,
+      groundAt,
+      character: charPrefs,
       carSpeed: drivingNow && g.car?.getSpeed ? g.car.getSpeed() : 0
     });
     const deerFocus = g.dayOne?.opening ? g.car?.object?.position : (mode.driving() ? g.car?.object?.position : player.position);
@@ -159,6 +166,10 @@ export function startLoop(g) {
     if (shop && shop.userData.update) shop.userData.update(delta, currentTime);
     g.sleeper.update(delta);
     g.worker.update(delta);
+    // Footsteps on the beat: each landing of the body's feet (playerRig.js), or the old
+    // timer when the body is not walking (still loading, or the option is off).
+    const plants = g.playerBody?.takeFootPlants?.() || null;
+    const stepSync = charPrefs.syncedSteps !== false && !!g.playerBody?.isStepping?.();
     if (started && !busy) {
       const moved = Math.hypot(player.position.x - prevX, player.position.z - prevZ);
       const gameMinutes = clock.getTime().totalMinutes - timeBefore;
@@ -179,6 +190,7 @@ export function startLoop(g) {
       g.sfx.update(delta, {
         x: player.position.x,
         z: player.position.z,
+        steps: stepSync ? (plants || []) : null,
         moved: (driving || sitting) ? 0 : moved,
         onGround: player.onGround,
         time: clock.getTime(),

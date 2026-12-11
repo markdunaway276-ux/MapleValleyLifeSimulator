@@ -289,18 +289,19 @@ test('attention follows a passing car while it holds the eye, but not forever', 
 // --- Round 0: settings --------------------------------------------------------
 
 test('character settings default on, survive old saved settings, and persist', () => {
-  assert.deepEqual(SETTINGS_DEFAULTS.character, { walkUp: true, handReach: true, headLook: true });
+  const ALL_ON = { walkUp: true, handReach: true, headLook: true, groundFeet: true, syncedSteps: true, bodyWeight: true };
+  assert.deepEqual(SETTINGS_DEFAULTS.character, ALL_ON);
   const old = normalizeSettings({ sensitivity: 1.4, quality: 'low' }); // stored before this update
-  assert.deepEqual(old.character, { walkUp: true, handReach: true, headLook: true });
+  assert.deepEqual(old.character, ALL_ON);
   assert.equal(old.sensitivity, 1.4);
   assert.deepEqual(normalizeSettings({ character: { walkUp: 'yes', headLook: false } }).character,
-    { walkUp: true, handReach: true, headLook: false });
+    { ...ALL_ON, headLook: false });
 
   const store = new Map();
   const storage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) };
   const s = createSettings({ storage });
   s.set({ character: { walkUp: false } });
-  assert.deepEqual(s.get().character, { walkUp: false, handReach: true, headLook: true });
+  assert.deepEqual(s.get().character, { ...ALL_ON, walkUp: false });
   assert.equal(JSON.parse(store.get(SETTINGS_KEY)).character.walkUp, false);
   s.set({ volume: { master: 0.5 } });
   assert.equal(s.get().character.walkUp, false, 'other changes keep it');

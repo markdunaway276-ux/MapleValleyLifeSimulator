@@ -288,6 +288,7 @@ export function buildMainHouse(scene, quality) {
       pickups.add(upgrades.group);
       scene.userData.houseUpgrades = upgrades;
       scene.userData.getFloorHeight = upgrades.getFloorHeight;
+      scene.userData.getFootHeight = upgrades.getFootHeight;
       for (const c of upgrades.upstairsColliders) {
         const added = colliders.addHouse(c);
         Object.defineProperty(added, 'disabled', { get: () => (scene.userData.playerFloorY || 0) < 2.1, enumerable: true });

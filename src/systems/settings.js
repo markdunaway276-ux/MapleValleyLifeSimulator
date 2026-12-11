@@ -1,7 +1,8 @@
 /**
  * Device settings (not part of a save slot): look sensitivity, invert look,
  * field of view, sound volumes, graphics quality and character behaviour
- * (walk up to things, reach for them, look around). Stored in localStorage
+ * (walk up to things, reach for them, look around, feet on the ground,
+ * footsteps on the beat, weight when starting and stopping). Stored in localStorage
  * like mute and the display settings (display.js), so they follow the device,
  * not the save.
  */
@@ -17,10 +18,13 @@ export const SETTINGS_DEFAULTS = Object.freeze({
   volume: Object.freeze({ master: 1, effects: 1, ambience: 1 }),
   quality: 'auto',
   // How your character moves around what you use. Each can be turned off.
-  character: Object.freeze({ walkUp: true, handReach: true, headLook: true })
+  character: Object.freeze({
+    walkUp: true, handReach: true, headLook: true,
+    groundFeet: true, syncedSteps: true, bodyWeight: true
+  })
 });
 
-export const CHARACTER_OPTIONS = Object.freeze(['walkUp', 'handReach', 'headLook']);
+export const CHARACTER_OPTIONS = Object.freeze(['walkUp', 'handReach', 'headLook', 'groundFeet', 'syncedSteps', 'bodyWeight']);
 
 const clamp = (v, lo, hi, d) => {
   const n = Number(v);
