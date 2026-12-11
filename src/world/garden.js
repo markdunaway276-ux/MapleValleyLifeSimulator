@@ -56,6 +56,7 @@ function makeGrowingVinesMesh(matLeaf, matStem) {
     const bush = new THREE.Mesh(clumpGeo, matLeaf);
     bush.position.set(ox, 0.2, oz);
     bush.scale.set(1.2, 0.85, 1.1);
+    bush.userData.rustle = true;
     g.add(bush);
   }
   return g;
@@ -75,11 +76,13 @@ function makeMatureTomatoMesh(matLeaf, matWood, matTomato) {
     const b1 = new THREE.Mesh(bushGeo, matLeaf);
     b1.position.set(ox, 0.26, oz);
     b1.scale.set(1.05, 1.15, 0.95);
+    b1.userData.rustle = true;
     g.add(b1);
 
     const b2 = new THREE.Mesh(bushGeo, matLeaf);
     b2.position.set(ox + 0.03, 0.46, oz - 0.02);
     b2.scale.set(0.85, 0.95, 0.85);
+    b2.userData.rustle = true;
     g.add(b2);
 
     const fruits = [
@@ -110,6 +113,7 @@ function makeMatureHerbsMesh(matLeaf, matBlossom) {
     const tuft = new THREE.Mesh(tuftGeo, matLeaf);
     tuft.position.set(ox, 0.13, oz);
     tuft.scale.set(1.15, 0.95 + (i % 2) * 0.2, 1.05);
+    tuft.userData.rustle = true;
     g.add(tuft);
     const fl = new THREE.Mesh(flowerGeo, matBlossom);
     fl.position.set(ox, 0.26, oz);
@@ -129,6 +133,7 @@ function makeMaturePumpkinMesh(matLeaf, matPumpkin, matStem) {
     const lf = new THREE.Mesh(leafGeo, matLeaf);
     lf.position.set(lx, 0.07, lz);
     lf.scale.set(1.3, 0.45, 1.2);
+    lf.userData.rustle = true;
     g.add(lf);
   }
 

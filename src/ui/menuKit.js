@@ -205,6 +205,10 @@ export function renderSettings(panel, {
       toggle('jumpPose', 'Jump with your whole body', 'Knees tuck and arms lift in a jump, with a little squat when you land (deeper after a bigger drop). Off: the body keeps walking or standing in the air.');
       toggle('sitMotion', 'Sit down and get up smoothly', 'Lean forward and lower into a seat with your hands on your thighs, and push off when you get up. Off: the quick sit as before.');
       toggle('idleFidgets', 'Fidget when standing still', 'After standing still for a while your character shifts their weight, checks the time, stretches or looks around.');
+      toggle('rustle', 'Bushes rustle as you pass', 'Brushing past a bush, a garden plant or a planter shakes it, a few leaves flutter off and you hear the leaves.');
+      toggle('splashes', 'Puddles splash', 'Stepping in a rain puddle splashes and ripples (landing a jump in one splashes more), and your next few steps leave wet footprints.');
+      toggle('footprints', 'Footprints in snow', 'Walking on settled snow leaves footprints that slowly fill in. Steps on snow crunch either way.');
+      toggle('doorPush', 'Doors swing at your pace', 'Doors open as fast as you were moving when you pushed them: gently from standing, quicker when walking, and a run bounces them off their stop. Off: every door swings at one speed as before.');
       toggle('moods', 'Show how you feel', 'Your posture and fidgets follow your needs: yawning when tired, a hand on the tummy when hungry, scratching their head when grubby, a little bounce when everything\'s good.');
     }
   } else if (state.tab === 'graphics') {

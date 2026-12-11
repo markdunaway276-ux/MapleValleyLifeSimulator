@@ -142,21 +142,97 @@ export function toggleDoor(door, immediate = false) {
   return door.userData.open;
 }
 
-/** Animate every door's yaw toward its open/closed target. */
-export function updateDoors(doors, delta) {
-  if (!doors || !doors.length) return;
-  const stepLimit = DOOR_ANIM_SPEED * Math.max(0, delta || 0);
+/**
+ * "Doors swing at your pace" (Round 5): how fast a door swings for the speed (m/s) of the
+ * person pushing it, and how hard it bounces off its stop.
+ *  - standing still: about 0.3 s for the full swing, a soft stop,
+ *  - walking (~1.6 m/s): about 0.18 s,
+ *  - running (~5 m/s): about 0.1 s, then it bounces back off the stop and settles.
+ */
+export const DOOR_PUSH = Object.freeze({
+  base: 5.2,        // rad/s when pushed from standing
+  perSpeed: 2.2,    // extra rad/s per m/s of push
+  max: 16,          // rad/s at most
+  bounceFrom: 8.5,  // rad/s: faster than this bounces off the stop
+  bounceTime: 0.42  // s the bounce takes
+});
+
+/** Swing speed (rad/s) for a push at `speed` m/s. */
+export function doorSwingSpeed(speed) {
+  const v = Math.max(0, Number(speed) || 0);
+  return Math.min(DOOR_PUSH.max, DOOR_PUSH.base + DOOR_PUSH.perSpeed * v);
+}
+
+/** How far (rad) a door swinging at `swing` rad/s bounces back off its stop. */
+export function doorBounce(swing) {
+  return Math.max(0, Math.min(0.22, (swing - DOOR_PUSH.bounceFrom) * 0.03));
+}
+
+/**
+ * Animate every door's yaw toward its open/closed target.
+ * Without `pushSpeed` doors swing at the fixed DOOR_ANIM_SPEED (as always). With it (the
+ * speed of the player, m/s), each door swings at the speed it was pushed with, easing a
+ * little toward the end, and a hard push bounces off the stop.
+ * Returns the doors that hit their stop hard this frame (for a thud), or an empty array.
+ */
+export function updateDoors(doors, delta, { pushSpeed = null } = {}) {
+  const thuds = [];
+  if (!doors || !doors.length) return thuds;
+  const dt = Math.max(0, delta || 0);
+  const stepLimit = DOOR_ANIM_SPEED * dt;
+  const paced = pushSpeed != null && Number.isFinite(Number(pushSpeed));
   for (let i = 0; i < doors.length; i++) {
     const door = doors[i];
     if (!door || !door.rotation) continue;
+    const ud = door.userData || (door.userData = {});
     const target = doorTargetYaw(door);
+    // A new push: remember how fast it was pushed.
+    if (ud.swingOpen !== ud.open) {
+      ud.swingOpen = ud.open;
+      ud.swingSpeed = paced ? doorSwingSpeed(pushSpeed) : null;
+      ud.swingFrom = door.rotation.y;
+      ud.bounceLeft = 0;
+    }
     const cur = door.rotation.y;
     const diff = target - cur;
+    if (!paced || ud.swingSpeed == null) {
+      if (Math.abs(diff) <= 1e-4) {
+        door.rotation.y = target;
+        continue;
+      }
+      if (stepLimit <= 0 || Math.abs(diff) <= stepLimit) door.rotation.y = target;
+      else door.rotation.y = cur + Math.sign(diff) * stepLimit;
+      continue;
+    }
+    // Bouncing off the stop: out and back along the way it came.
+    if (ud.bounceLeft > 0) {
+      ud.bounceLeft = Math.max(0, ud.bounceLeft - dt);
+      const u = 1 - ud.bounceLeft / DOOR_PUSH.bounceTime;
+      door.rotation.y = target - ud.bounceDir * ud.bounceAmp * Math.sin(Math.PI * u) * (1 - 0.35 * u);
+      if (ud.bounceLeft === 0) door.rotation.y = target;
+      continue;
+    }
     if (Math.abs(diff) <= 1e-4) {
       door.rotation.y = target;
       continue;
     }
-    if (stepLimit <= 0 || Math.abs(diff) <= stepLimit) door.rotation.y = target;
-    else door.rotation.y = cur + Math.sign(diff) * stepLimit;
+    // Eases to 55% of the push speed over the last part of the swing.
+    const total = Math.max(1e-3, Math.abs(target - (ud.swingFrom ?? cur)));
+    const left = Math.min(1, Math.abs(diff) / total);
+    const step = ud.swingSpeed * (0.55 + 0.45 * left) * dt;
+    if (step <= 0) continue;
+    if (Math.abs(diff) <= step) {
+      door.rotation.y = target;
+      const amp = doorBounce(ud.swingSpeed);
+      if (amp > 0.005) {
+        ud.bounceAmp = amp;
+        ud.bounceDir = Math.sign(diff);
+        ud.bounceLeft = DOOR_PUSH.bounceTime;
+        thuds.push(door);
+      }
+    } else {
+      door.rotation.y = cur + Math.sign(diff) * step;
+    }
   }
+  return thuds;
 }

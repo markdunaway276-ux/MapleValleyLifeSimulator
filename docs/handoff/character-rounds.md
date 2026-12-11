@@ -16,7 +16,13 @@ switches and a What's New entry.
   forward, calf +X bends the knee, head +X looks down, +Y turns left. The yawn hand uses
   two-bone IK to the mouth. Sitting now keeps the feet on the floor (`groundAt`), which
   fixed the body sinking below seats. Five new Settings > Character toggles.
-- [ ] Round 5 — the world reacts to you
+- [x] Round 5 — the world reacts to you (v0.42): `src/world/worldReactions.js` (bushes tagged
+  `userData.rustle` / `userData.rustleSpots` rustle; rain puddles splash + ripple + wet
+  prints; snow prints with a fading `aFade` instance attribute; steps from the body's foot
+  plants or a distance counter), `updateDoors(..., { pushSpeed })` in `src/systems/doors.js`
+  (swing speed from the player's speed, bounce + `door-thud` on a hard push), new sounds in
+  `sfx.js` (`rustle`, `splash`, `splash-big`, `footstep-snow`, `door-thud`). Four new
+  Settings > Character toggles.
 
 ## Open issues (found while testing, not fixed yet)
 
@@ -24,6 +30,8 @@ switches and a What's New entry.
   arm by −X, which on the foundation body's measured axes swings the arm *back*. Worth a
   look in game (they may have been tuned for the old Quaternius body).
 - V doesn't switch to third person while seated (the 3P button might); not checked further.
+- Fallen leaves and grass tufts stay on top of settled snow (foliage.js doesn't know about
+  snow). Could fade them with the snow cover.
 
 ## Fixed (v0.40.2)
 

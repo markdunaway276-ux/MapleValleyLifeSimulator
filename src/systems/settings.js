@@ -24,11 +24,13 @@ export const SETTINGS_DEFAULTS = Object.freeze({
     // Third-person camera: slide in at walls, swap to the open shoulder; which shoulder (Q).
     cameraSlide: true, autoShoulder: true, leftShoulder: false,
     // Round 4 motions.
-    turnSteps: true, jumpPose: true, sitMotion: true, idleFidgets: true, moods: true
+    turnSteps: true, jumpPose: true, sitMotion: true, idleFidgets: true, moods: true,
+    // Round 5: the world reacts to you.
+    rustle: true, splashes: true, footprints: true, doorPush: true
   })
 });
 
-export const CHARACTER_OPTIONS = Object.freeze(['walkUp', 'handReach', 'headLook', 'groundFeet', 'syncedSteps', 'bodyWeight', 'cameraSlide', 'autoShoulder', 'leftShoulder', 'turnSteps', 'jumpPose', 'sitMotion', 'idleFidgets', 'moods']);
+export const CHARACTER_OPTIONS = Object.freeze(['walkUp', 'handReach', 'headLook', 'groundFeet', 'syncedSteps', 'bodyWeight', 'cameraSlide', 'autoShoulder', 'leftShoulder', 'turnSteps', 'jumpPose', 'sitMotion', 'idleFidgets', 'moods', 'rustle', 'splashes', 'footprints', 'doorPush']);
 
 const clamp = (v, lo, hi, d) => {
   const n = Number(v);

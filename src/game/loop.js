@@ -177,6 +177,26 @@ export function startLoop(g) {
     // timer when the body is not walking (still loading, or the option is off).
     const plants = g.playerBody?.takeFootPlants?.() || null;
     const stepSync = charPrefs.syncedSteps !== false && !!g.playerBody?.isStepping?.();
+    // Round 5: the world reacts to you (bushes, puddles, footprints in snow).
+    if (started && !inCutscene) {
+      scene.userData.worldReactions?.update(delta, {
+        position: player.position,
+        dx: player.position.x - prevX,
+        dz: player.position.z - prevZ,
+        speed: delta > 0 ? Math.hypot(player.position.x - prevX, player.position.z - prevZ) / delta : 0,
+        steps: plants,
+        bodyStepping: !!g.playerBody?.isStepping?.(),
+        yaw: g.playerBody?.group?.rotation.y || 0,
+        airborne: !player.onGround && !player.fly,
+        driving: mode.driving(),
+        sitting: mode.sitting(),
+        indoor: isIndoors(scene, player.position),
+        snowCover: g.weather.snowCover ? g.weather.snowCover() : 0,
+        groundAt,
+        sfx: g.sfx,
+        options: charPrefs
+      });
+    }
     if (started && !busy) {
       const moved = Math.hypot(player.position.x - prevX, player.position.z - prevZ);
       const gameMinutes = clock.getTime().totalMinutes - timeBefore;
@@ -202,11 +222,18 @@ export function startLoop(g) {
         onGround: player.onGround,
         time: clock.getTime(),
         scene,
-        indoor
+        indoor,
+        snowy: !indoor && (g.weather.snowCover ? g.weather.snowCover() : 0) >= 0.25
       });
     }
     if (g.tvSet) g.tvSet.update(delta, { position: player.position, indoor: isInsideMainHouse(scene, player.position) });
-    updateDoors(scene.userData.doors, delta);
+    // "Doors swing at your pace": a door swings as fast as you were moving when you pushed it.
+    const doorThuds = updateDoors(scene.userData.doors, delta, {
+      pushSpeed: charPrefs.doorPush !== false && delta > 0
+        ? Math.hypot(player.position.x - prevX, player.position.z - prevZ) / delta
+        : null
+    });
+    if (doorThuds.length) g.sfx.play('door-thud');
     updatePickups(scene.userData.interactables, delta);
     const time = clock.getTime();
     const titleOpen = g.title.isOpen();

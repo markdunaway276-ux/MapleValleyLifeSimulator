@@ -312,6 +312,39 @@ export function createSfx({
     });
   }
 
+  /** Round 5: leaves brushing past, a puddle splash, snow crunch, a door hitting its stop. */
+  function playRustle() {
+    const t = now(ctx);
+    for (let i = 0; i < 3; i++) {
+      noiseBurst(t + i * 0.055 + Math.random() * 0.03, sfxGain, {
+        dur: 0.14 + Math.random() * 0.08, peak: 0.05, freq: 2600 + Math.random() * 1600, q: 0.6, type: 'bandpass', a: 0.012
+      });
+    }
+  }
+
+  function playSplash(big) {
+    const t = now(ctx);
+    noiseBurst(t, sfxGain, { dur: big ? 0.34 : 0.2, peak: big ? 0.16 : 0.1, freq: 1300, q: 0.7, type: 'lowpass', a: 0.003 });
+    noiseBurst(t + 0.02, sfxGain, { dur: big ? 0.22 : 0.12, peak: big ? 0.08 : 0.05, freq: 3400, q: 0.9, type: 'highpass' });
+    osc(ctx, sfxGain, t, { type: 'sine', freq: 360 + Math.random() * 80, freqEnd: 140, dur: 0.09, peak: big ? 0.07 : 0.04, a: 0.002 });
+  }
+
+  function playSnowStep() {
+    const t = now(ctx);
+    for (let i = 0; i < 4; i++) {
+      noiseBurst(t + i * 0.022 + Math.random() * 0.012, sfxGain, {
+        dur: 0.035, peak: 0.06 - i * 0.008, freq: 1800 + Math.random() * 900, q: 1.4, type: 'bandpass', a: 0.002
+      });
+    }
+    noiseBurst(t, sfxGain, { dur: 0.12, peak: 0.04, freq: 500, q: 0.8, type: 'lowpass' });
+  }
+
+  function playDoorThud() {
+    const t = now(ctx);
+    osc(ctx, sfxGain, t, { type: 'sine', freq: 95, freqEnd: 52, dur: 0.16, peak: 0.13, a: 0.002 });
+    noiseBurst(t, sfxGain, { dur: 0.09, peak: 0.07, freq: 420, q: 0.9, type: 'lowpass', a: 0.002 });
+  }
+
   function playDoor(opening) {
     const t = now(ctx);
     const dest = sfxGain;
@@ -767,10 +800,16 @@ export function createSfx({
       case 'footstep-floor':
         playFootstep(name.slice('footstep-'.length));
         break;
+      case 'footstep-snow': playSnowStep(); break;
+      case 'rustle': playRustle(); break;
+      case 'splash': playSplash(false); break;
+      case 'splash-big': playSplash(true); break;
+      case 'door-thud': playDoorThud(); break;
       case 'footstep': {
         const scene = typeof getScene === 'function' ? getScene() : null;
         const surface = lastSurface || 'grass';
-        playFootstep(surface);
+        if (surface === 'snow') playSnowStep();
+        else playFootstep(surface);
         lastPlayed = 'footstep-' + surface;
         break;
       }
@@ -857,6 +896,11 @@ export function createSfx({
     else if (!tvOn || muted) { if (tvSrc) stopTv(); }
 
     const onGround = opts.onGround !== false;
+    // Outdoors on settled snow every step crunches (Round 5).
+    const stepSurface = (px, pz) => {
+      const found = surfaceAt(px, pz, scene);
+      return opts.snowy && found !== 'floor' ? 'snow' : found;
+    };
     const moved = opts.moved != null ? opts.moved : 0;
     const x = opts.x;
     const z = opts.z;
@@ -875,7 +919,7 @@ export function createSfx({
       sinceStep += dt;
       if (opts.steps.length) {
         const step = opts.steps[opts.steps.length - 1];
-        const surface = surfaceAt(step.x, step.z, scene);
+        const surface = stepSurface(step.x, step.z);
         lastSurface = surface;
         play('footstep-' + surface);
         sinceStep = 0;
@@ -885,12 +929,12 @@ export function createSfx({
       }
       if (sinceStep >= SYNC_STEP_GRACE) {
         sinceStep = 0;
-        lastSurface = surfaceAt(x, z, scene);
+        lastSurface = stepSurface(x, z);
         play('footstep-' + lastSurface);
       }
       return;
     }
-    const surface = surfaceAt(x, z, scene);
+    const surface = stepSurface(x, z);
     lastSurface = surface;
     const speed = dt > 1e-4 ? moved / dt : WALK_SPEED;
     const interval = STEP_INTERVAL * (WALK_SPEED / Math.max(speed, 1.2));

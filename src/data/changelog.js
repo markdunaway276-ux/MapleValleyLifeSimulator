@@ -8,6 +8,18 @@
 
 export const CHANGELOG = [
   {
+    version: '0.42',
+    date: '2026-12-11',
+    title: 'The World Reacts to You',
+    notes: [
+      'Bushes rustle: brush past a porch shrub, a garden plant or a planter and it shakes, a few leaves flutter off, and you hear the leaves.',
+      'Puddles splash: stepping in a rain puddle throws up droplets and a ripple, and landing a jump in one makes a big splash. Your next few steps leave wet footprints, even indoors.',
+      'Footprints in snow: walking on settled snow leaves a trail of prints that slowly fill in and go as the snow melts. Steps on snow now crunch.',
+      'Doors swing at your pace: a door opens gently if you push it standing still, quicker when you walk through, and a run bangs it off its stop.',
+      'Each can be switched off in Settings > Character. Your saves are not affected.'
+    ]
+  },
+  {
     version: '0.41',
     date: '2026-12-11',
     title: 'New Moves: Turning, Jumping, Sitting, Fidgets and Moods',

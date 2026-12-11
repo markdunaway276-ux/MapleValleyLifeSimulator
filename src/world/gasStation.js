@@ -513,6 +513,7 @@ function buildStorefrontProps(glowList) {
     const shrub = new THREE.Mesh(new THREE.DodecahedronGeometry(0.24, 1), bushMat);
     shrub.scale.set(1.05, 0.9, 0.95);
     shrub.position.y = 0.54;
+    shrub.userData.rustle = true;
     planter.add(box, shrub);
     g.add(planter);
   }

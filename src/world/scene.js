@@ -27,6 +27,7 @@ import { createLightPool } from './lightPool.js';
 import { useWorldGrit } from './surfaces.js';
 import { buildValleyHorizon, buildStreetDetails, createAmbientParticles } from './atmosphere.js';
 import { buildGroundFoliage } from './foliage.js';
+import { createWorldReactions } from './worldReactions.js';
 import { buildLivingWorld } from './livingWorld.js';
 import { buildValleyGraphics } from './valleyGraphics.js';
 import { buildTownTraffic } from './traffic.js';
@@ -526,6 +527,10 @@ export function createScene(quality) {
     }
   }
   shrubs.name = 'porch-shrubs';
+  // Each porch planting (5 instances) rustles as one bush (world/worldReactions.js).
+  shrubs.userData.rustleSpots = plantings.map(({ x, z }, k) => ({
+    x, z, r: 0.3, indices: [0, 1, 2, 3, 4].map((i) => k * 5 + i)
+  }));
   shrubs.castShadow = quality.shadows;
   shrubs.receiveShadow = quality.shadows;
   scene.add(shrubs);
@@ -718,6 +723,8 @@ export function createScene(quality) {
   scene.userData.streetDetails = buildStreetDetails(scene, quality);
   scene.userData.ambientParticles = createAmbientParticles(scene, quality);
   scene.userData.groundFoliage = buildGroundFoliage(scene, quality);
+  // Round 5: bushes rustle, puddles splash, footprints in snow (world/worldReactions.js).
+  scene.userData.worldReactions = createWorldReactions(scene, { quality });
   scene.userData.livingWorld = buildLivingWorld(scene, quality);
   scene.userData.valleyGraphics = buildValleyGraphics(scene, quality);
   scene.userData.traffic = buildTownTraffic(scene, quality);
