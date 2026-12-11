@@ -20,11 +20,13 @@ export const SETTINGS_DEFAULTS = Object.freeze({
   // How your character moves around what you use. Each can be turned off.
   character: Object.freeze({
     walkUp: true, handReach: true, headLook: true,
-    groundFeet: true, syncedSteps: true, bodyWeight: true
+    groundFeet: true, syncedSteps: true, bodyWeight: true,
+    // Third-person camera: slide in at walls, swap to the open shoulder; which shoulder (Q).
+    cameraSlide: true, autoShoulder: true, leftShoulder: false
   })
 });
 
-export const CHARACTER_OPTIONS = Object.freeze(['walkUp', 'handReach', 'headLook', 'groundFeet', 'syncedSteps', 'bodyWeight']);
+export const CHARACTER_OPTIONS = Object.freeze(['walkUp', 'handReach', 'headLook', 'groundFeet', 'syncedSteps', 'bodyWeight', 'cameraSlide', 'autoShoulder', 'leftShoulder']);
 
 const clamp = (v, lo, hi, d) => {
   const n = Number(v);

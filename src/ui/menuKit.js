@@ -199,6 +199,8 @@ export function renderSettings(panel, {
       toggle('groundFeet', 'Feet on the ground', 'Feet rest on the sidewalk, curbs and each stair instead of floating or sinking.');
       toggle('syncedSteps', 'Footsteps on the beat', 'Footstep sounds play as each foot lands, and snow, rain splashes or running dust puff up from that foot (third person). Off: steps on a timer, as before.');
       toggle('bodyWeight', 'Weight when starting and stopping', 'A slight lean into your first step and a small settle when you stop walking.');
+      toggle('cameraSlide', 'Camera slides in at walls', 'In third person the camera moves in smoothly near walls and looks over your character\'s head in tight spots, instead of jumping to first person. Off: the camera as before.');
+      toggle('autoShoulder', 'Swap to the open shoulder', 'Near a wall on one side, the third-person camera moves to your other shoulder until you pass it. Press Q (or the \u21C4 button) to swap shoulders yourself.');
     }
   } else if (state.tab === 'graphics') {
     if (s) {

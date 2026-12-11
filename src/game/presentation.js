@@ -4,6 +4,7 @@ import { HIDDEN_FROM_FP_LAYER } from '../world/playerBody.js';
 import { addPhoneGrip } from './phoneGrip.js';
 import { attachPhoneHand } from './phoneHand.js';
 import { loadGltf } from '../world/gltf.js';
+import { createThirdCamera } from '../systems/thirdCamera.js';
 
 const RAISE_SECONDS = 0.42;
 const FOCUS_SECONDS = 0.28;
@@ -75,7 +76,7 @@ function makeHandset() {
   return { phone, screen };
 }
 
-export function createPresentation({ camera, scene, mode, playerBody, actionRig }) {
+export function createPresentation({ camera, scene, mode, playerBody, actionRig, settings = null }) {
   const arm = playerBody.arm;
   const first = makeHandset();
   const third = makeHandset();
@@ -119,6 +120,18 @@ export function createPresentation({ camera, scene, mode, playerBody, actionRig 
   font: 600 13px system-ui, sans-serif; touch-action: manipulation; cursor: pointer;
 }
 #hud-camera-view[aria-pressed="true"] { background: #34534d; }
+#hud-camera-shoulder {
+  position: absolute; z-index: 36; right: calc(max(12px, env(safe-area-inset-right)) + 52px);
+  top: calc(max(12px, env(safe-area-inset-top)) + 208px);
+  width: 44px; height: 44px; border-radius: 8px; color: #fff;
+  background: rgba(0, 0, 0, 0.65); border: 1px solid rgba(255, 255, 255, 0.35);
+  font: 600 17px system-ui, sans-serif; touch-action: manipulation; cursor: pointer;
+}
+body.mobile #hud-camera-shoulder {
+  top: calc(max(10px, env(safe-area-inset-top)) + 138px);
+  right: calc(max(10px, env(safe-area-inset-right)) + 46px);
+  width: 40px; height: 40px; font-size: 16px;
+}
 body.mobile #hud-camera-view {
   top: calc(max(10px, env(safe-area-inset-top)) + 138px);
   right: max(10px, env(safe-area-inset-right));
@@ -126,6 +139,11 @@ body.mobile #hud-camera-view {
   font-size: 12px;
 }
 @media (max-height: 500px) {
+  body.mobile #hud-camera-shoulder {
+    top: max(8px, env(safe-area-inset-top));
+    right: calc(max(10px, env(safe-area-inset-right)) + 170px);
+    width: 36px; height: 36px; font-size: 15px;
+  }
   body.mobile #hud-camera-view {
     top: max(8px, env(safe-area-inset-top));
     right: calc(max(10px, env(safe-area-inset-right)) + 128px);
@@ -145,6 +163,20 @@ body.mobile #hud-camera-view {
   toggle.setAttribute('aria-pressed', 'false');
   toggle.hidden = true;
   document.body.append(toggle);
+  // Over which shoulder the third-person camera looks (Q, or this button). Remembered on this device.
+  const shoulderBtn = document.createElement('button');
+  shoulderBtn.type = 'button';
+  shoulderBtn.id = 'hud-camera-shoulder';
+  shoulderBtn.className = 'hud-ui';
+  shoulderBtn.textContent = '\u21C4';
+  shoulderBtn.title = 'Swap camera shoulder (Q)';
+  shoulderBtn.setAttribute('aria-label', 'Swap camera shoulder');
+  shoulderBtn.hidden = true;
+  document.body.append(shoulderBtn);
+  const charPrefs = () => (settings?.get?.().character) || {};
+  const thirdCam = createThirdCamera({ shoulder: charPrefs().leftShoulder ? -1 : 1 });
+  let lastDraw = 0;
+  let hudShown = false;
 
   let thirdPerson = false;
   let raise = 0;
@@ -180,6 +212,7 @@ body.mobile #hud-camera-view {
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const eye = new THREE.Vector3();
   const aim = new THREE.Vector3();
+  const eyeAim = new THREE.Vector3();
   const offset = new THREE.Vector3();
   const orientation = new THREE.Quaternion();
   const dark = new THREE.Color(0x070b10);
@@ -190,7 +223,23 @@ body.mobile #hud-camera-view {
     if (!mode.started() || mode.uiBlocked() || !canUseThird()) return;
     thirdPerson = !thirdPerson;
     toggle.setAttribute('aria-pressed', String(thirdPerson));
+    thirdCam.reset();
+    syncShoulderBtn();
   }
+  function swapShoulder() {
+    if (!thirdPerson || !mode.started() || mode.uiBlocked() || mode.driving()) return;
+    const side = thirdCam.swap();
+    settings?.set?.({ character: { leftShoulder: side < 0 } });
+  }
+  function syncShoulderBtn() {
+    shoulderBtn.hidden = !(hudShown && thirdPerson && canUseThird() && !mode.driving());
+  }
+  shoulderBtn.addEventListener('click', swapShoulder);
+  window.addEventListener('keydown', (event) => {
+    if (event.code !== 'KeyQ' || event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (event.target?.closest?.('input, textarea, select, [contenteditable]')) return;
+    swapShoulder();
+  });
   toggle.addEventListener('click', switchView);
   window.addEventListener('keydown', (event) => {
     if (event.code !== 'KeyV' || event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
@@ -200,6 +249,8 @@ body.mobile #hud-camera-view {
 
   function setHudVisible(show) {
     toggle.hidden = !(show && canUseThird());
+    hudShown = !!show;
+    syncShoulderBtn();
   }
 
   function update(delta, moved, minutes, rigCtx = null) {
@@ -299,30 +350,36 @@ body.mobile #hud-camera-view {
           1.75 - Math.sin(pitch) * 0.9,
           Math.cos(yaw) * 5.2
         );
-      } else {
-        offset.set(
-          Math.sin(yaw) * 2.55 + Math.cos(yaw) * 0.48,
-          0.52 - Math.sin(pitch) * 0.85,
-          Math.cos(yaw) * 2.55 - Math.sin(yaw) * 0.48
-        );
-      }
-      const world = scene.userData.colliders;
-      let clear = drivingNow ? 1 : 0;
-      if (!drivingNow) {
-        for (let i = 1; i <= 18; i++) {
-          const t = i / 18;
-          if (world?.overlaps(eye.x + offset.x * t, eye.z + offset.z * t, 0.18)) break;
-          clear = t;
-        }
-      }
-      if (clear >= 0.3) {
         inThird = true;
-        aim.set(eye.x, eye.y - (drivingNow ? 0.05 : 0.12), eye.z);
-        camera.position.addScaledVector(offset, clear * (1 - THREE.MathUtils.smoothstep(focus, 0, 1)));
+        aim.set(eye.x, eye.y - 0.05, eye.z);
+        camera.position.addScaledVector(offset, 1 - THREE.MathUtils.smoothstep(focus, 0, 1));
         camera.lookAt(aim);
         if (focus < 0.75) camera.layers.enable(HIDDEN_FROM_FP_LAYER);
+      } else {
+        const now = performance.now();
+        const delta = lastDraw ? (now - lastDraw) / 1000 : 1 / 60;
+        const prefs = charPrefs();
+        thirdCam.setShoulder(prefs.leftShoulder ? -1 : 1);
+        const placed = thirdCam.update({
+          eye, yaw, pitch, delta,
+          overlaps: scene.userData.colliders?.overlaps,
+          slide: prefs.cameraSlide !== false,
+          autoShoulder: prefs.autoShoulder !== false
+        });
+        if (placed.active) {
+          inThird = true;
+          offset.set(placed.offset.x, placed.offset.y, placed.offset.z);
+          aim.set(placed.aim.x, placed.aim.y, placed.aim.z);
+          const k = 1 - THREE.MathUtils.smoothstep(focus, 0, 1);
+          camera.position.addScaledVector(offset, k);
+          // Raising the phone: the aim glides back to the eyes as the camera moves in.
+          aim.lerp(eyeAim.set(eye.x, eye.y - 0.12, eye.z), 1 - k);
+          camera.lookAt(aim);
+          if (focus < 0.75) camera.layers.enable(HIDDEN_FROM_FP_LAYER);
+        }
       }
     }
+    lastDraw = performance.now();
     const isThirdActive = inThird && focus < 0.75;
     const thirdModeOn = thirdPerson && canUseThird();
     const fpActionActive = !isThirdActive && !!(actionRig && (actionRig.visible || actionRig.userData?.active || Math.abs(actionRig.userData?.dip || 0) > 0.004));

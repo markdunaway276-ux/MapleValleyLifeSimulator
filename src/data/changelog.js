@@ -8,6 +8,17 @@
 
 export const CHANGELOG = [
   {
+    version: '0.40',
+    date: '2026-12-11',
+    title: 'A Smoother Third-Person Camera',
+    notes: [
+      'Slides in at walls: in third person the camera now moves in smoothly when you back up to a wall or squeeze between houses, rising to look over your character\'s head, and eases back out once there is room. It only switches to first person in a really tight spot, without flickering back and forth.',
+      'Shoulder swap: press Q (or tap the new \u21C4 button next to 3P) to look over the other shoulder. Your choice is remembered on this device. Near a wall on one side, the camera moves to the open shoulder by itself until you pass it.',
+      'The controls hint now lists V (third person) and Q (swap shoulder).',
+      'Both camera behaviours can be switched off in Settings > Character. Your saves are not affected.'
+    ]
+  },
+  {
     version: '0.39.1',
     date: '2026-12-11',
     title: 'Small Fixes: Hair, Kyle\'s Note, Floating Cup and Sam',

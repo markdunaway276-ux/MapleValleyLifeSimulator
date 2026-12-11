@@ -917,7 +917,7 @@ g.fullscreen = createHudFullscreen({
 
 g.drawTitleBackdrop = createTitleBackdrop({ camera, car: g.car.object, draw: view.draw });
 
-g.presentation = createPresentation({ camera, scene, mode, playerBody, actionRig: actions.rig });
+g.presentation = createPresentation({ camera, scene, mode, playerBody, actionRig: actions.rig, settings });
 g.hud.sync();
 startLoop(g);
 
