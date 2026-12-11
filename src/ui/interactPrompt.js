@@ -126,8 +126,10 @@ export function createInteractPrompt(options = {}) {
   let shown = false;
   let label = el.textContent;
 
+  let lastTarget = null;
   function update() {
     const target = currentDoor();
+    lastTarget = target || null;
     const nextLabel = promptLabel(isMobile, target);
     const inRange = !!target;
     const nextShown = inRange && !!isStarted() && !isInventoryOpen();
@@ -147,6 +149,8 @@ export function createInteractPrompt(options = {}) {
     element: el,
     update,
     isVisible: () => shown,
+    /** What the prompt pointed at on its last update (no new search). */
+    lastTarget: () => lastTarget,
     getTarget: currentDoor,
     dispose() {
       el.removeEventListener('click', onActivate);

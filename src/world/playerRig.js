@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { getOptionColor } from '../data/appearance.js';
 import { createCharacterModel, WALK_CLIP_SPEED } from './characterModel.js';
 import { applyAppearanceToModel, attachAccessories, outfitToBody } from './characterAccessories.js';
+import { solveTwoBoneIK, reachEnvelope } from '../systems/ik.js';
 
 /** First-person action name -> baked Mixamo clip (assets/characters/actions/<key>.json). */
 const ACTION_CLIPS = {
@@ -128,7 +129,10 @@ export function attachPlayerRig(body, { shadows, appearance }) {
         total: Number.isFinite(seconds) && seconds > 0 ? seconds : 1,
         revealAt: spec?.revealAt || 0,
         hideAt: spec?.hideAt || 0,
-        fresh: true
+        fresh: true,
+        // The real handle / button to reach for (interact.js -> playerActions.play).
+        reach: d.reach && Number.isFinite(d.reach.x) ? new THREE.Vector3(d.reach.x, d.reach.y, d.reach.z) : null,
+        reachWindow: Array.isArray(d.reachWindow) ? d.reachWindow : null
       };
     });
     window.addEventListener('maple-shop-bag', () => {
@@ -267,6 +271,8 @@ export function attachPlayerRig(body, { shadows, appearance }) {
   let stopPulse = 0;
   let prevSpeed = 0;
   let fpHideHold = 0;
+  const reachPoint = new THREE.Vector3();
+  const reachPole = new THREE.Vector3(0.3, -1, 0.2).normalize();
   function spawnPuff({ x, y, z, vx = 0, vy = 0.22, vz = 0, color = 0xffffff, maxLife = 1.1, scale = 1, grow = 1.6 }) {
     const slot = puffs.find((p) => p.life <= 0) || puffs[0];
     slot.life = maxLife;
@@ -622,6 +628,22 @@ export function attachPlayerRig(body, { shadows, appearance }) {
       rightArmBone.quaternion.multiply(sitBendQ);
       sitBendQ.setFromAxisAngle(sitAxisX, -0.95);
       right.lower.quaternion.multiply(sitBendQ);
+    }
+
+    // 6) Reach: bend the right arm so the hand lands on the real handle / button (two-bone IK),
+    //    eased in and out over the action. Only for one-off actions with a reach point.
+    if (busy && acting.reach && acting.reachWindow && !seated && !rigFirstPerson && right) {
+      const frac = 1 - Math.max(0, acting.left) / Math.max(1e-3, acting.total);
+      const w = reachEnvelope(frac, acting.reachWindow);
+      if (w > 0.001) {
+        model.object.updateMatrixWorld(true);
+        // Palm stops a little short of the point so the fingers, not the wrist, touch it.
+        right.upper.getWorldPosition(origin);
+        reachPoint.copy(acting.reach).sub(origin);
+        const len = reachPoint.length();
+        reachPoint.multiplyScalar(len > 1e-4 ? Math.max(0, len - 0.08) / len : 0).add(origin);
+        solveTwoBoneIK(right.upper, right.lower, right.hand, reachPoint, { weight: w * 0.92, pole: reachPole });
+      }
     }
 
     // Refresh world matrices now that arm scales are restored and bones are posed for this frame.

@@ -1,6 +1,7 @@
 /**
  * Device settings (not part of a save slot): look sensitivity, invert look,
- * field of view, sound volumes and graphics quality. Stored in localStorage
+ * field of view, sound volumes, graphics quality and character behaviour
+ * (walk up to things, reach for them, look around). Stored in localStorage
  * like mute and the display settings (display.js), so they follow the device,
  * not the save.
  */
@@ -14,8 +15,12 @@ export const SETTINGS_DEFAULTS = Object.freeze({
   invertY: false,
   fov: 70,
   volume: Object.freeze({ master: 1, effects: 1, ambience: 1 }),
-  quality: 'auto'
+  quality: 'auto',
+  // How your character moves around what you use. Each can be turned off.
+  character: Object.freeze({ walkUp: true, handReach: true, headLook: true })
 });
+
+export const CHARACTER_OPTIONS = Object.freeze(['walkUp', 'handReach', 'headLook']);
 
 const clamp = (v, lo, hi, d) => {
   const n = Number(v);
@@ -25,6 +30,7 @@ const clamp = (v, lo, hi, d) => {
 export function normalizeSettings(raw) {
   const s = raw && typeof raw === 'object' ? raw : {};
   const v = s.volume && typeof s.volume === 'object' ? s.volume : {};
+  const c = s.character && typeof s.character === 'object' ? s.character : {};
   const D = SETTINGS_DEFAULTS;
   return {
     sensitivity: clamp(s.sensitivity, 0.2, 3, D.sensitivity),
@@ -36,7 +42,8 @@ export function normalizeSettings(raw) {
       effects: clamp(v.effects, 0, 1, D.volume.effects),
       ambience: clamp(v.ambience, 0, 1, D.volume.ambience)
     },
-    quality: QUALITY_LEVELS.includes(s.quality) ? s.quality : D.quality
+    quality: QUALITY_LEVELS.includes(s.quality) ? s.quality : D.quality,
+    character: Object.fromEntries(CHARACTER_OPTIONS.map((k) => [k, typeof c[k] === 'boolean' ? c[k] : D.character[k]]))
   };
 }
 
@@ -74,12 +81,13 @@ export function createSettings({ storage = defaultStorage() } = {}) {
   const listeners = new Set();
 
   function get() {
-    return { ...settings, volume: { ...settings.volume } };
+    return { ...settings, volume: { ...settings.volume }, character: { ...settings.character } };
   }
 
   function set(patch = {}) {
     const next = { ...settings, ...patch };
     if (patch.volume) next.volume = { ...settings.volume, ...patch.volume };
+    if (patch.character) next.character = { ...settings.character, ...patch.character };
     settings = normalizeSettings(next);
     try { if (storage) storage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch { /* full or blocked */ }
     listeners.forEach((fn) => fn(get()));
@@ -89,7 +97,7 @@ export function createSettings({ storage = defaultStorage() } = {}) {
   return {
     get,
     set,
-    reset: () => set({ ...SETTINGS_DEFAULTS, volume: { ...SETTINGS_DEFAULTS.volume } }),
+    reset: () => set({ ...SETTINGS_DEFAULTS, volume: { ...SETTINGS_DEFAULTS.volume }, character: { ...SETTINGS_DEFAULTS.character } }),
     onChange(fn) { listeners.add(fn); return () => listeners.delete(fn); }
   };
 }

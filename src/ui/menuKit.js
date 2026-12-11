@@ -36,9 +36,9 @@ const CSS = `
 .mv-row { margin: 12px 0 0; }
 .mv-row label { display: block; font-weight: 600; margin-bottom: 2px; }
 .mv-row input[type=range] { width: 100%; height: 34px; accent-color: #c98a45; }
-.mv-tabs { display: flex; gap: 4px; margin: 4px 0 6px; }
+.mv-tabs { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0 6px; }
 .mv-tabs button {
-  flex: 1 1 0; min-width: 0; min-height: 40px; padding: 0 4px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.14);
+  flex: 1 1 68px; min-width: 0; min-height: 40px; padding: 0 4px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.14);
   background: #2a2420; color: inherit; font: 600 13px system-ui, sans-serif; cursor: pointer;
 }
 .mv-tabs button[aria-selected="true"] { background: #6b4a2a; border-color: #a8763f; }
@@ -145,7 +145,7 @@ export function renderSettings(panel, {
   const rerender = () => renderSettings(panel, arguments[1]);
   panel.textContent = '';
   panel.append(heading('Settings', 'Saved on this device'));
-  const tabs = [['display', 'Display'], ['sound', 'Sound'], ['controls', 'Controls'], ['graphics', 'Graphics'], ['feedback', 'Feedback']];
+  const tabs = [['display', 'Display'], ['sound', 'Sound'], ['controls', 'Controls'], ['character', 'Character'], ['graphics', 'Graphics'], ['feedback', 'Feedback']];
   const bar = el('div', { class: 'mv-tabs', role: 'tablist' });
   for (const [id, label] of tabs) {
     bar.append(el('button', { type: 'button', role: 'tab', 'aria-selected': String(state.tab === id), text: label,
@@ -183,6 +183,20 @@ export function renderSettings(panel, {
     const table = el('table', { class: 'mv-keys' });
     for (const [k, v] of (isMobile ? TOUCH_KEYS : DESKTOP_KEYS)) table.append(el('tr', {}, el('td', { text: k }), el('td', { text: v })));
     panel.append(table);
+  } else if (state.tab === 'character') {
+    if (s) {
+      const c = s.character || {};
+      const toggle = (key, label, note) => {
+        panel.append(button(`${label}: ${c[key] === false ? 'Off' : 'On'}`, () => {
+          settings.set({ character: { [key]: settings.get().character[key] === false } });
+          rerender();
+        }));
+        panel.append(el('p', { class: 'mv-note', text: note }));
+      };
+      toggle('walkUp', 'Step up to things', 'When you use a door, button or item from a little way off, your character takes a step or two to line up first. Any movement key cancels the step. Off: act from where you stand.');
+      toggle('handReach', 'Reach for the real spot', 'Hands go to the actual door handle, button or item instead of a fixed spot.');
+      toggle('headLook', 'Look around (third person)', 'Your character glances at nearby people, pets, passing cars and things you can use.');
+    }
   } else if (state.tab === 'graphics') {
     if (s) {
       panel.append(choices('Quality', [['auto', 'Auto'], ['low', 'Low'], ['medium', 'Medium'], ['high', 'High']], s.quality, (v) => {

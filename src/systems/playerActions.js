@@ -3,6 +3,7 @@ import { bevelBox } from '../world/shapes.js';
 import { getOptionColor, normalizeAppearance } from '../data/appearance.js';
 import { HAND_POSES, blendHandPose, loadFpHands, makeHand, skinTint } from './fpHands.js';
 import { loadGltf } from '../world/gltf.js';
+import { reachEnvelope } from './ik.js';
 
 /**
  * Player action animations. One place every system asks for "the player is
@@ -35,10 +36,17 @@ const P = (x, y, z, rx = 0, ry = 0, rz = 0) => ({ p: [x, y, z], r: [rx, ry, rz] 
 /**
  * Each action: duration (s) or loop period, keyframes { t, R, L, dip }.
  * L defaults to the mirror of R when `both` is set, else to REST.
+ *
+ * `reach` (optional) lets the hand go to the real thing you are using: `at` is
+ * the keyframe time the hand touches it, `window` the [start, full, full, end]
+ * ease of the reach (systems/ik.js reachEnvelope). play(name, { reach: point })
+ * then shifts the keyed motion so its touch lands on that world point (the
+ * door's handle, the button), keeping the motion itself (knocks, pushes).
  */
 export const ACTIONS = {
   openDoor: {
     hand: 'grip', clip: 'Opening Door Inwards', duration: 0.75,
+    reach: { at: 0.3, window: [0.04, 0.28, 0.72, 0.96] },
     keys: [
       { t: 0, R: REST },
       { t: 0.3, R: P(0.15, -0.27, -0.44, 0.1, 0, 0) },
@@ -49,6 +57,7 @@ export const ACTIONS = {
   },
   closeDoor: {
     hand: 'flat', clip: 'Opening Door Inwards', duration: 0.7,
+    reach: { at: 0.35, window: [0.05, 0.33, 0.62, 0.92] },
     keys: [
       { t: 0, R: REST },
       { t: 0.35, R: P(0.14, -0.25, -0.6, 0.15, 0, 0) },
@@ -58,6 +67,7 @@ export const ACTIONS = {
   },
   knock: {
     hand: 'fist', clip: 'Knocking', duration: 1.1,
+    reach: { at: 0.33, window: [0.04, 0.22, 0.78, 0.96] },
     keys: [
       { t: 0, R: REST },
       { t: 0.22, R: P(0.1, -0.1, -0.4, 0.6, 0, 0) },
@@ -71,6 +81,7 @@ export const ACTIONS = {
   },
   press: {
     hand: 'point', clip: 'Button Pushing', duration: 0.55,
+    reach: { at: 0.6, window: [0.05, 0.42, 0.66, 0.95] },
     keys: [
       { t: 0, R: REST },
       { t: 0.45, R: P(0.09, -0.14, -0.52, 0.2, 0, 0) },
@@ -80,6 +91,7 @@ export const ACTIONS = {
   },
   grab: {
     hand: 'hold', clip: 'Picking Up Object', duration: 0.8,
+    reach: { at: 0.45, window: [0.05, 0.4, 0.62, 0.95] },
     keys: [
       { t: 0, R: REST },
       { t: 0.45, R: P(0.1, -0.22, -0.58, 0.1, 0, -0.2) },
@@ -115,6 +127,7 @@ export const ACTIONS = {
   },
   handOver: {
     hand: 'grip', clip: 'Picking Up Object', duration: 0.9, both: true,
+    reach: { at: 0.5, window: [0.08, 0.42, 0.6, 0.95] },
     keys: [
       { t: 0, R: CARRY },
       { t: 0.5, R: P(0.15, -0.26, -0.62, 0, 0, 0.1) },
@@ -167,6 +180,7 @@ export const ACTIONS = {
   takeKeys: {
     // Reach out palm up, the keys are dropped in, then bring them in to look at them.
     hand: 'cupped', clip: 'Picking Up Object', duration: 1.8, prop: { name: 'keys', from: 0.36, to: 0.92 },
+    reach: { at: 0.3, window: [0.04, 0.26, 0.48, 0.66] },
     keys: [
       { t: 0, R: REST },
       // Palm tilted toward you (fingers up) so the keys landing in it can be seen.
@@ -228,6 +242,7 @@ export const ACTIONS = {
   },
   unlockDoor: {
     hand: 'hold', clip: 'Opening Door Inwards', duration: 0.95,
+    reach: { at: 0.42, window: [0.05, 0.36, 0.76, 0.95] },
     prop: { name: 'keys', from: 0.08, to: 0.88 },
     keys: [
       { t: 0, R: REST },
@@ -327,6 +342,14 @@ export function actionForTarget(target) {
 }
 
 const smooth = (t) => t * t * (3 - 2 * t);
+
+/** First-person reach limits (camera space): keep the hand on screen and in arm's reach. */
+const REACH_BOX = Object.freeze({ min: [-0.12, -0.5, -0.78], max: [0.36, 0.06, -0.3] });
+/** How far (metres) a reach may move the hand from its keyed pose. */
+const REACH_MAX_SHIFT = 0.3;
+/** Palm-to-fingertip gap: the palm stops this short of the touched point. */
+const REACH_FINGER = 0.07;
+const validPoint = (p) => !!p && Number.isFinite(p.x) && Number.isFinite(p.y) && Number.isFinite(p.z);
 
 function sideOf(k, side, both) {
   if (side === 'R') return k.R;
@@ -792,9 +815,14 @@ export function createPlayerActions({ camera, appearance = null } = {}) {
       elapsed: 0,
       loop: !!def.loop,
       duration: opts.duration != null ? opts.duration : (def.loop ? Infinity : def.duration),
-      hold: opts.hold != null ? opts.hold : null // development: freeze at this 0..1 point
+      hold: opts.hold != null ? opts.hold : null, // development: freeze at this 0..1 point
+      reach: def.reach && validPoint(opts.reach) ? new THREE.Vector3(opts.reach.x, opts.reach.y, opts.reach.z) : null
     };
-    emit(name, def, { duration: Number.isFinite(current.duration) ? current.duration : null });
+    emit(name, def, {
+      duration: Number.isFinite(current.duration) ? current.duration : null,
+      reach: current.reach ? { x: current.reach.x, y: current.reach.y, z: current.reach.z } : null,
+      reachWindow: current.reach ? def.reach.window : null
+    });
     return true;
   }
 
@@ -818,6 +846,27 @@ export function createPlayerActions({ camera, appearance = null } = {}) {
     arm.position.set(s.p[0], s.p[1], s.p[2]);
     tmp.set(s.r[0], s.r[1], s.r[2]);
     arm.rotation.copy(tmp);
+  }
+
+  const reachLocal = new THREE.Vector3();
+  const reachOffset = new THREE.Vector3();
+  /** Shift the keyed hand so its touch moment lands on the real point (camera space). */
+  function applyReach(cur, t, right, left) {
+    const w = reachEnvelope(t, cur.def.reach.window);
+    if (w <= 0) return;
+    rig.updateWorldMatrix(true, false);
+    rig.worldToLocal(reachLocal.copy(cur.reach));
+    // The keyed pose places the palm; the fingers touch a little further on.
+    const len = reachLocal.length();
+    if (len > 1e-4) reachLocal.multiplyScalar(Math.max(0, len - REACH_FINGER) / len);
+    reachLocal.x = THREE.MathUtils.clamp(reachLocal.x, REACH_BOX.min[0], REACH_BOX.max[0]);
+    reachLocal.y = THREE.MathUtils.clamp(reachLocal.y, REACH_BOX.min[1], REACH_BOX.max[1]);
+    reachLocal.z = THREE.MathUtils.clamp(reachLocal.z, REACH_BOX.min[2], REACH_BOX.max[2]);
+    const touch = sample(cur.def.keys, cur.def.reach.at, 'R', cur.def.both).p;
+    reachOffset.set(reachLocal.x - touch[0], reachLocal.y - touch[1], reachLocal.z - touch[2]);
+    if (reachOffset.length() > REACH_MAX_SHIFT) reachOffset.setLength(REACH_MAX_SHIFT);
+    for (let i = 0; i < 3; i++) right.p[i] += reachOffset.getComponent(i) * w;
+    if (left) for (let i = 0; i < 3; i++) left.p[i] += reachOffset.getComponent(i) * w;
   }
 
   function update(delta) {
@@ -847,6 +896,7 @@ export function createPlayerActions({ camera, appearance = null } = {}) {
       if (current) {
         const a = sample(def.keys, t, 'R', def.both);
         const b = sample(def.keys, t, 'L', def.both);
+        if (current.reach) applyReach(current, t, a, def.both ? b : null);
         R = a; L = b; targetDip = a.dip;
         propT = t;
         fingersR = fingerPose('R', handBase, t, def);

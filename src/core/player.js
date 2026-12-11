@@ -20,7 +20,10 @@ export function createPlayer(camera, scene) {
     mouseX: 0,
     mouseY: 0,
     joystickX: 0,
-    joystickY: 0
+    joystickY: 0,
+    // Set by systems/approach.js while stepping up to something: a world XZ
+    // direction and speed that stand in for the movement keys.
+    autoMove: null
   };
 
   camera.position.copy(player.position);
@@ -82,10 +85,12 @@ export function createPlayer(camera, scene) {
     }
 
     const stick = Math.hypot(this.joystickX, this.joystickY);
+    const auto = this.autoMove;
+    if (auto) move.set(auto.x, 0, auto.z);
     const hasInput = move.lengthSq() > 0;
-    this.running = hasInput && (this.keys.run || stick > 0.92);
+    this.running = !auto && hasInput && (this.keys.run || stick > 0.92);
     if (hasInput) {
-      const targetSpeed = this.running ? this.runSpeed : this.speed;
+      const targetSpeed = auto ? Math.min(this.speed, auto.speed || this.speed) : (this.running ? this.runSpeed : this.speed);
       targetVel.copy(move).normalize().multiplyScalar(targetSpeed);
     } else {
       targetVel.set(0, 0, 0);

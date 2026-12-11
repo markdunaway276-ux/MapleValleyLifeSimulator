@@ -5,6 +5,9 @@ import { FUEL } from '../systems/fuel.js';
 import { updateDoors } from '../systems/doors.js';
 import { updatePickups } from '../world/pickups.js';
 import { isIndoors, isInsideMainHouse } from '../world/rain.js';
+import * as THREE from 'three';
+import { createAttention } from '../systems/attention.js';
+import { targetInteractPoint } from '../systems/interactables.js';
 
 /**
  * The frame loop. Order matters: clock, then whoever moves the player
@@ -15,6 +18,40 @@ import { isIndoors, isInsideMainHouse } from '../world/rain.js';
 export function startLoop(g) {
   const { mode, clock, player, scene, quality } = g;
   let lastTime = performance.now();
+
+  // Third-person head: what you just used (interact.js sets g.interactFocus), else a glance at
+  // nearby people, the pet, passing cars or the thing you could use (Settings > Character).
+  const attention = createAttention();
+  const lookCandidates = [];
+  const lookPoint = new THREE.Vector3();
+  function lookAround(delta, allowed) {
+    const focus = g.interactFocus;
+    if (focus && focus.until > performance.now() / 1000) return { x: focus.look.x, y: focus.look.y, z: focus.look.z };
+    const body = g.playerBody && g.playerBody.group;
+    const on = g.settings?.get?.().character?.headLook !== false;
+    if (!allowed || !on || !body) { attention.reset(); return null; }
+    lookCandidates.length = 0;
+    for (const n of g.npcs?.list || []) {
+      if (!n || n.group?.visible === false) continue;
+      const p = n.position;
+      lookCandidates.push({ id: 'npc:' + n.id, x: p.x, y: (p.y || 0) + 1.55, z: p.z, interest: 1 });
+    }
+    const pet = g.petActor?.group;
+    if (pet && pet.visible !== false) {
+      pet.getWorldPosition(lookPoint);
+      lookCandidates.push({ id: 'pet', x: lookPoint.x, y: lookPoint.y + 0.3, z: lookPoint.z, interest: 0.8 });
+    }
+    for (const c of scene.userData.traffic?.cars || []) {
+      if (!c.group || c.group.visible === false || (c.curSpeed || 0) < 1) continue;
+      lookCandidates.push({ id: 'car:' + c.id, x: c.group.position.x, y: 1.0, z: c.group.position.z, interest: 0.75, hold: true });
+    }
+    const usable = g.prompt?.lastTarget?.();
+    if (usable && usable.userData?.kind !== 'npc') {
+      targetInteractPoint(usable, lookPoint);
+      lookCandidates.push({ id: 'use:' + usable.uuid, x: lookPoint.x, y: lookPoint.y, z: lookPoint.z, interest: 0.6, hold: true });
+    }
+    return attention.update(delta, { x: body.position.x, z: body.position.z, yaw: body.rotation.y }, lookCandidates);
+  }
 
   function frame() {
     requestAnimationFrame(frame);
@@ -37,10 +74,16 @@ export function startLoop(g) {
     const prevY = player.position.y;
     const prevZ = player.position.z;
     const inCutscene = !!g.cutscene?.isActive?.();
+    // Stepping up only happens while walking: a cutscene, the car or a seat ends it.
+    if (g.approach?.isActive() && (!started || inCutscene || mode.driving() || mode.sitting())) g.approach.cancel();
     if (started && !inCutscene) {
       if (mode.driving()) g.car.update(delta, { blocked: mode.uiBlocked() });
       else if (mode.sitting()) g.sitter.update(delta, { blocked: mode.uiBlocked() });
-      else player.update(delta);
+      else {
+        // Stepping up to something you used (interact.js): stands in for the movement keys.
+        g.approach?.update(delta);
+        player.update(delta);
+      }
     }
     const moveDx = player.position.x - prevX;
     const moveDy = player.position.y - prevY;
@@ -73,7 +116,7 @@ export function startLoop(g) {
       indoor: indoorNow,
       cold: tempF <= 42 || snowfall >= 0.25,
       snowCover,
-      lookTarget: talkPos ? { x: talkPos.x, y: 1.55, z: talkPos.z } : null,
+      lookTarget: talkPos ? { x: talkPos.x, y: 1.55, z: talkPos.z } : lookAround(delta, isThirdNow && !drivingNow && !mode.sitting()),
       talkingId,
       energy: energyNow,
       moveDy,

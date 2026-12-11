@@ -8,6 +8,17 @@
 
 export const CHANGELOG = [
   {
+    version: '0.38',
+    date: '2026-12-11',
+    title: 'Your Character Steps Up, Reaches and Looks Around',
+    notes: [
+      'Step up to things: use a door, button or item from a little way off and your character walks the last step or two to line up, then acts. Any movement key cancels the step. If something is in the way, you act from where you stand, as before.',
+      'Reach for the real spot: hands now go to the actual door handle, button, keys or item, in first and third person, instead of the same fixed spot every time.',
+      'Look around (third person): your character turns their head toward what you are using, and glances at nearby neighbours, the pet, passing cars and things you can use.',
+      'Each of these can be switched off in the new Settings > Character tab (on narrow phone screens the Settings tabs now wrap onto two rows so every label fits). Your saves are not affected.'
+    ]
+  },
+  {
     version: '0.37',
     date: '2026-12-10',
     title: 'Interactive 3D Leaf Cleanup Mini-Game for Walt & June',
