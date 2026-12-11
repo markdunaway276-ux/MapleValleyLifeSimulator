@@ -565,7 +565,9 @@ export function attachPlayerRig(body, { shadows, appearance }) {
     stillFor = moving ? 0 : stillFor + dt;
     // Walking away ends a one-off action; jobs keep you in place anyway.
     if (acting) acting.left -= seconds;
-    const busy = acting && acting.left > 0 && lift < 0.05 && !(moving && !acting.loop);
+    // Always a real boolean: three.js only hides an object whose visible is exactly false,
+    // so a null here once left the drink cup showing between the feet in third person.
+    const busy = !!acting && acting.left > 0 && lift < 0.05 && !(moving && !acting.loop);
     if (!busy) acting = null;
     if (fpHideHold > 0) fpHideHold = Math.max(0, fpHideHold - dt);
     if (busy || carrying) fpHideHold = Math.max(fpHideHold, 0.25);
@@ -794,7 +796,7 @@ export function attachPlayerRig(body, { shadows, appearance }) {
       body.group.worldToLocal(midHands);
       shoppingBag.position.set(midHands.x, midHands.y + 0.02, midHands.z);
     }
-    const holdDrink = showThirdProps && busy && acting?.key === 'eat';
+    const holdDrink = !!(showThirdProps && busy && acting?.key === 'eat');
     drinkCup.visible = holdDrink;
     if (holdDrink) {
       right.hand.getWorldPosition(origin);

@@ -8,6 +8,17 @@
 
 export const CHANGELOG = [
   {
+    version: '0.39.1',
+    date: '2026-12-11',
+    title: 'Small Fixes: Hair, Kyle\'s Note, Floating Cup and Sam',
+    notes: [
+      'Your character\'s hair now fits their head. The old blocky hair sat low like an ill-fitting hat with a block on top; the new short cut follows the shape of the scalp and moves with the head.',
+      'Closing Kyle\'s folded note no longer opens the pause menu, and you can\'t walk off while the note is on screen. On desktop, mouse look comes straight back when you close it.',
+      'Fixed a small coffee cup that floated between your character\'s feet in third person.',
+      'Sam no longer gets stuck on the vending machine on his way to knock on your door after you read the note: he follows the sidewalk around it.'
+    ]
+  },
+  {
     version: '0.39',
     date: '2026-12-11',
     title: 'Feet on the Ground, Footsteps on the Beat',

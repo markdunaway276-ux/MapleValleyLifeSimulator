@@ -6,6 +6,7 @@ import { STORY_NPCS } from '../data/npcs.js';
 import { toggleDoor } from '../systems/doors.js';
 import { DESK_CENTER } from '../world/interior.js';
 import { placeGltfProp } from '../world/modelProps.js';
+import { requestPointerLock } from '../core/pointerLock.js';
 
 /**
  * Day One: the move-in story for a new game, then a short tutorial.
@@ -390,6 +391,10 @@ export function createDayOne(g, saveData, beginPlay) {
   box3Props.add(notePaper);
 
   let noteClosedAt = 0;
+  let noteOpen = false;
+  // Counted as an open menu: the pause menu does not read the released mouse as "pause",
+  // and movement and the interact prompt wait while the note is on screen.
+  g.mode?.attach?.({ note: { isOpen: () => noteOpen } });
   function openKyleNoteModal() {
     if (typeof document === 'undefined') return;
     if (performance.now() - noteClosedAt < 250) return;
@@ -428,8 +433,11 @@ export function createDayOne(g, saveData, beginPlay) {
       const close = (e) => {
         if (e) { e.preventDefault?.(); e.stopPropagation?.(); }
         noteClosedAt = performance.now();
+        noteOpen = false;
         modal.hidden = true;
         modal.style.display = 'none';
+        window.dispatchEvent(new Event('note-close'));
+        if (!g.isMobile && g.renderer?.domElement) requestPointerLock(g.renderer.domElement);
         window.setTimeout(triggerSamDoorKnock, 500);
       };
       closeBtn.addEventListener('click', close);
@@ -446,8 +454,10 @@ export function createDayOne(g, saveData, beginPlay) {
       modal.append(card);
       document.body.append(modal);
     }
+    noteOpen = true;
     modal.hidden = false;
     modal.style.display = 'flex';
+    window.dispatchEvent(new Event('note-open'));
   }
 
   keepsakes.add(box1Props, box2Props, box3Props);
@@ -624,6 +634,7 @@ export function createDayOne(g, saveData, beginPlay) {
       enabled: () => box3Props.visible }
   );
 
+  const SAM_DOOR_LANE_Z = -3.5;
   let samKnocked = false;
   function triggerSamDoorKnock() {
     if (samKnocked || greeted.has('sam')) return;
@@ -638,7 +649,11 @@ export function createDayOne(g, saveData, beginPlay) {
     };
     const sam = g.npcs?.list?.find?.((n) => n && n.id === 'sam');
     if (sam && typeof sam.walkTo === 'function') {
+      // Along the open curb side of the sidewalk (clear of the vending machine and the
+      // lamp post), then up to the door.
+      const lane = SAM_DOOR_LANE_Z;
       sam.walkTo(0.0, -4.55, {
+        via: [{ x: sam.position.x, z: lane }, { x: 0.0, z: lane }],
         speed: 1.55,
         endYaw: 0,
         holdUntilTalked: true,

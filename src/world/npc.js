@@ -246,9 +246,12 @@ export function createNpc(def, { scene, shadows = false } = {}) {
 
   let walkTarget = null;
   let waitingAtDoor = false;
-  function walkTo(tx, tz, { speed = 1.05, endYaw = null, holdUntilTalked = false, onArrive = null } = {}) {
+  // `via` lists points to pass through first ({x, z}), so a scripted walk can follow the
+  // sidewalk around street furniture instead of cutting a straight line into it.
+  function walkTo(tx, tz, { speed = 1.05, endYaw = null, holdUntilTalked = false, onArrive = null, via = null } = {}) {
     waitingAtDoor = false;
-    walkTarget = { x: tx, z: tz, speed, endYaw, holdUntilTalked, onArrive };
+    const legs = Array.isArray(via) ? via.filter((p) => p && Number.isFinite(p.x) && Number.isFinite(p.z)) : [];
+    walkTarget = { x: tx, z: tz, speed, endYaw, holdUntilTalked, onArrive, via: legs, stuckFor: 0 };
   }
 
   function update(dt, ctx = {}) {
@@ -265,14 +268,31 @@ export function createNpc(def, { scene, shadows = false } = {}) {
 
     // Scripted walk-aside or visit destination (e.g. Rita stepping off the path, or Sam walking up to knock).
     if (walkTarget && !talking) {
-      const dx = walkTarget.x - x;
-      const dz = walkTarget.z - z;
+      const leg = walkTarget.via && walkTarget.via.length ? walkTarget.via[0] : walkTarget;
+      const dx = leg.x - x;
+      const dz = leg.z - z;
       const distance = Math.hypot(dx, dz);
       const speed = walkTarget.speed || 1.05;
+      if (leg !== walkTarget && distance <= 0.25) {
+        walkTarget.via.shift();
+        walkTarget.stuckFor = 0;
+        return;
+      }
       if (distance > 0.08) {
         const fraction = Math.min(1, (speed * seconds) / distance);
-        yaw = yawToward(x, z, walkTarget.x, walkTarget.z);
+        yaw = yawToward(x, z, leg.x, leg.z);
+        const bx = x;
+        const bz = z;
         moveTo(x + dx * fraction, z + dz * fraction, player);
+        // Blocked (by something solid, not the player standing in the way): skip to the
+        // next point after a moment rather than walking on the spot forever.
+        const blockedByPlayer = px != null && Math.hypot(px - x, pz - z) < 1.0;
+        const progressed = Math.hypot(x - bx, z - bz) > speed * seconds * 0.25;
+        walkTarget.stuckFor = progressed || blockedByPlayer ? 0 : walkTarget.stuckFor + seconds;
+        if (walkTarget.stuckFor > 1.2 && leg !== walkTarget) {
+          walkTarget.via.shift();
+          walkTarget.stuckFor = 0;
+        }
         mode = 'walk';
         phase += seconds * speed * 10;
         applyPose(model ? 0 : Math.abs(Math.sin(phase)) * 0.04);

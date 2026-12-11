@@ -224,6 +224,152 @@ function buildBackpack(accentHex, shadows) {
   return g;
 }
 
+// Short hair cut from the character's own scalp: the head's skin triangles above a
+// hairline, pushed out a few millimetres along their normals, so the hair follows the
+// real skull instead of sitting on it like a helmet. Built once per body, in the head
+// bone's space. Returns null when the body has no skinned head we can read.
+const HAIR_LIFT = 0.0055;
+const HAIR_VOLUME = 0.009;
+const _v = new THREE.Vector3();
+const _n = new THREE.Vector3();
+
+/** Hairline height above eye level, by how far forward (+) or back (-) of the head centre. */
+export function hairlineAt(forward) {
+  const points = [[-0.07, -0.075], [-0.02, 0.004], [0.03, 0.016], [0.07, 0.048], [0.12, 0.05]];
+  if (forward <= points[0][0]) return points[0][1];
+  for (let i = 1; i < points.length; i++) {
+    const [f1, h1] = points[i];
+    if (forward <= f1) {
+      const [f0, h0] = points[i - 1];
+      return h0 + (h1 - h0) * ((forward - f0) / (f1 - f0));
+    }
+  }
+  return points[points.length - 1][1];
+}
+
+function boneIndex(mesh, bone) {
+  return mesh.skeleton ? mesh.skeleton.bones.indexOf(bone) : -1;
+}
+
+function buildFittedHair(root, headBone, hairHex, shadows) {
+  let skin = null;
+  let eyes = null;
+  root.traverse((o) => {
+    if (!o.isSkinnedMesh) return;
+    if (!eyes && /^eyes?$/i.test(o.name)) eyes = o;
+    if (!skin && /body|skin/i.test(`${o.name} ${o.material?.name || ''}`) && boneIndex(o, headBone) >= 0) skin = o;
+  });
+  if (!skin || !eyes || boneIndex(eyes, headBone) < 0) return null;
+  const pos = skin.geometry.getAttribute('position');
+  const nor = skin.geometry.getAttribute('normal');
+  const index = skin.geometry.getIndex();
+  if (!pos || !nor || !index) return null;
+
+  // Everything below is in the skeleton's bind space (bindMatrix × vertex), where the
+  // head bone's inverse bind matrix takes us into the head bone's own space.
+  const toHead = skin.skeleton.boneInverses[boneIndex(skin, headBone)].clone().multiply(skin.bindMatrix);
+  const toBind = skin.bindMatrix;
+  const normalToHead = new THREE.Matrix3().getNormalMatrix(toHead);
+  const normalToBind = new THREE.Matrix3().getNormalMatrix(toBind);
+
+  const headCentre = new THREE.Vector3().setFromMatrixPosition(
+    skin.skeleton.boneInverses[boneIndex(skin, headBone)].clone().invert());
+  const eyeBox = new THREE.Box3();
+  const ep = eyes.geometry.getAttribute('position');
+  for (let i = 0; i < ep.count; i++) eyeBox.expandByPoint(_v.fromBufferAttribute(ep, i).applyMatrix4(eyes.bindMatrix));
+  const eyeCentre = eyeBox.getCenter(new THREE.Vector3());
+  const forward = new THREE.Vector3(eyeCentre.x - headCentre.x, 0, eyeCentre.z - headCentre.z);
+  if (forward.lengthSq() < 1e-6) return null;
+  forward.normalize();
+
+  // How far above the hairline each vertex is (negative: bare skin). Head vertices only.
+  let topY = -Infinity;
+  const above = new Float32Array(pos.count).fill(-1);
+  for (let i = 0; i < pos.count; i++) {
+    _v.fromBufferAttribute(pos, i).applyMatrix4(toBind);
+    const dx = _v.x - headCentre.x;
+    const dz = _v.z - headCentre.z;
+    if (Math.hypot(dx, dz) > 0.17 || _v.y < eyeCentre.y - 0.12) continue;
+    const f = dx * forward.x + dz * forward.z;
+    above[i] = _v.y - eyeCentre.y - hairlineAt(f);
+    if (above[i] > 0 && _v.y > topY) topY = _v.y;
+  }
+
+  const positions = [];
+  const normals = [];
+  const indices = [];
+  const remap = new Map();
+  const _p = new THREE.Vector3();
+  const _q = new THREE.Vector3();
+  const emit = (p, n) => {
+    const bindY = _q.copy(p).applyMatrix4(toBind).y;
+    const bindNy = _q.copy(n).applyMatrix3(normalToBind).normalize().y;
+    const crown = THREE.MathUtils.smoothstep(bindY, eyeCentre.y + 0.03, topY);
+    // Volume grows toward the crown and only outward/upward, so the sides stay close.
+    const lift = HAIR_LIFT + HAIR_VOLUME * crown * Math.max(0.35, bindNy);
+    _p.copy(p).applyMatrix4(toHead);
+    _q.copy(n).applyMatrix3(normalToHead).normalize();
+    _p.addScaledVector(_q, lift);
+    positions.push(_p.x, _p.y, _p.z);
+    normals.push(_q.x, _q.y, _q.z);
+    return positions.length / 3 - 1;
+  };
+  const corner = (i) => {
+    let k = remap.get(i);
+    if (k == null) {
+      k = emit(new THREE.Vector3().fromBufferAttribute(pos, i), new THREE.Vector3().fromBufferAttribute(nor, i));
+      remap.set(i, k);
+    }
+    return k;
+  };
+  // A point on the hairline between a kept and a cut corner (shared by both triangles on that edge).
+  const edges = new Map();
+  const cut = (a, b) => {
+    const key = a < b ? a + ':' + b : b + ':' + a;
+    let k = edges.get(key);
+    if (k == null) {
+      const t = above[a] / (above[a] - above[b]);
+      const p = new THREE.Vector3().fromBufferAttribute(pos, a).lerp(new THREE.Vector3().fromBufferAttribute(pos, b), t);
+      const n = new THREE.Vector3().fromBufferAttribute(nor, a).lerp(new THREE.Vector3().fromBufferAttribute(nor, b), t).normalize();
+      k = emit(p, n);
+      edges.set(key, k);
+    }
+    return k;
+  };
+  for (let t = 0; t < index.count; t += 3) {
+    const tri = [index.getX(t), index.getX(t + 1), index.getX(t + 2)];
+    const inside = tri.map((i) => above[i] >= 0);
+    const count = inside[0] + inside[1] + inside[2];
+    if (count === 0) continue;
+    if (count === 3) { indices.push(corner(tri[0]), corner(tri[1]), corner(tri[2])); continue; }
+    // Clip the triangle along the hairline, keeping its winding.
+    const poly = [];
+    for (let j = 0; j < 3; j++) {
+      const a = tri[j];
+      const b = tri[(j + 1) % 3];
+      if (inside[j]) poly.push(corner(a));
+      if (inside[j] !== inside[(j + 1) % 3]) poly.push(cut(a, b));
+    }
+    for (let j = 1; j + 1 < poly.length; j++) indices.push(poly[0], poly[j], poly[j + 1]);
+  }
+  if (indices.length < 60) return null;
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geo.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
+  geo.setIndex(indices);
+  const mat = new THREE.MeshStandardMaterial({
+    color: hairHex, roughness: 0.86, metalness: 0,
+    side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1
+  });
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.name = 'acc-fitted-hair';
+  mesh.userData.isAccessory = true;
+  mesh.castShadow = !!shadows;
+  mesh.frustumCulled = false;
+  return mesh;
+}
+
 function buildStyledHair(hairHex, shadows) {
   const g = new THREE.Group();
   g.name = 'acc-foundation-hair';
@@ -274,7 +420,7 @@ export function attachAccessories(root, accessoryId, { shirtColor = '#4a90d9', h
   if (headBone && isFoundation && !wearingHat) {
     const hairMount = new THREE.Group();
     hairMount.name = 'maple-hair-mount';
-    hairMount.add(buildStyledHair(hairColor, shadows));
+    hairMount.add(buildFittedHair(root, headBone, hairColor, shadows) || buildStyledHair(hairColor, shadows));
     headBone.add(hairMount);
     headAccessories.push(hairMount);
   }

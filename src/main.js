@@ -849,6 +849,7 @@ if (!isMobile) {
     'debug-modal-open', 'debug-modal-close',
     'phone-open', 'phone-close',
     'dialogue-open', 'dialogue-close',
+    'note-open', 'note-close',
     'pause-open', 'pause-close',
     'sleep-start', 'sleep-end',
     'work-start', 'work-end'

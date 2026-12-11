@@ -10,7 +10,7 @@
  *   'walking'   on foot (the default)
  *
  * Menus (any number, on top of the activity): 'inventory', 'phone',
- * 'dialogue', 'debug' (the Debug menu or the F9 markup dialog), 'pause'
+ * 'dialogue', 'cooking', 'note' (a paper note being read), 'debug' (the Debug menu or the F9 markup dialog), 'pause'
  * (the pause menu: the frame loop freezes the world while it is open). The bag,
  * phone and Debug menu can be open while driving or sitting.
  *
@@ -31,7 +31,7 @@ export const ACTIVITY = Object.freeze({
   WALKING: 'walking'
 });
 
-export const MENUS = Object.freeze(['inventory', 'phone', 'dialogue', 'cooking', 'debug', 'pause']);
+export const MENUS = Object.freeze(['inventory', 'phone', 'dialogue', 'cooking', 'note', 'debug', 'pause']);
 
 export function createPlayerMode({ isStarted = () => true } = {}) {
   const parts = {
@@ -43,6 +43,7 @@ export function createPlayerMode({ isStarted = () => true } = {}) {
     phone: null,
     dialogue: null,
     cooking: null,
+    note: null,
     debug: null,
     pause: null
   };

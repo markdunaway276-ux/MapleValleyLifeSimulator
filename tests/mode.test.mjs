@@ -89,3 +89,15 @@ test('systems not attached yet count as "not doing that"', () => {
   assert.equal(unstarted.uiBlocked(), true);
   assert.equal(unstarted.hudVisible(), false);
 });
+
+test('a paper note being read counts as an open menu, so the released mouse does not open the pause menu', () => {
+  const mode = createPlayerMode({ isStarted: () => true });
+  let reading = false;
+  mode.attach({ note: { isOpen: () => reading } });
+  assert.equal(mode.menuOpen({ except: 'pause' }), false);
+  reading = true;
+  assert.equal(mode.menuOpen({ except: 'pause' }), true, 'pause cannot open over the note');
+  assert.equal(mode.uiBlocked(), true, 'no walking while reading');
+  reading = false;
+  assert.equal(mode.uiBlocked(), false);
+});
