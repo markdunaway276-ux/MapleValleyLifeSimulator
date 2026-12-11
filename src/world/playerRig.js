@@ -346,6 +346,21 @@ export function attachPlayerRig(body, { shadows, appearance }) {
     motionQ.setFromAxisAngle(axis, angle);
     bone.quaternion.multiply(motionQ);
   }
+  const armTarget = new THREE.Vector3();
+  const armOffset = new THREE.Vector3();
+  const armPole = new THREE.Vector3();
+  const armBodyQ = new THREE.Quaternion();
+  /** Put the hand at shoulder + (ox, oy, oz) in body space; the elbow bends toward the pole (body space). */
+  function armTo(upper, lower, hand, ox, oy, oz, px, py, pz, weight = 1) {
+    if (!upper || !lower || !hand) return;
+    model.object.updateMatrixWorld(true);
+    body.group.getWorldQuaternion(armBodyQ);
+    upper.getWorldPosition(armTarget);
+    armOffset.set(ox, oy, oz).applyQuaternion(armBodyQ);
+    armTarget.add(armOffset);
+    armPole.set(px, py, pz).normalize().applyQuaternion(armBodyQ);
+    solveTwoBoneIK(upper, lower, hand, armTarget, { weight, pole: armPole });
+  }
   function lowestFootY() {
     model.object.updateMatrixWorld(true);
     const l = leftFoot.getWorldPosition(footLow).y;
@@ -772,7 +787,8 @@ export function attachPlayerRig(body, { shadows, appearance }) {
     lookYaw = THREE.MathUtils.lerp(lookYaw, wantYaw, lookAlpha);
     lookPitch = THREE.MathUtils.lerp(lookPitch, wantPitch, lookAlpha);
     const headYaw = lookYaw + fidget.headYaw;
-    const headPitch = lookPitch + fidget.headPitch;
+    // On this body +X tips the head down, while the look sources above use "positive = up".
+    const headPitch = -lookPitch + fidget.headPitch;
     if (headBone && !rigFirstPerson && (Math.abs(headYaw) > 0.005 || Math.abs(headPitch) > 0.005 || Math.abs(fidget.headRoll) > 0.005)) {
       lookEuler.set(headPitch, headYaw, fidget.headRoll, 'YXZ');
       lookQ.setFromEuler(lookEuler);
@@ -782,23 +798,16 @@ export function attachPlayerRig(body, { shadows, appearance }) {
     // 5) Arm poses: rain umbrella, shopping bag, cold arm-hug, fishing rod cast/reel, greeting wave & 3P phone hold.
     const holdUmbrella = showThirdProps && !!ctx.raining && !ctx.indoor && !seated && !carrying;
     const holdShopBag = showThirdProps && shopBagTimer > 0 && !seated && !carrying && !holdUmbrella;
-    if (holdUmbrella && leftArmBone && leftLowerArm) {
-      sitBendQ.setFromAxisAngle(sitAxisX, -0.68);
-      leftArmBone.quaternion.multiply(sitBendQ);
-      sitBendQ.setFromAxisAngle(sitAxisX, -0.82);
-      leftLowerArm.quaternion.multiply(sitBendQ);
-    } else if (holdShopBag && leftArmBone && leftLowerArm) {
-      sitBendQ.setFromAxisAngle(sitAxisX, -0.22);
-      leftArmBone.quaternion.multiply(sitBendQ);
-      sitBendQ.setFromAxisAngle(sitAxisX, -0.35);
-      leftLowerArm.quaternion.multiply(sitBendQ);
-    } else if (coldShiver && !holdUmbrella && leftArmBone && rightArmBone && leftLowerArm && right.lower) {
-      sitBendQ.setFromAxisAngle(sitAxisX, -0.32);
-      leftArmBone.quaternion.multiply(sitBendQ);
-      rightArmBone.quaternion.multiply(sitBendQ);
-      sitBendQ.setFromAxisAngle(sitAxisX, -0.55);
-      leftLowerArm.quaternion.multiply(sitBendQ);
-      right.lower.quaternion.multiply(sitBendQ);
+    // Held poses place the hand with two-bone IK at a spot measured from the shoulder in body space
+    // (x = the body's right, y = up, z = backward), so they read the same on every body.
+    if (holdUmbrella && leftArmBone && leftLowerArm && leftHand) {
+      armTo(leftArmBone, leftLowerArm, leftHand, 0.1, -0.16, -0.24, -0.6, -1, 0.3);
+    } else if (holdShopBag && leftArmBone && leftLowerArm && leftHand) {
+      armTo(leftArmBone, leftLowerArm, leftHand, -0.05, -0.5, -0.1, -0.4, -1, 0.4);
+    } else if (coldShiver && !holdUmbrella && leftArmBone && rightArmBone && leftLowerArm && right.lower && leftHand) {
+      // Arms wrapped round the chest, each hand on the other arm.
+      armTo(leftArmBone, leftLowerArm, leftHand, 0.27, -0.24, -0.13, -0.5, -1, 0.2);
+      armTo(rightArmBone, right.lower, right.hand, -0.27, -0.2, -0.15, 0.5, -1, 0.2);
     }
 
     const holdFishing = showThirdProps && fishTimer > 0 && !seated && !carrying;
@@ -806,17 +815,23 @@ export function attachPlayerRig(body, { shadows, appearance }) {
     const waving = showThirdProps && waveTimer > 0 && !seated && !carrying && !holdFishing && !phoneOpen && !busy;
 
     if (holdFishing && rightArmBone && right.lower) {
-      // Smooth overhead cast (first 0.55s) -> steady hold & reel motion.
+      // Hand back over the shoulder, a forward flick (first 0.55s), then a steady hold & reel bob.
       const u = THREE.MathUtils.clamp(1 - fishTimer / 2.2, 0, 1);
-      const castPitch = u < 0.25
-        ? THREE.MathUtils.lerp(-0.4, -1.65, u / 0.25)
-        : u < 0.45
-          ? THREE.MathUtils.lerp(-1.65, -0.75, (u - 0.25) / 0.20)
-          : -0.75 + Math.sin(idleClock * 5) * 0.05;
-      sitBendQ.setFromAxisAngle(sitAxisX, castPitch);
-      rightArmBone.quaternion.multiply(sitBendQ);
-      sitBendQ.setFromAxisAngle(sitAxisX, -0.45);
-      right.lower.quaternion.multiply(sitBendQ);
+      const lerp = THREE.MathUtils.lerp;
+      let fy; let fz;
+      if (u < 0.25) {
+        const k = u / 0.25;
+        fy = lerp(-0.2, 0.2, k);
+        fz = lerp(-0.25, 0.04, k);
+      } else if (u < 0.45) {
+        const k = (u - 0.25) / 0.2;
+        fy = lerp(0.2, -0.12, k);
+        fz = lerp(0.04, -0.4, k);
+      } else {
+        fy = -0.12 + Math.sin(idleClock * 5) * 0.015;
+        fz = -0.4;
+      }
+      armTo(rightArmBone, right.lower, right.hand, -0.04, fy, fz, 0.6, -1, 0.3);
     } else if (waving && rightArmBone && right.lower) {
       const w = Math.sin(Math.min(1, waveTimer / 1.15) * Math.PI);
       sitBendQ.setFromAxisAngle(sitAxisZ, -1.05 * w);
@@ -824,10 +839,8 @@ export function attachPlayerRig(body, { shadows, appearance }) {
       sitBendQ.setFromAxisAngle(sitAxisZ, (-0.75 + Math.sin(idleClock * 13) * 0.34) * w);
       right.lower.quaternion.multiply(sitBendQ);
     } else if (holdHeldPhone && rightArmBone && right.lower) {
-      sitBendQ.setFromAxisAngle(sitAxisX, -0.72);
-      rightArmBone.quaternion.multiply(sitBendQ);
-      sitBendQ.setFromAxisAngle(sitAxisX, -0.95);
-      right.lower.quaternion.multiply(sitBendQ);
+      // Phone in front of the chest, below the chin, where the lowered head looks.
+      armTo(rightArmBone, right.lower, right.hand, -0.12, -0.3, -0.26, 0.6, -1, 0.4);
     }
 
     // 5b) Arms for the new motions (Round 4), only on an arm that isn't already busy:

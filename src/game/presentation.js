@@ -4,7 +4,7 @@ import { HIDDEN_FROM_FP_LAYER } from '../world/playerBody.js';
 import { addPhoneGrip } from './phoneGrip.js';
 import { attachPhoneHand } from './phoneHand.js';
 import { loadGltf } from '../world/gltf.js';
-import { createThirdCamera } from '../systems/thirdCamera.js';
+import { createThirdCamera, freeFraction, CAMERA } from '../systems/thirdCamera.js';
 
 const RAISE_SECONDS = 0.42;
 const FOCUS_SECONDS = 0.28;
@@ -75,6 +75,9 @@ function makeHandset() {
   }
   return { phone, screen };
 }
+
+/** Collider ids of furniture lower than a seated third-person camera. */
+const LOW_FURNITURE = /(sofa|table|chair|bench|bed|nightstand|toilet|desk)/i;
 
 export function createPresentation({ camera, scene, mode, playerBody, actionRig, settings = null }) {
   const arm = playerBody.arm;
@@ -361,13 +364,30 @@ body.mobile #hud-camera-view {
         const delta = lastDraw ? (now - lastDraw) / 1000 : 1 / 60;
         const prefs = charPrefs();
         thirdCam.setShoulder(prefs.leftShoulder ? -1 : 1);
+        // Seated, the eye is inside the seat's own collider, and the camera sits above the
+        // furniture around it: only walls (and the like) stop it.
+        const world = scene.userData.colliders;
+        const seatHit = mode.sitting() && world ? world.overlaps(eye.x, eye.z, 0.3) : null;
+        const camOverlaps = seatHit
+          ? (x, z, r) => world.overlaps(x, z, r, (c) => c === seatHit || LOW_FURNITURE.test(c.id || ''))
+          : world?.overlaps;
         const placed = thirdCam.update({
           eye, yaw, pitch, delta,
-          overlaps: scene.userData.colliders?.overlaps,
+          overlaps: camOverlaps,
           slide: prefs.cameraSlide !== false,
           autoShoulder: prefs.autoShoulder !== false
         });
-        if (placed.active) {
+        const frontReach = !placed.active && seatHit
+          ? 2.1 * freeFraction(camOverlaps, eye.x, eye.z, -Math.sin(yaw), -Math.cos(yaw), 2.1, CAMERA.probe, 18)
+          : 0;
+        if (!placed.active && frontReach > 0.9) {
+          // No room behind the seat (a sofa against the wall): look back at yourself from in front.
+          inThird = true;
+          offset.set(-Math.sin(yaw) * frontReach, 0.32 - Math.sin(pitch) * 0.4, -Math.cos(yaw) * frontReach);
+          camera.position.addScaledVector(offset, 1 - THREE.MathUtils.smoothstep(focus, 0, 1));
+          camera.lookAt(aim.set(eye.x, eye.y - 0.3, eye.z));
+          if (focus < 0.75) camera.layers.enable(HIDDEN_FROM_FP_LAYER);
+        } else if (placed.active) {
           inThird = true;
           offset.set(placed.offset.x, placed.offset.y, placed.offset.z);
           aim.set(placed.aim.x, placed.aim.y, placed.aim.z);
@@ -390,6 +410,9 @@ body.mobile #hud-camera-view {
     const fpActionActive = !isThirdActive && !!(actionRig && (actionRig.visible || actionRig.userData?.active || Math.abs(actionRig.userData?.dip || 0) > 0.004));
     first.phone.visible = raise > 0 && (!inThird || focus >= 0.75);
     third.phone.visible = raise > 0 && isThirdActive;
+    // Seated, the body is hidden for the first-person view; in third person you see yourself sit.
+    const bodyWasVisible = playerBody.group.visible;
+    if (isThirdActive && mode.sitting()) playerBody.group.visible = true;
     const usingRig = playerBody.showRig(true, { firstPerson: !isThirdActive, fpActionActive });
     const mount = (usingRig && isThirdActive) ? playerBody.rigSocket : wrist;
     if (third.phone.parent !== mount) mount.add(third.phone);
@@ -402,6 +425,7 @@ body.mobile #hud-camera-view {
       render();
     } finally {
       playerBody.showRig(true, { firstPerson: true, fpActionActive });
+      playerBody.group.visible = bodyWasVisible;
       if (actionRig) actionRig.visible = actionsVisible;
       camera.position.copy(eye);
       camera.quaternion.copy(orientation);

@@ -82,7 +82,7 @@ export function startLoop(g) {
     if (g.approach?.isActive() && (!started || inCutscene || mode.driving() || mode.sitting())) g.approach.cancel();
     if (started && !inCutscene) {
       if (mode.driving()) g.car.update(delta, { blocked: mode.uiBlocked() });
-      else if (mode.sitting()) g.sitter.update(delta, { blocked: mode.uiBlocked() });
+      else if (mode.sitting() || g.sitter.isRising?.()) g.sitter.update(delta, { blocked: mode.uiBlocked() });
       else {
         // Stepping up to something you used (interact.js): stands in for the movement keys.
         g.approach?.update(delta);

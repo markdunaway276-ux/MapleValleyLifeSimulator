@@ -253,7 +253,8 @@ const sitter = createSit({
   camera,
   needs,
   isStarted: () => mode.canAct(),
-  onSeatedChange: syncPlayerBody
+  onSeatedChange: syncPlayerBody,
+  smoothStand: () => g.settings?.get?.().character?.sitMotion !== false
 });
 if (scene.userData.seats) {
   for (let i = 0; i < scene.userData.seats.length; i++) scene.userData.seats[i].userData.sit = sitter;

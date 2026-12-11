@@ -206,8 +206,11 @@ export function createColliderWorld() {
     return collider;
   }
 
+  /** `skipId` is a collider id to leave out, or a function (collider) => true to leave it out. */
   function skipped(c, skipId) {
-    return !c || c.disabled || (skipId && c.id === skipId);
+    if (!c || c.disabled) return true;
+    if (typeof skipId === 'function') return !!skipId(c);
+    return !!(skipId && c.id === skipId);
   }
 
   function overlaps(x, z, radius = PLAYER_RADIUS, skipId) {

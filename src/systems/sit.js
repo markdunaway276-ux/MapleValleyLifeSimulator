@@ -30,6 +30,8 @@ export {
 export const SIT_RANGE = 1.7;
 export const SIT_EYE_HEIGHT = 1.1;
 export const SIT_EASE = 0.45;
+/** Seconds to rise from the seat to the spot beside it. */
+export const STAND_EASE = 0.4;
 /** Energy restored per game hour while sitting (slow; a full night's sleep still wins). */
 export const ENERGY_SIT_PER_HOUR = 5;
 export const ENERGY_SIT_PER_GAME_MINUTE = ENERGY_SIT_PER_HOUR / 60;
@@ -192,13 +194,16 @@ export function createSit({
   camera,
   needs = null,
   isStarted = () => true,
-  onSeatedChange = null
+  onSeatedChange = null,
+  smoothStand = () => true
 } = {}) {
   let seated = false;
   let current = null;
   let easeT = 1;
   let from = null;
   let to = null;
+  // Getting up: eases from the seat to the stand spot after `seated` is already false.
+  let rise = null;
 
   function object() {
     return current;
@@ -280,6 +285,7 @@ export function createSit({
     if (!def || !player || !camera) return false;
     const seatObj = obj || (scene && scene.userData && scene.userData.seats && scene.userData.seats.find((s) => s.userData && s.userData.id === def.id));
     if (seated) stand({ place: true });
+    rise = null;
     seated = true;
     current = seatObj || obj || null;
     stopKeys();
@@ -300,7 +306,7 @@ export function createSit({
     return true;
   }
 
-  function stand({ place = true } = {}) {
+  function stand({ place = true, instant = false } = {}) {
     if (!seated) return false;
     const def = currentDef();
     const spot = place ? exitSpot() : null;
@@ -311,7 +317,14 @@ export function createSit({
     from = null;
     to = null;
     stopKeys();
-    if (spot) {
+    rise = null;
+    if (spot && !instant && smoothStand && smoothStand() !== false) {
+      rise = {
+        t: 0,
+        x: player.position.x, y: player.position.y, z: player.position.z, pitch: player.rotation.x,
+        tx: spot.x, tz: spot.z
+      };
+    } else if (spot) {
       placeAt(spot.x, 1.6, spot.z, player.rotation.y, 0);
     } else {
       player.position.y = 1.6;
@@ -327,7 +340,23 @@ export function createSit({
     return spot || true;
   }
 
+  function isRising() {
+    return !!rise;
+  }
+
   function update(delta, { blocked = false } = {}) {
+    if (rise && player && camera) {
+      // Standing up: the eye lifts first, then the body steps out to the stand spot.
+      stopKeys();
+      rise.t = Math.min(1, rise.t + Math.max(0, Number(delta) || 0) / STAND_EASE);
+      const up = smoothstep(Math.min(1, rise.t / 0.7));
+      const out = smoothstep(rise.t);
+      placeAt(lerp(rise.x, rise.tx, out), lerp(rise.y, 1.6, up), lerp(rise.z, rise.tz, out), null, lerp(rise.pitch, 0, out));
+      if (!blocked) applyLook();
+      player.onGround = true;
+      if (rise.t >= 1) rise = null;
+      return;
+    }
     if (!seated || !player || !camera) return;
     stopKeys();
     if (easeT < 1 && from && to) {
@@ -373,6 +402,7 @@ export function createSit({
     update,
     applyEnergy,
     isSeated,
+    isRising,
     object,
     currentDef,
     exitSpot,

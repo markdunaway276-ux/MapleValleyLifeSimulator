@@ -8,6 +8,17 @@
 
 export const CHANGELOG = [
   {
+    version: '0.42.1',
+    date: '2026-12-11',
+    title: 'Character Fixes: Poses, Getting Up and Seated View',
+    notes: [
+      'Your character now looks down at their phone, droops their head when tired, and looks down at a shorter neighbour. Before, the head tipped the wrong way.',
+      'Holding the phone, the umbrella, a shopping bag, a fishing rod (and hugging yourself in the cold) now puts the hands in the right place: the phone in front of the chest, the umbrella close to the body, and a proper overhead cast.',
+      'Getting up from a seat now rises smoothly and steps out, instead of jumping to the spot beside it. Switch off Settings > Character > "Sit down and get up smoothly" for the old instant stand.',
+      'Third person (V or the 3P button) now works while seated: you see yourself sitting, and with a wall right behind the seat the camera looks at you from the front.'
+    ]
+  },
+  {
     version: '0.42',
     date: '2026-12-11',
     title: 'The World Reacts to You',

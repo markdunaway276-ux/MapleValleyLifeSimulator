@@ -26,12 +26,24 @@ switches and a What's New entry.
 
 ## Open issues (found while testing, not fixed yet)
 
-- Some older arm poses in `playerRig.js` (umbrella, held phone, fishing) rotate the upper
-  arm by −X, which on the foundation body's measured axes swings the arm *back*. Worth a
-  look in game (they may have been tuned for the old Quaternius body).
-- V doesn't switch to third person while seated (the 3P button might); not checked further.
 - Fallen leaves and grass tufts stay on top of settled snow (foliage.js doesn't know about
   snow). Could fade them with the snow cover.
+
+## Fixed (v0.42.1)
+
+- Old head pitches were upside down on the foundation body (+X looks down): the phone
+  look-down, the tired droop, listening nods and looking at a neighbour now use
+  `-lookPitch` in `playerRig.js` section 4 (fidget pitch already used +X = down).
+- Held poses (umbrella, shop bag, cold arm-hug, fishing cast, phone) now place the hand with
+  two-bone IK via `armTo(upper, lower, hand, offset, pole)`: an offset from the shoulder in
+  body space (x = body right, y = up, z = back), so they don't depend on bone axes.
+- Getting up eases from the seat to the stand spot (`sit.js` `STAND_EASE`, `isRising()`;
+  `loop.js` keeps calling `sitter.update` while rising). `stand({ instant: true })` for
+  sleep/work, and the Sitting motion toggle off also makes it instant.
+- Third person while seated: the body (hidden for first person while sitting) shows in the
+  3P draw; the camera ignores the seat's own collider and low furniture
+  (`LOW_FURNITURE` in `presentation.js`; `overlaps` now takes a skip function), and when a
+  wall is right behind the seat it looks back at you from in front.
 
 ## Fixed (v0.40.2)
 
