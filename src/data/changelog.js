@@ -8,6 +8,19 @@
 
 export const CHANGELOG = [
   {
+    version: '0.41',
+    date: '2026-12-11',
+    title: 'New Moves: Turning, Jumping, Sitting, Fidgets and Moods',
+    notes: [
+      'Turning on the spot: when your character turns to face something, their feet now step around instead of sliding, and their head leads the turn.',
+      'Jumping: knees tuck and arms lift in the air, and your character lands in a little squat, deeper after a bigger drop. Before, they just kept walking or standing in mid-air.',
+      'Sitting: your character leans forward and lowers onto benches, chairs, swings and the sofa with their hands on their thighs, and pushes off to get up. Fixed seated characters sinking below the seat.',
+      'Fidgets: stand still for a while in third person and your character shifts their weight, checks the time, stretches, rolls their neck or looks around.',
+      'Moods: posture and fidgets follow your needs. Tired: a yawn. Hungry: a hand on the tummy. Grubby: a scratch of the head. All needs good: a little bounce. Cold weather still brings the shiver.',
+      'Each of these can be switched off in Settings > Character. Your saves are not affected.'
+    ]
+  },
+  {
     version: '0.40.2',
     date: '2026-12-11',
     title: 'Real Autumn Leaves, and the Park Squirrels Are Back',

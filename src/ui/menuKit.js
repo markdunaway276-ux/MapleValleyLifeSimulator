@@ -201,6 +201,11 @@ export function renderSettings(panel, {
       toggle('bodyWeight', 'Weight when starting and stopping', 'A slight lean into your first step and a small settle when you stop walking.');
       toggle('cameraSlide', 'Camera slides in at walls', 'In third person the camera moves in smoothly near walls and looks over your character\'s head in tight spots, instead of jumping to first person. Off: the camera as before.');
       toggle('autoShoulder', 'Swap to the open shoulder', 'Near a wall on one side, the third-person camera moves to your other shoulder until you pass it. Press Q (or the \u21C4 button) to swap shoulders yourself.');
+      toggle('turnSteps', 'Step when turning on the spot', 'Your character\'s feet step around when they turn to face something, instead of sliding. Off: they swivel quickly as before.');
+      toggle('jumpPose', 'Jump with your whole body', 'Knees tuck and arms lift in a jump, with a little squat when you land (deeper after a bigger drop). Off: the body keeps walking or standing in the air.');
+      toggle('sitMotion', 'Sit down and get up smoothly', 'Lean forward and lower into a seat with your hands on your thighs, and push off when you get up. Off: the quick sit as before.');
+      toggle('idleFidgets', 'Fidget when standing still', 'After standing still for a while your character shifts their weight, checks the time, stretches or looks around.');
+      toggle('moods', 'Show how you feel', 'Your posture and fidgets follow your needs: yawning when tired, a hand on the tummy when hungry, scratching their head when grubby, a little bounce when everything\'s good.');
     }
   } else if (state.tab === 'graphics') {
     if (s) {

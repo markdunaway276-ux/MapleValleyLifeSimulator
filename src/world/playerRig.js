@@ -4,6 +4,7 @@ import { createCharacterModel, WALK_CLIP_SPEED } from './characterModel.js';
 import { applyAppearanceToModel, attachAccessories, outfitToBody } from './characterAccessories.js';
 import { solveTwoBoneIK, reachEnvelope } from '../systems/ik.js';
 import { createFootTracker, groundedRootOffset, MAX_GROUND_SHIFT } from '../systems/grounding.js';
+import { createTurnSteps, createJumpMotion, createSitMotion, createIdleDirector, fidgetPose, moodFrom } from '../systems/motions.js';
 
 /** First-person action name -> baked Mixamo clip (assets/characters/actions/<key>.json). */
 const ACTION_CLIPS = {
@@ -274,6 +275,7 @@ export function attachPlayerRig(body, { shadows, appearance }) {
   let fpHideHold = 0;
   const reachPoint = new THREE.Vector3();
   const reachPole = new THREE.Vector3(0.3, -1, 0.2).normalize();
+  const mouthPole = new THREE.Vector3();
   function spawnPuff({ x, y, z, vx = 0, vy = 0.22, vz = 0, color = 0xffffff, maxLife = 1.1, scale = 1, grow = 1.6 }) {
     const slot = puffs.find((p) => p.life <= 0) || puffs[0];
     slot.life = maxLife;
@@ -330,6 +332,25 @@ export function attachPlayerRig(body, { shadows, appearance }) {
   const sitBendQ = new THREE.Quaternion();
   const sitAxisX = new THREE.Vector3(1, 0, 0);
   const sitAxisZ = new THREE.Vector3(0, 0, 1);
+  // Round 4 motions (systems/motions.js): turn steps, jump, sit/stand, idles and moods.
+  const turnSteps = createTurnSteps();
+  const jumpMotion = createJumpMotion();
+  const sitMotion = createSitMotion();
+  const idleDirector = createIdleDirector();
+  const motionQ = new THREE.Quaternion();
+  const footLow = new THREE.Vector3();
+  let fidget = fidgetPose(null);
+  /** Turns a bone about one of its own axes (after the clip has posed it). */
+  function turnBone(bone, axis, angle) {
+    if (!bone || !(Math.abs(angle) > 1e-4)) return;
+    motionQ.setFromAxisAngle(axis, angle);
+    bone.quaternion.multiply(motionQ);
+  }
+  function lowestFootY() {
+    model.object.updateMatrixWorld(true);
+    const l = leftFoot.getWorldPosition(footLow).y;
+    return Math.min(l, rightFoot.getWorldPosition(footLow).y);
+  }
   const lookEuler = new THREE.Euler(0, 0, 0, 'YXZ');
   const lookQ = new THREE.Quaternion();
   const spineEuler = new THREE.Euler(0, 0, 0, 'YXZ');
@@ -571,6 +592,24 @@ export function attachPlayerRig(body, { shadows, appearance }) {
     const busy = !!acting && acting.left > 0 && lift < 0.05 && !(moving && !acting.loop);
     if (!busy) acting = null;
     if (fpHideHold > 0) fpHideHold = Math.max(0, fpHideHold - dt);
+
+    // Round 4 motions. Each can be switched off in Settings > Character.
+    const airborne = !!ctx.airborne && !seated;
+    const jump = jumpMotion.update(dt, { airborne, vy: ctx.vy, blocked: seated || opts.jumpPose === false });
+    const steps = turnSteps.update(dt, {
+      turnRate: ctx.turnRate,
+      moving,
+      blocked: seated || busy || airborne || !showThirdProps || opts.turnSteps === false
+    });
+    const outdoorsWet = !!ctx.raining && !ctx.indoor;
+    const coldNow = !!ctx.cold && !ctx.indoor;
+    const mood = opts.moods === false ? 'calm' : moodFrom({ energy: ctx.energy, hunger: ctx.hunger, clean: ctx.clean });
+    const standingStill = showThirdProps && !moving && !seated && !busy && !carrying && !phoneOpen && !talkId
+      && !airborne && jump.land < 0.01 && !steps.active && fishTimer <= 0 && waveTimer <= 0 && !coldNow;
+    const idle = idleDirector.update(dt, { still: standingStill, mood, allowed: opts.idleFidgets !== false });
+    fidget = fidgetPose(idle.name, idle.t, idle.w);
+    // Arms stay with whatever they hold (umbrella, shopping bag).
+    if (fidget.arms && (outdoorsWet || shopBagTimer > 0)) fidget = fidgetPose(null);
     if (busy || carrying) fpHideHold = Math.max(fpHideHold, 0.25);
     // Match stride playback 1:1 with actual ground speed so feet never slide on the road.
     const walkScale = THREE.MathUtils.clamp(speed / (model.walkSpeed || WALK_CLIP_SPEED), 0.50, 1.65);
@@ -593,16 +632,52 @@ export function attachPlayerRig(body, { shadows, appearance }) {
     for (const { bone, rotation } of right.animatedPose) rotation.copy(bone.quaternion);
 
     // 1) Smooth full-body seated pose (benches, swings, sofas, and pickup truck driver seat).
-    sitBlend = THREE.MathUtils.lerp(sitBlend, seated ? 1 : 0, 1 - Math.exp(-10 * dt));
+    //    With "Sit down and get up smoothly": lean, lower and rest the hands (Round 4).
+    const sit = sitMotion.update(dt, { seated: sitting });
+    const sitMotionOn = opts.sitMotion !== false && !driving && (sitting || sit.moving);
+    let sitBend;
+    if (sitMotionOn) {
+      sitBlend = sit.drop;
+      sitBend = sit.bend;
+    } else {
+      sitBlend = THREE.MathUtils.lerp(sitBlend, seated ? 1 : 0, 1 - Math.exp(-10 * dt));
+      sitBend = sitBlend;
+    }
+    const sitLean = sitMotionOn ? sit.lean : 0;
+    const sitHands = sitMotionOn && showThirdProps && !phoneOpen ? sit.hands : 0;
     // Seated drop, plus the grounding shift (set below from last frame, eased).
-    model.object.position.y = (driving ? -0.34 : -0.30) * sitBlend + groundOffset;
-    if (sitBlend > 0.01) {
-      sitBendQ.setFromAxisAngle(sitAxisX, -1.35 * sitBlend);
+    model.object.position.y = (driving ? -0.34 : -0.30) * sitBlend + groundOffset + fidget.bob;
+    if (sitBend > 0.01) {
+      sitBendQ.setFromAxisAngle(sitAxisX, -1.35 * sitBend);
       if (leftThigh) leftThigh.quaternion.multiply(sitBendQ);
       if (rightThigh) rightThigh.quaternion.multiply(sitBendQ);
-      sitBendQ.setFromAxisAngle(sitAxisX, 1.32 * sitBlend);
+      sitBendQ.setFromAxisAngle(sitAxisX, 1.32 * sitBend);
       if (leftCalf) leftCalf.quaternion.multiply(sitBendQ);
       if (rightCalf) rightCalf.quaternion.multiply(sitBendQ);
+    }
+    // Sitting down, seated and getting up: the feet stay on the floor and the bent legs set
+    // the height of the hips, so the body lowers onto the seat and rises from it. (The
+    // fixed drop above also lowered the body on top of the lower seated eye height.)
+    if (sitMotionOn && leftFoot && rightFoot) {
+      model.object.position.y = groundOffset;
+      const floorY = typeof ctx.groundAt === 'function'
+        ? ctx.groundAt(body.group.position.x, body.group.position.z)
+        : 0;
+      const shift = (Number.isFinite(floorY) ? floorY : 0) + 0.075 - lowestFootY();
+      model.object.position.y += Math.max(-0.9, Math.min(0.9, shift));
+    }
+
+    // 1b) Legs for the new motions: tuck in the air, squat on landing, step while turning,
+    //     ease a knee when shifting weight. A landing keeps the feet on the ground.
+    if (leftThigh && rightThigh && leftCalf && rightCalf && leftFoot && rightFoot && !seated) {
+      const tuck = jump.tuck;
+      const land = jump.land;
+      const before = land > 0.005 ? lowestFootY() : 0;
+      turnBone(leftThigh, sitAxisX, -(1.0 * tuck + 0.75 * land + 0.4 * steps.liftL) + fidget.thighL);
+      turnBone(rightThigh, sitAxisX, -(1.0 * tuck + 0.75 * land + 0.4 * steps.liftR) + fidget.thighR);
+      turnBone(leftCalf, sitAxisX, 1.5 * tuck + 1.25 * land + 0.7 * steps.liftL + fidget.calfL);
+      turnBone(rightCalf, sitAxisX, 1.5 * tuck + 1.25 * land + 0.7 * steps.liftR + fidget.calfR);
+      if (land > 0.005) model.object.position.y -= lowestFootY() - before;
     }
 
     // 2) Seated driving steering-wheel hands (react smoothly to steering input).
@@ -641,8 +716,11 @@ export function attachPlayerRig(body, { shadows, appearance }) {
     const stopPitch = stopPulse > 0 ? Math.sin(stopPulse * Math.PI) * 0.09 * stopStrength : 0;
     // Lean forward into the first step (positive pitch = forward, like the stair-climb lean).
     const startPitch = startPulse > 0 ? Math.sin(startPulse * Math.PI) * 0.07 : 0;
-    const totalSpinePitch = stairLean + stopPitch + startPitch + tiredWeight * 0.11;
-    const totalSpineRoll = bankRoll + shiverRoll + idleSway;
+    // Moods lift or drop the chest a little; jumps and landings bend the body.
+    const moodPitch = !moving && !seated ? (mood === 'happy' ? -0.025 : mood === 'hungry' ? 0.04 : 0) : 0;
+    const motionPitch = sitLean + jump.tuck * 0.12 + jump.land * 0.2 + fidget.spinePitch + moodPitch;
+    const totalSpinePitch = stairLean + stopPitch + startPitch + tiredWeight * 0.11 + motionPitch;
+    const totalSpineRoll = bankRoll + shiverRoll + idleSway * (1 - idle.w) + fidget.spineRoll;
     if (spineBone && !rigFirstPerson && (Math.abs(totalSpinePitch) > 0.002 || Math.abs(totalSpineRoll) > 0.002)) {
       spineEuler.set(totalSpinePitch, 0, totalSpineRoll, 'YXZ');
       spineQ.setFromEuler(spineEuler);
@@ -687,11 +765,16 @@ export function attachPlayerRig(body, { shadows, appearance }) {
         wantPitch = -tiredWeight * 0.08;
       }
     }
+    // A fidget takes over the idle glance; turning on the spot, the head leads the turn.
+    wantYaw = wantYaw * (1 - idle.w) + (ctx.lookTarget ? 0 : steps.lead);
+    wantPitch *= 1 - idle.w;
     const lookAlpha = 1 - Math.exp(-8 * dt);
     lookYaw = THREE.MathUtils.lerp(lookYaw, wantYaw, lookAlpha);
     lookPitch = THREE.MathUtils.lerp(lookPitch, wantPitch, lookAlpha);
-    if (headBone && (Math.abs(lookYaw) > 0.005 || Math.abs(lookPitch) > 0.005)) {
-      lookEuler.set(lookPitch, lookYaw, 0, 'YXZ');
+    const headYaw = lookYaw + fidget.headYaw;
+    const headPitch = lookPitch + fidget.headPitch;
+    if (headBone && !rigFirstPerson && (Math.abs(headYaw) > 0.005 || Math.abs(headPitch) > 0.005 || Math.abs(fidget.headRoll) > 0.005)) {
+      lookEuler.set(headPitch, headYaw, fidget.headRoll, 'YXZ');
       lookQ.setFromEuler(lookEuler);
       headBone.quaternion.multiply(lookQ);
     }
@@ -745,6 +828,38 @@ export function attachPlayerRig(body, { shadows, appearance }) {
       rightArmBone.quaternion.multiply(sitBendQ);
       sitBendQ.setFromAxisAngle(sitAxisX, -0.95);
       right.lower.quaternion.multiply(sitBendQ);
+    }
+
+    // 5b) Arms for the new motions (Round 4), only on an arm that isn't already busy:
+    //     balance in a jump, hands on the thighs when seated, and the idle fidgets.
+    const leftFree = !holdUmbrella && !holdShopBag && !coldShiver && !carrying && !busy && !driving;
+    const rightFree = !holdFishing && !waving && !holdHeldPhone && !carrying && !busy && !driving && !(lift > 0);
+    if (leftArmBone && rightArmBone && leftLowerArm && right.lower) {
+      const armsUp = jump.arms;
+      const landArms = jump.land;
+      const lx = 0.45 * armsUp + 0.3 * landArms + 0.24 * sitHands + fidget.armLX;
+      const rx = 0.45 * armsUp + 0.3 * landArms + 0.24 * sitHands + fidget.armRX;
+      if (leftFree) {
+        turnBone(leftArmBone, sitAxisX, lx);
+        turnBone(leftArmBone, sitAxisZ, 0.35 * armsUp + fidget.armLZ);
+        turnBone(leftLowerArm, sitAxisX, 0.4 * armsUp + 0.3 * landArms + 0.4 * sitHands + fidget.foreL);
+      }
+      if (rightFree) {
+        turnBone(rightArmBone, sitAxisX, rx);
+        turnBone(rightArmBone, sitAxisZ, -0.35 * armsUp + fidget.armRZ);
+        turnBone(right.lower, sitAxisX, 0.4 * armsUp + 0.3 * landArms + 0.4 * sitHands + fidget.foreR);
+      }
+    }
+
+    // A yawn covers the mouth: aim the right hand just in front of it (two-bone IK).
+    if (fidget.mouthR > 0.01 && rightFree && headBone && right.upper && right.lower && right.hand) {
+      model.object.updateMatrixWorld(true);
+      headBone.getWorldPosition(reachPoint);
+      body.group.getWorldQuaternion(current);
+      origin.set(0.03, -0.12, -0.2).applyQuaternion(current);
+      reachPoint.add(origin);
+      mouthPole.set(0.7, -1, -0.3).normalize().applyQuaternion(current);
+      solveTwoBoneIK(right.upper, right.lower, right.hand, reachPoint, { weight: fidget.mouthR, pole: mouthPole });
     }
 
     // 6) Reach: bend the right arm so the hand lands on the real handle / button (two-bone IK),
@@ -950,6 +1065,8 @@ export function attachPlayerRig(body, { shadows, appearance }) {
       return look;
     },
     updateRig,
+    /** Plays an idle fidget now (shift, watch, stretch, neck, look, yawn, tummy, scratch, bounce). */
+    playFidget: (name) => idleDirector.play(name),
     /** Foot landings since the last call: [{ side: 'L'|'R', x, z, speed }]. */
     takeFootPlants() {
       if (!footPlants.length) return null;

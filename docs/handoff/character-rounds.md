@@ -9,13 +9,21 @@ switches and a What's New entry.
 - [x] Round 1 — step up to things, reach for the real spot, look around (v0.38)
 - [x] Round 2 — feet on the ground, footsteps on the beat, weight on start/stop (v0.39)
 - [x] Round 3 — camera: slides in at walls instead of popping, shoulder swap (Q / ⇆), auto swap to the open side (v0.40, `src/systems/thirdCamera.js`)
-- [ ] Round 4 — new motions: turn on the spot, jump, sit/stand, idles and moods
-  (needs Mixamo clips or procedural fakes)
+- [x] Round 4 — new motions: turn steps, jump, sit/stand, idles and moods (v0.41). All
+  procedural (`src/systems/motions.js` timing + `fidgetPose`; bones turned in
+  `playerRig.js` sections 1b and 5b). Bone axes on the foundation body: upper arm +X
+  forward, left arm +Z / right arm −Z out to the side, forearm +X bends the elbow, thigh −X
+  forward, calf +X bends the knee, head +X looks down, +Y turns left. The yawn hand uses
+  two-bone IK to the mouth. Sitting now keeps the feet on the floor (`groundAt`), which
+  fixed the body sinking below seats. Five new Settings > Character toggles.
 - [ ] Round 5 — the world reacts to you
 
 ## Open issues (found while testing, not fixed yet)
 
-- None right now.
+- Some older arm poses in `playerRig.js` (umbrella, held phone, fishing) rotate the upper
+  arm by −X, which on the foundation body's measured axes swings the arm *back*. Worth a
+  look in game (they may have been tuned for the old Quaternius body).
+- V doesn't switch to third person while seated (the 3P button might); not checked further.
 
 ## Fixed (v0.40.2)
 

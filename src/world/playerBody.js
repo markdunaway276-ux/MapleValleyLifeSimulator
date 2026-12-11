@@ -180,7 +180,7 @@ export function createPlaceholderBody({
     faceTargetTimer = duration;
   }
 
-  function update(player, { thirdPerson = false, delta = 0.016, moveDx = 0, moveDz = 0, sitting = false, driving = false, carYaw = null } = {}) {
+  function update(player, { thirdPerson = false, delta = 0.016, moveDx = 0, moveDz = 0, sitting = false, driving = false, carYaw = null, stepTurn = false } = {}) {
     if (!player || !player.position) return;
     group.position.set(
       player.position.x,
@@ -216,7 +216,7 @@ export function createPlaceholderBody({
         let diff = targetYaw - bodyYaw;
         while (diff > Math.PI) diff -= Math.PI * 2;
         while (diff < -Math.PI) diff += Math.PI * 2;
-        bodyYaw += diff * (1 - Math.exp(-14 * dt));
+        bodyYaw += diff * (1 - Math.exp(-(stepTurn ? 8 : 14) * dt));
       }
     }
     let dyaw = bodyYaw - prevYaw;

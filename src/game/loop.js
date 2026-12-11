@@ -103,7 +103,10 @@ export function startLoop(g) {
       moveDz,
       sitting: mode.sitting(),
       driving: drivingNow,
-      carYaw
+      carYaw,
+      // With "Step when turning on the spot", turning to face something is a touch slower
+      // so the feet can keep up.
+      stepTurn: charPrefs.turnSteps !== false
     }) || 0;
     if (g.actions) g.actions.update(delta);
     const currentTime = clock.getTime();
@@ -124,6 +127,10 @@ export function startLoop(g) {
       lookTarget: talkPos ? { x: talkPos.x, y: 1.55, z: talkPos.z } : lookAround(delta, isThirdNow && !drivingNow && !mode.sitting()),
       talkingId,
       energy: energyNow,
+      hunger: g.needs?.get ? (g.needs.get('hunger') ?? 100) : 100,
+      clean: g.needs?.get ? (g.needs.get('clean') ?? 100) : 100,
+      airborne: started && !player.onGround && !player.fly && !mode.driving() && !mode.sitting(),
+      vy: player.velocity ? player.velocity.y : 0,
       moveDy,
       turnRate,
       steer: drivingNow && g.car?.getSteer ? g.car.getSteer() : 0,
