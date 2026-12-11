@@ -730,6 +730,7 @@ function createLive3dViewer(container, initialState, slots, { onReady } = {}) {
     attachAccessories(currentModel.root, look.accessory, {
       shirtColor: getOptionColor('shirt', look.shirt, slots),
       hairColor: getOptionColor('hair', look.hair, slots),
+      shoeColor: getOptionColor('shoes', look.shoes, slots),
       bodyKey: activeBody,
       shadows: false
     });

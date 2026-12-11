@@ -15,14 +15,16 @@ switches and a What's New entry.
 
 ## Open issues (found while testing, not fixed yet)
 
-- **The player is barefoot.** The Human Foundation body (`human-foundation.glb`) has no
-  shoe mesh, so the Style app's shoe colour does nothing. Needs CC0/CC-BY shoes fitted
-  to that body, or shoes painted onto the foot area.
-- **Small white dot on the upper back** of the player's shirt in third person. Not a
-  stray object (checked: only HumanBody and StarterOutfit are drawn there), so it is
-  probably a light reflection or a mark in the StarterOutfit texture.
 - **Park squirrel meshes have NaN world positions** (`park-squirrel-glb`, seen while
   probing the scene). Not visible to players as far as we know; worth a look.
+
+## Fixed (v0.40.1)
+
+- Barefoot player → procedural sneakers lofted from the foot's measured slices
+  (`buildFittedShoes` in `src/world/characterAccessories.js`), skinned to foot/ball bones,
+  coloured by the Style app's shoe colour.
+- White dot on the back → the screen-centre crosshair (`#crosshair`), now hidden while the
+  third-person camera is in use (`body.third-person-view`).
 
 ## Fixed (v0.39.1)
 

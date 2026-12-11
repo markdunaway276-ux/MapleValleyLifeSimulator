@@ -8,6 +8,15 @@
 
 export const CHANGELOG = [
   {
+    version: '0.40.1',
+    date: '2026-12-11',
+    title: 'Shoes On, and No More Dot on Your Back',
+    notes: [
+      'Your character is no longer barefoot: they now wear sneakers with a light sole, shaped to their feet and bending with the toes as they walk. The Style app\'s shoe colour now changes them.',
+      'The small white aiming dot in the middle of the screen is hidden in third person, where it used to sit on your character\'s back. It still shows in first person. Using things works the same as before.'
+    ]
+  },
+  {
     version: '0.40',
     date: '2026-12-11',
     title: 'A Smoother Third-Person Camera',

@@ -176,6 +176,7 @@ body.mobile #hud-camera-view {
   const charPrefs = () => (settings?.get?.().character) || {};
   const thirdCam = createThirdCamera({ shoulder: charPrefs().leftShoulder ? -1 : 1 });
   let lastDraw = 0;
+  let thirdViewClass = false;
   let hudShown = false;
 
   let thirdPerson = false;
@@ -381,6 +382,10 @@ body.mobile #hud-camera-view {
     }
     lastDraw = performance.now();
     const isThirdActive = inThird && focus < 0.75;
+    if (isThirdActive !== thirdViewClass) {
+      thirdViewClass = isThirdActive;
+      document.body.classList.toggle('third-person-view', isThirdActive);
+    }
     const thirdModeOn = thirdPerson && canUseThird();
     const fpActionActive = !isThirdActive && !!(actionRig && (actionRig.visible || actionRig.userData?.active || Math.abs(actionRig.userData?.dip || 0) > 0.004));
     first.phone.visible = raise > 0 && (!inThird || focus >= 0.75);

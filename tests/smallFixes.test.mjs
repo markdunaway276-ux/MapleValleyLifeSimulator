@@ -122,3 +122,70 @@ test('the starting character\'s hair is cut from the scalp, so it hugs the head 
   }
   assert.ok(hairlineAt(0.1) > hairlineAt(0) && hairlineAt(0) > hairlineAt(-0.1), 'hairline high at the front, low at the nape');
 });
+
+test('a barefoot body gets shoes that cover each foot, sit on the ground and bend with the toes', async () => {
+  const { attachAccessories, SHOE } = await import('../src/world/characterAccessories.js');
+  // Two box "feet" (26 cm long, 10 cm wide, 8 cm tall) on a skeleton with ankle and toe bones.
+  const root = new THREE.Group();
+  const hips = new THREE.Bone(); hips.name = 'pelvis'; hips.position.set(0, 0.9, 0);
+  root.add(hips);
+  const bones = [hips];
+  const feet = {};
+  for (const [side, x] of [['l', 0.12], ['r', -0.12]]) {
+    const foot = new THREE.Bone(); foot.name = 'foot_' + side; foot.position.set(x, -0.82, 0);
+    const ball = new THREE.Bone(); ball.name = 'ball_' + side; ball.position.set(0, -0.05, -0.15);
+    hips.add(foot); foot.add(ball); bones.push(foot, ball);
+    feet[side] = { x, foot, ball };
+  }
+  root.updateMatrixWorld(true);
+  const parts = [];
+  for (const side of ['l', 'r']) {
+    const g = new THREE.BoxGeometry(0.10, 0.08, 0.26, 4, 3, 12).translate(feet[side].x, 0.04, -0.07);
+    parts.push(g);
+  }
+  const leg = new THREE.CylinderGeometry(0.05, 0.05, 0.5, 8).translate(0.12, 0.33, 0);
+  const { mergeGeometries } = await import('three/addons/utils/BufferGeometryUtils.js');
+  const geo = mergeGeometries([parts[0], parts[1], leg]);
+  const n = geo.getAttribute('position').count;
+  const si = []; const sw = [];
+  const p = geo.getAttribute('position');
+  for (let i = 0; i < n; i++) { const left = p.getX(i) > 0; si.push(left ? 1 : 3, 0, 0, 0); sw.push(1, 0, 0, 0); }
+  geo.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4));
+  geo.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sw, 4));
+  const body = new THREE.SkinnedMesh(geo, new THREE.MeshStandardMaterial({ name: 'Skin' }));
+  body.name = 'HumanBody';
+  root.add(body);
+  body.bind(new THREE.Skeleton(bones));
+
+  attachAccessories(root, 'none', { shoeColor: '#202428', bodyKey: 'foundation' });
+  const shoes = root.getObjectByName('acc-fitted-shoes');
+  assert.ok(shoes?.isSkinnedMesh, 'shoes made, skinned to the body');
+  const sp = shoes.geometry.getAttribute('position');
+  const v = new THREE.Vector3();
+  let minY = Infinity;
+  for (let i = 0; i < sp.count; i++) minY = Math.min(minY, v.fromBufferAttribute(sp, i).y);
+  assert.ok(Math.abs(minY) < 1e-4, 'soles on the ground, not under it');
+  // Every point of each foot below the collar is inside its shoe's outline.
+  const box = new THREE.Box3();
+  for (const side of ['l', 'r']) {
+    box.makeEmpty();
+    for (let i = 0; i < sp.count; i++) { v.fromBufferAttribute(sp, i); if (Math.sign(v.x) === Math.sign(feet[side].x)) box.expandByPoint(v); }
+    assert.ok(box.min.x < feet[side].x - 0.05 && box.max.x > feet[side].x + 0.05, 'wider than the foot');
+    assert.ok(box.min.z < -0.20 && box.max.z > 0.06, 'longer than the foot');
+    assert.ok(box.max.y > 0.08 && box.max.y < SHOE.top + 0.02, 'up to the ankle, not up the leg');
+  }
+  // Front of the shoe follows the toe bone, the back follows the foot bone.
+  const w = shoes.geometry.getAttribute('skinWeight');
+  const idx = shoes.geometry.getAttribute('skinIndex');
+  let toeFollowsBall = false; let heelFollowsFoot = false;
+  for (let i = 0; i < sp.count; i++) {
+    v.fromBufferAttribute(sp, i);
+    if (v.z < -0.19 && idx.getY(i) > 0 && w.getY(i) > 0.99) toeFollowsBall = true;
+    if (v.z > 0.04 && w.getX(i) > 0.99) heelFollowsFoot = true;
+  }
+  assert.ok(toeFollowsBall && heelFollowsFoot);
+  // A new colour rebuilds them (one pair, never two).
+  attachAccessories(root, 'none', { shoeColor: '#ffffff', bodyKey: 'foundation' });
+  let count = 0; root.traverse((o) => { if (o.name === 'acc-fitted-shoes') count++; });
+  assert.equal(count, 1);
+});

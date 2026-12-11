@@ -342,6 +342,7 @@ export function attachPlayerRig(body, { shadows, appearance }) {
     const acc = attachAccessories(model.root, look.accessory, {
       shirtColor: getOptionColor('shirt', look.shirt),
       hairColor: getOptionColor('hair', look.hair),
+      shoeColor: getOptionColor('shoes', look.shoes),
       bodyKey: activeBodyKey,
       shadows: !!shadows
     });

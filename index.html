@@ -8,6 +8,8 @@
     body { margin: 0; overflow: hidden; background: #111; font-family: system-ui, sans-serif; touch-action: none; }
     #info { position: absolute; z-index: 5; top: 10px; left: 10px; color: #fff; background: rgba(0,0,0,0.6); padding: 8px 12px; border-radius: 6px; font-size: 13px; line-height: 1.35; pointer-events: none; }
     body.mobile #info, body.title-open #info, body.title-open #crosshair { display: none; }
+    /* Third person: the camera centres on the character's back, and aiming comes from the character, not the screen. */
+    body.third-person-view #crosshair { display: none; }
     #instructions { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; color: #f8eedc; background: radial-gradient(circle at 50% 68%, rgba(218, 134, 62, 0.36), transparent 52%), linear-gradient(168deg, #162230 0%, #24303a 42%, #4a3326 76%, #8c532c 100%); text-align: center; }
     #instructions.hidden { display: none; }
     .boot-card { padding: 34px 40px 30px; border-radius: 20px; background: rgba(20, 16, 13, 0.86); border: 1px solid rgba(236, 184, 108, 0.34); box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55), 0 0 40px rgba(212, 144, 68, 0.16); max-width: min(88vw, 400px); }

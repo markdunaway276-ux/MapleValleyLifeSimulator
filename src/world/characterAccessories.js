@@ -370,6 +370,210 @@ function buildFittedHair(root, headBone, hairHex, shadows) {
   return mesh;
 }
 
+// Shoes for a body that comes barefoot. Each foot is measured in slices from heel to toe
+// (bind pose: width, centre and height of the skin below the ankle), and a rounded sneaker
+// is lofted through those slices, a little larger than the foot, with a light sole band.
+// Behind the ball of the foot it follows the foot bone, in front the toe bone, so it bends
+// with the foot like the skin underneath.
+export const SHOE = Object.freeze({
+  top: 0.088,       // collar height above the ground (bind pose), tucked under the jeans hem
+  lift: 0.009,      // how much bigger than the foot
+  sole: 0.016,      // sole band height
+  soleFlare: 0.003, // the sole sticks out a touch past the upper
+  slices: 26,       // heel-to-toe sections
+  bend: 0.025       // half-width of the foot/toe bone blend around the ball of the foot
+});
+const SOLE_COLOR = new THREE.Color(0xe8e2d6);
+
+function bindPositionOf(skin, bone) {
+  const i = skin.skeleton.bones.indexOf(bone);
+  return i < 0 ? null : new THREE.Vector3().setFromMatrixPosition(skin.skeleton.boneInverses[i].clone().invert());
+}
+
+function measureFoot(skin, footBone, ballBone, otherFootBone, ground) {
+  const pos = skin.geometry.getAttribute('position');
+  const bind = skin.bindMatrix;
+  const ankle = bindPositionOf(skin, footBone);
+  const ball = bindPositionOf(skin, ballBone);
+  const other = bindPositionOf(skin, otherFootBone);
+  if (!ankle || !ball || !other) return null;
+  const fwd = new THREE.Vector3(ball.x - ankle.x, 0, ball.z - ankle.z);
+  if (fwd.lengthSq() < 1e-6) return null;
+  fwd.normalize();
+  const side = new THREE.Vector3(-fwd.z, 0, fwd.x);
+  // This foot's vertices: below the collar, nearer this ankle than the other one.
+  const pts = [];
+  const v = new THREE.Vector3();
+  for (let i = 0; i < pos.count; i++) {
+    v.fromBufferAttribute(pos, i).applyMatrix4(bind);
+    const h = v.y - ground;
+    if (h > SHOE.top) continue;
+    const dMine = Math.hypot(v.x - ankle.x, v.z - ankle.z);
+    const dOther = Math.hypot(v.x - other.x, v.z - other.z);
+    if (dMine > dOther || dMine > 0.3) continue;
+    pts.push({ u: (v.x - ankle.x) * fwd.x + (v.z - ankle.z) * fwd.z, w: (v.x - ankle.x) * side.x + (v.z - ankle.z) * side.z, h });
+  }
+  if (pts.length < 30) return null;
+  let uMin = Infinity;
+  let uMax = -Infinity;
+  for (const p of pts) { if (p.u < uMin) uMin = p.u; if (p.u > uMax) uMax = p.u; }
+  const n = SHOE.slices;
+  const slices = Array.from({ length: n }, () => ({ lo: Infinity, hi: -Infinity, top: 0, count: 0 }));
+  for (const p of pts) {
+    const k = Math.min(n - 1, Math.max(0, Math.floor(((p.u - uMin) / (uMax - uMin)) * n)));
+    const sl = slices[k];
+    sl.lo = Math.min(sl.lo, p.w); sl.hi = Math.max(sl.hi, p.w); sl.top = Math.max(sl.top, p.h); sl.count++;
+  }
+  // Fill empty slices from neighbours, then soften the profile so the shoe reads as one shape.
+  for (let k = 0; k < n; k++) {
+    if (slices[k].count) continue;
+    const near = slices[k - 1]?.count ? slices[k - 1] : slices[k + 1];
+    if (near) Object.assign(slices[k], { lo: near.lo, hi: near.hi, top: near.top, count: 1 });
+  }
+  // A smooth outline that still covers the foot: the widest/tallest of each slice and its
+  // neighbours, then averaged along the foot.
+  const at = (k) => slices[Math.min(n - 1, Math.max(0, k))];
+  const envHalf = slices.map((_, k) => Math.max(...[-1, 0, 1].map((d) => (at(k + d).hi - at(k + d).lo) / 2)));
+  const envTop = slices.map((_, k) => Math.max(...[-1, 0, 1].map((d) => at(k + d).top)));
+  const mean = (arr, k, r) => {
+    let sum = 0; let c = 0;
+    for (let d = -r; d <= r; d++) { const j = k + d; if (j >= 0 && j < n) { sum += arr[j]; c++; } }
+    return sum / c;
+  };
+  const centres = slices.map((sl) => (sl.lo + sl.hi) / 2);
+  const soft = slices.map((_, k) => ({
+    centre: mean(centres, k, 2),
+    half: Math.max(mean(envHalf, k, 2), (at(k).hi - at(k).lo) / 2),
+    top: Math.max(mean(envTop, k, 2), at(k).top)
+  }));
+  const ballU = (ball.x - ankle.x) * fwd.x + (ball.z - ankle.z) * fwd.z;
+  return { ankle, fwd, side, uMin, uMax, slices: soft, ballU };
+}
+
+// Half a cross-section, bottom centre to top centre: [sideways fraction, height in metres or
+// fraction of the slice height, flare?]. Heights under 1 metre given as 'abs' are absolute.
+function sectionPoints(half, height) {
+  const s = SHOE.sole;
+  const f = SHOE.soleFlare;
+  return [
+    [0, 0], [0.8 * half, 0], [half + f, 0.004], [half + f, s], [half, s + 0.0015],
+    [half, Math.max(s + 0.004, 0.45 * height)], [0.93 * half, 0.75 * height],
+    [0.72 * half, 0.93 * height], [0.38 * half, height], [0, height]
+  ];
+}
+
+export function buildFittedShoes(skin, shoeHex) {
+  if (!skin?.isSkinnedMesh || !skin.skeleton) return null;
+  const pos = skin.geometry.getAttribute('position');
+  if (!pos) return null;
+  const bone = (name) => skin.skeleton.bones.find((b) => b.name === name) || null;
+  const footL = bone('foot_l');
+  const footR = bone('foot_r');
+  const ballL = bone('ball_l');
+  const ballR = bone('ball_r');
+  if (!footL || !footR || !ballL || !ballR) return null;
+  const bind = skin.bindMatrix;
+  const toMesh = bind.clone().invert(); // not bindMatrixInverse: "attached" meshes overwrite that every frame
+  const v = new THREE.Vector3();
+  let ground = Infinity;
+  for (let i = 0; i < pos.count; i++) ground = Math.min(ground, v.fromBufferAttribute(pos, i).applyMatrix4(bind).y);
+
+  const positions = [];
+  const colors = [];
+  const skinIndex = [];
+  const skinWeight = [];
+  const indices = [];
+  const upper = new THREE.Color(shoeHex);
+  const bones = skin.skeleton.bones;
+
+  for (const [foot, ball, other] of [[footL, ballL, footR], [footR, ballR, footL]]) {
+    const m = measureFoot(skin, foot, ball, other, ground);
+    if (!m) return null;
+    const fi = bones.indexOf(foot);
+    const bi = bones.indexOf(ball);
+    const n = m.slices.length;
+    const u0 = m.uMin - SHOE.lift;
+    const u1 = m.uMax + SHOE.lift;
+    const rings = [];
+    const addVertex = (u, w, h) => {
+      const p = m.ankle.clone().addScaledVector(m.fwd, u).addScaledVector(m.side, w);
+      p.y = ground + h;
+      p.applyMatrix4(toMesh);
+      positions.push(p.x, p.y, p.z);
+      const c = upper.clone().lerp(SOLE_COLOR, 1 - THREE.MathUtils.smoothstep(h, SHOE.sole, SHOE.sole + 0.0012));
+      colors.push(c.r, c.g, c.b);
+      const toe = THREE.MathUtils.smoothstep(u, m.ballU - SHOE.bend, m.ballU + SHOE.bend);
+      skinIndex.push(fi, bi, 0, 0);
+      skinWeight.push(1 - toe, toe, 0, 0);
+      return positions.length / 3 - 1;
+    };
+    // Sections: rounded heel and toe (shrinking end rings), the measured foot in between.
+    const sections = [];
+    const ends = [[0.86, 0.004], [0.5, 0.010]]; // [scale, how far past the foot]
+    for (const [k, du] of ends) sections.push({ u: u0 - du, scale: k, sl: m.slices[0] });
+    for (let k = 0; k < n; k++) sections.push({ u: u0 + ((k + 0.5) / n) * (u1 - u0), scale: 1, sl: m.slices[k] });
+    for (const [k, du] of ends) sections.push({ u: u1 + du, scale: k, sl: m.slices[n - 1] });
+    // Order heel → toe.
+    sections.sort((a, b) => a.u - b.u);
+    for (const sec of sections) {
+      const half = (sec.sl.half + SHOE.lift) * sec.scale;
+      const height = Math.max(SHOE.sole + 0.012, (sec.sl.top + SHOE.lift) * (0.55 + 0.45 * sec.scale));
+      const pts = sectionPoints(half, height);
+      const ring = [];
+      for (let j = 0; j < pts.length; j++) ring.push(addVertex(sec.u, sec.sl.centre + pts[j][0], pts[j][1]));
+      for (let j = pts.length - 2; j >= 1; j--) ring.push(addVertex(sec.u, sec.sl.centre - pts[j][0], pts[j][1]));
+      rings.push(ring);
+    }
+    // Skin between rings.
+    for (let r = 0; r + 1 < rings.length; r++) {
+      const a = rings[r];
+      const b = rings[r + 1];
+      for (let j = 0; j < a.length; j++) {
+        const j2 = (j + 1) % a.length;
+        indices.push(a[j], b[j], b[j2], a[j], b[j2], a[j2]);
+      }
+    }
+    // Close heel and toe with strips across the ring (left side to right side, bottom to
+    // top), so the sole band wraps round the ends in a clean line.
+    const last = rings.length - 1;
+    for (const [ring, flip] of [[rings[0], true], [rings[last], false]]) {
+      const len = ring.length;
+      const top = len / 2;
+      const right = (j) => ring[j];
+      const left = (j) => (j === 0 || j === top ? ring[j] : ring[len - j]);
+      for (let j = 0; j < top; j++) {
+        const quad = [right(j), right(j + 1), left(j + 1), left(j)];
+        const tris = [[quad[0], quad[1], quad[2]], [quad[0], quad[2], quad[3]]];
+        for (const t of tris) {
+          if (t[0] === t[1] || t[1] === t[2] || t[0] === t[2]) continue;
+          if (flip) indices.push(t[0], t[2], t[1]); else indices.push(t[0], t[1], t[2]);
+        }
+      }
+    }
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  geo.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(skinIndex, 4));
+  geo.setAttribute('skinWeight', new THREE.Float32BufferAttribute(skinWeight, 4));
+  geo.setIndex(indices);
+  geo.computeVertexNormals();
+  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.72, metalness: 0, side: THREE.DoubleSide });
+  const shoes = new THREE.SkinnedMesh(geo, mat);
+  shoes.name = 'acc-fitted-shoes';
+  shoes.userData.isAccessory = true;
+  shoes.castShadow = skin.castShadow;
+  shoes.frustumCulled = false;
+  // Same place in the model as the body mesh, so the shared bind matrix lines up.
+  shoes.position.copy(skin.position);
+  shoes.quaternion.copy(skin.quaternion);
+  shoes.scale.copy(skin.scale);
+  shoes.updateMatrixWorld(true);
+  shoes.bind(skin.skeleton, skin.bindMatrix);
+  return shoes;
+}
+
 function buildStyledHair(hairHex, shadows) {
   const g = new THREE.Group();
   g.name = 'acc-foundation-hair';
@@ -399,8 +603,17 @@ function buildStyledHair(hairHex, shadows) {
  * `backpack`, or `none`) on a rigged character's skeleton. Returns the list of
  * head-mounted accessory objects so first-person mode can hide them cleanly.
  */
-export function attachAccessories(root, accessoryId, { shirtColor = '#4a90d9', hairColor = '#2e231c', bodyKey = null, shadows = false } = {}) {
+export function attachAccessories(root, accessoryId, { shirtColor = '#4a90d9', hairColor = '#2e231c', shoeColor = '#2b2e33', bodyKey = null, shadows = false } = {}) {
   if (!root) return { headAccessories: [], cleanup: () => {} };
+  // Shoes for bodies that come barefoot (Human Foundation): rebuilt with the current colour.
+  const oldShoes = root.getObjectByName('acc-fitted-shoes');
+  if (oldShoes) { oldShoes.removeFromParent(); oldShoes.geometry.dispose(); oldShoes.material.dispose(); }
+  if (bodyKey === 'foundation' || (!bodyKey && !!root.getObjectByName('HumanBody') && !!root.getObjectByName('StarterOutfit'))) {
+    let skin = null;
+    root.traverse((o) => { if (!skin && o.isSkinnedMesh && o.name === 'HumanBody') skin = o; });
+    const shoes = skin && buildFittedShoes(skin, shoeColor);
+    if (shoes) { shoes.castShadow = !!shadows; skin.parent.add(shoes); }
+  }
   const headBone = root.getObjectByName('Head') || root.getObjectByName('head') || root.getObjectByName('neck02');
   const spineBone = root.getObjectByName('spine_03') || root.getObjectByName('spine_02') || root.getObjectByName('spine_01');
 
