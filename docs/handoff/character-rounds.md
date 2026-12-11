@@ -15,8 +15,23 @@ switches and a What's New entry.
 
 ## Open issues (found while testing, not fixed yet)
 
-- **Park squirrel meshes have NaN world positions** (`park-squirrel-glb`, seen while
-  probing the scene). Not visible to players as far as we know; worth a look.
+- None right now.
+
+## Fixed (v0.40.2)
+
+- Park squirrels never showed: `livingWorld.js` placed them at `SURFACE_Y.ground`, which
+  doesn't exist (`SURFACE_Y` is `{ grass, road, walk }`), so y was NaN. Same bug in
+  `foliage.js` hid every grass tuft, fallen leaf and wildflower. Both now use
+  `SURFACE_Y.grass`; `tests/graphics.test.mjs` checks the squirrels' positions.
+- With foliage visible again, some of it sat on paving the street rules don't know about
+  (gas station forecourt, lots, courts). `foliage.js` now ray-casts each instance down
+  against opaque flat meshes and hides those on paving (`settle()`, run at build time and
+  again 3 s and 12 s in for models that load late).
+- Leaves: new `src/world/leaves.js` (canvas-drawn 2×2 leaf sheet: maple, birch, oak, dry;
+  cupped leaf cards; per-instance `aCell` attribute picks the leaf). Used by lawn leaves,
+  drifting leaves and the odd-job leaf piles (`buildLeafPileMesh`, now a lumpy textured
+  mound covered in ~90 leaves with strays around it; the golden ring and the bag swap are
+  unchanged).
 
 ## Fixed (v0.40.1)
 

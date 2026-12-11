@@ -1,10 +1,11 @@
 import * as THREE from 'three';
 import { STREET, DRIVEWAY, GARAGE_LOT, SURFACE_Y } from './street.js';
+import { createLeafCard, createLeafMaterial, setLeafKinds, leafTint, LEAF_MIX } from './leaves.js';
 
 /**
  * 3D instanced ground detail for Maple Lane:
  * - Wind-swaying 3D grass tufts across lawns & Maple Lane Park
- * - Scattered fallen autumn maple leaves in crimson, amber, and gold
+ * - Scattered fallen autumn leaves (maple, birch, oak, dry) from the shared leaf sheet
  * - Sunlit clover & wildflower clusters along lawn edges and the pond bank
  * - Gently drifting wind-blown maple leaves floating through the breeze
  *
@@ -62,6 +63,58 @@ function isBlockedGround(x, z, colliders) {
   return false;
 }
 
+/**
+ * Paved ground the street rules don't know about (the gas station forecourt, parking lots,
+ * courts, model floors): opaque, flat meshes lying just above the grass.
+ */
+function pavedSurfaces(scene, skip) {
+  const out = [];
+  if (!scene?.traverse) return out;
+  const box = new THREE.Box3();
+  scene.updateMatrixWorld?.(true);
+  scene.traverse((o) => {
+    if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || o.name === 'ground') return;
+    for (let q = o; q; q = q.parent) if (q === skip || q.visible === false) return;
+    const mats = Array.isArray(o.material) ? o.material : [o.material];
+    if (mats.some((m) => !m || m.transparent || m.visible === false)) return;
+    box.setFromObject(o);
+    if (box.isEmpty() || box.max.y > 0.45 || box.min.y < -0.3) return;
+    if ((box.max.x - box.min.x) * (box.max.z - box.min.z) < 0.3) return;
+    out.push({ mesh: o, box: box.clone() });
+  });
+  return out;
+}
+
+/** Hides (zero-scales) instances that sit on paving. Returns how many were hidden. */
+function clearPavedInstances(mesh, paved) {
+  if (!mesh || !paved.length) return 0;
+  const m = new THREE.Matrix4();
+  const pos = new THREE.Vector3();
+  const ray = new THREE.Raycaster();
+  const down = new THREE.Vector3(0, -1, 0);
+  const zero = new THREE.Matrix4().makeScale(0, 0, 0);
+  let hidden = 0;
+  for (let i = 0; i < mesh.count; i++) {
+    mesh.getMatrixAt(i, m);
+    if (m.elements[0] === 0 && m.elements[5] === 0 && m.elements[10] === 0) continue;
+    pos.setFromMatrixPosition(m);
+    if (mesh.parent) pos.applyMatrix4(mesh.parent.matrixWorld);
+    for (const p of paved) {
+      if (pos.x < p.box.min.x || pos.x > p.box.max.x || pos.z < p.box.min.z || pos.z > p.box.max.z) continue;
+      ray.set(new THREE.Vector3(pos.x, 0.5, pos.z), down);
+      ray.far = 0.6;
+      const hit = ray.intersectObject(p.mesh, false)[0];
+      if (hit && hit.point.y > 0.002) {
+        mesh.setMatrixAt(i, zero);
+        hidden++;
+        break;
+      }
+    }
+  }
+  if (hidden) mesh.instanceMatrix.needsUpdate = true;
+  return hidden;
+}
+
 /** Builds a lightweight 3-blade crossed grass tuft geometry (18 tris). */
 function createGrassTuftGeometry() {
   const positions = [];
@@ -96,34 +149,6 @@ function createGrassTuftGeometry() {
   geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
   geo.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
   geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
-  return geo;
-}
-
-/** Builds a crisp 5-point maple-leaf silhouette quad (4 tris). */
-function createLeafGeometry(scale = 0.085) {
-  const s = scale;
-  const positions = [
-    0, 0, -s,
-    -s * 0.85, 0.008, -s * 0.1,
-    0, 0.005, 0,
-
-    0, 0, -s,
-    0, 0.005, 0,
-    s * 0.85, 0.008, -s * 0.1,
-
-    -s * 0.72, 0.006, s * 0.35,
-    0, 0, s,
-    0, 0.005, 0,
-
-    0, 0, s,
-    s * 0.72, 0.006, s * 0.35,
-    0, 0.005, 0
-  ];
-  const normals = new Array(positions.length).fill(0);
-  for (let i = 1; i < normals.length; i += 3) normals[i] = 1;
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-  geo.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
   return geo;
 }
 
@@ -218,7 +243,7 @@ export function buildGroundFoliage(scene, quality = {}) {
     const pt = pickSpot();
     if (!pt) continue;
     const s = 0.72 + rand() * 0.78;
-    dummy.position.set(pt.x, SURFACE_Y.ground + 0.002, pt.z);
+    dummy.position.set(pt.x, SURFACE_Y.grass + 0.002, pt.z);
     dummy.rotation.set(0, rand() * Math.PI * 2, 0);
     dummy.scale.set(s, 0.75 + rand() * 0.65, s);
     dummy.updateMatrix();
@@ -234,14 +259,8 @@ export function buildGroundFoliage(scene, quality = {}) {
 
   // --- 2. Fallen Autumn Maple Leaves ---
   const leafCount = hi ? 420 : 150;
-  const leafGeo = createLeafGeometry(0.088);
-  const leafMat = new THREE.MeshStandardMaterial({
-    color: 0xffffff,
-    roughness: 0.78,
-    metalness: 0,
-    side: THREE.DoubleSide
-  });
-  const leafPalette = [0xb84824, 0xd47824, 0xc9962c, 0x9c3820, 0x8f5628, 0xde9e36];
+  const leafGeo = createLeafCard(0.15, { cup: 0.1, curl: 0.12 });
+  const leafMat = createLeafMaterial({ roughness: 0.82 });
   const leafMesh = new THREE.InstancedMesh(leafGeo, leafMat, leafCount);
   leafMesh.name = 'foliage-fallen-leaves';
   leafMesh.receiveShadow = hi;
@@ -250,16 +269,16 @@ export function buildGroundFoliage(scene, quality = {}) {
     const pt = pickSpot();
     if (!pt) continue;
     const s = 0.7 + rand() * 0.9;
-    dummy.position.set(pt.x, SURFACE_Y.ground + 0.009 + rand() * 0.004, pt.z);
-    dummy.rotation.set((rand() - 0.5) * 0.14, rand() * Math.PI * 2, (rand() - 0.5) * 0.14);
-    dummy.scale.set(s, 1, s);
+    dummy.position.set(pt.x, SURFACE_Y.grass + 0.008 + rand() * 0.006, pt.z);
+    dummy.rotation.set((rand() - 0.5) * 0.3, rand() * Math.PI * 2, (rand() - 0.5) * 0.3);
+    dummy.scale.set(s, s, s);
     dummy.updateMatrix();
     leafMesh.setMatrixAt(placedLeaves, dummy.matrix);
-    color.setHex(leafPalette[Math.floor(rand() * leafPalette.length)]);
-    leafMesh.setColorAt(placedLeaves, color);
+    leafMesh.setColorAt(placedLeaves, leafTint(rand, color));
     placedLeaves++;
   }
   leafMesh.count = placedLeaves;
+  setLeafKinds(leafMesh, leafCount, LEAF_MIX.lawn, rand);
   leafMesh.instanceMatrix.needsUpdate = true;
   if (leafMesh.instanceColor) leafMesh.instanceColor.needsUpdate = true;
   group.add(leafMesh);
@@ -281,7 +300,7 @@ export function buildGroundFoliage(scene, quality = {}) {
     const pt = pickSpot();
     if (!pt) continue;
     const s = 0.8 + rand() * 0.65;
-    dummy.position.set(pt.x, SURFACE_Y.ground + 0.005, pt.z);
+    dummy.position.set(pt.x, SURFACE_Y.grass + 0.005, pt.z);
     dummy.rotation.set(0, rand() * Math.PI * 2, 0);
     dummy.scale.set(s, s, s);
     dummy.updateMatrix();
@@ -297,13 +316,8 @@ export function buildGroundFoliage(scene, quality = {}) {
 
   // --- 4. Gently Drifting Wind-Blown Maple Leaves ---
   const driftCount = hi ? 32 : 14;
-  const driftGeo = createLeafGeometry(0.095);
-  const driftMat = new THREE.MeshStandardMaterial({
-    color: 0xffffff,
-    roughness: 0.75,
-    metalness: 0,
-    side: THREE.DoubleSide
-  });
+  const driftGeo = createLeafCard(0.15, { cup: 0.16, curl: 0.14 });
+  const driftMat = createLeafMaterial({ roughness: 0.78 });
   const driftMesh = new THREE.InstancedMesh(driftGeo, driftMat, driftCount);
   driftMesh.name = 'foliage-drifting-leaves';
   driftMesh.frustumCulled = false;
@@ -317,21 +331,35 @@ export function buildGroundFoliage(scene, quality = {}) {
       speed: 0.35 + rand() * 0.45,
       scale: 0.8 + rand() * 0.6
     });
-    color.setHex(leafPalette[Math.floor(rand() * leafPalette.length)]);
-    driftMesh.setColorAt(i, color);
+    driftMesh.setColorAt(i, leafTint(rand, color));
   }
+  setLeafKinds(driftMesh, driftCount, LEAF_MIX.lawn, rand);
   if (driftMesh.instanceColor) driftMesh.instanceColor.needsUpdate = true;
   group.add(driftMesh);
 
   scene.add(group);
 
+  // Clear anything that landed on paving. Some buildings are loaded models that arrive a
+  // little later, so check again a few seconds in.
+  const settle = () => {
+    const paved = pavedSurfaces(scene, group);
+    return [grassMesh, leafMesh, flowerMesh].reduce((n, m) => n + clearPavedInstances(m, paved), 0);
+  };
+  settle();
+  const settleAt = [3, 12];
+
   let clock = 0;
   return {
     group,
+    settle,
     update(delta, { playerPos, rain = 0 } = {}) {
       const dt = Math.max(0, Math.min(0.1, Number(delta) || 0));
       clock += dt;
       windUniform.value = clock;
+      if (settleAt.length && clock >= settleAt[0]) {
+        settleAt.shift();
+        settle();
+      }
 
       // Suppress drifting leaves in heavy rain.
       const showDrift = rain < 0.65;

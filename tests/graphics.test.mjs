@@ -285,6 +285,10 @@ test('Part 1 living town: AI traffic drives & yields for player, NPCs open umbre
   assert.ok(squirrels);
   lw.update(0.1, { minutes: 12 * 60, rain: 0 });
   assert.equal(squirrels.visible, true);
+  for (const sq of squirrels.children) {
+    assert.ok(sq.position.toArray().every(Number.isFinite), 'a real position (a NaN height hid them completely)');
+    assert.ok(sq.position.y >= 0 && sq.position.y < 0.1, 'on the grass');
+  }
   lw.update(0.1, { minutes: 12 * 60, rain: 0.85 });
   assert.equal(squirrels.visible, false);
 });

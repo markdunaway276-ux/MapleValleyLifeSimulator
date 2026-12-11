@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { createLeafCard, createLeafMaterial, leafLitterTexture, leafTint, setLeafKinds, LEAF_MIX } from '../world/leaves.js';
 
 /**
  * Weather- & Season-Reactive Neighbour Odd Jobs.
@@ -71,35 +72,119 @@ const JUNE_LEAF_SPOTS = Object.freeze([
   { x: 1.5, z: 13.7 }
 ]);
 
-function buildLeafPileMesh(seed = 0) {
+let pileShared = null;
+function pileParts() {
+  if (pileShared) return pileShared;
+  const litter = leafLitterTexture();
+  pileShared = {
+    leafGeo: createLeafCard(0.15, { cup: 0.14, curl: 0.16 }),
+    leafMat: createLeafMaterial({ roughness: 0.86 }),
+    moundMat: new THREE.MeshStandardMaterial({
+      color: litter ? 0xffffff : 0x6e4626,
+      map: litter,
+      roughness: 0.95,
+      metalness: 0
+    }),
+    twigMat: new THREE.MeshStandardMaterial({ color: 0x4f3824, roughness: 0.95 })
+  };
+  return pileShared;
+}
+
+/** A raked leaf pile: a lumpy mound of leaf litter covered in real leaves, a few strays around it. */
+export function buildLeafPileMesh(seed = 0) {
   const group = new THREE.Group();
-  const palette = [0xc24922, 0xd97a26, 0xd49c2f, 0x9e381e, 0x8f5524, 0xe0a838];
-  // Mound base of packed autumn leaves
-  const mound = new THREE.Mesh(
-    new THREE.SphereGeometry(0.42, 10, 7, 0, Math.PI * 2, 0, Math.PI * 0.55),
-    new THREE.MeshStandardMaterial({ color: palette[seed % palette.length], roughness: 0.92 })
-  );
-  mound.scale.set(1.15, 0.42, 1.05);
+  const parts = pileParts();
+  let st = (seed * 2654435761 + 97) >>> 0;
+  const rand = () => {
+    st = (Math.imul(st, 1664525) + 1013904223) >>> 0;
+    return st / 4294967296;
+  };
+
+  // Lumpy, uneven mound: a radial grid lifted by a bumpy dome.
+  const R = 0.5;
+  const H = 0.2 + rand() * 0.05;
+  const bumps = [0, 1, 2, 3].map(() => ({ a: rand() * Math.PI * 2, k: 2 + Math.floor(rand() * 4), amp: 0.05 + rand() * 0.07 }));
+  const edgeAt = (a) => R * (1 + bumps.reduce((acc, b) => acc + Math.sin(a * b.k + b.a) * b.amp * 0.6, 0));
+  const heightAt = (x, z) => {
+    const a = Math.atan2(z, x);
+    const t = Math.hypot(x, z) / edgeAt(a);
+    if (t >= 1) return 0;
+    const lump = 1 + bumps.reduce((acc, b) => acc + Math.sin(a * (b.k + 1) + b.a * 2 + t * 4) * b.amp, 0);
+    return H * Math.pow(1 - t * t, 0.75) * lump;
+  };
+  const rings = 8;
+  const segs = 30;
+  const pos = [0, heightAt(0, 0), 0];
+  const uv = [0.5, 0.5];
+  for (let r = 1; r <= rings; r++) {
+    for (let k = 0; k < segs; k++) {
+      const a = (k / segs) * Math.PI * 2;
+      const rad = edgeAt(a) * (r / rings) * (r === rings ? 1.02 : 1);
+      const x = Math.cos(a) * rad;
+      const z = Math.sin(a) * rad;
+      pos.push(x, r === rings ? 0.004 : heightAt(x, z), z);
+      uv.push(0.5 + x * 1.6, 0.5 + z * 1.6);
+    }
+  }
+  const idx = [];
+  for (let k = 0; k < segs; k++) idx.push(0, 1 + ((k + 1) % segs), 1 + k);
+  for (let r = 1; r < rings; r++) {
+    const o = 1 + (r - 1) * segs;
+    const n = 1 + r * segs;
+    for (let k = 0; k < segs; k++) {
+      const k1 = (k + 1) % segs;
+      idx.push(o + k, o + k1, n + k, o + k1, n + k1, n + k);
+    }
+  }
+  const moundGeo = new THREE.BufferGeometry();
+  moundGeo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  moundGeo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  moundGeo.setIndex(idx);
+  moundGeo.computeVertexNormals();
+  const mound = new THREE.Mesh(moundGeo, parts.moundMat);
+  mound.name = 'leaf-pile-mound';
+  mound.receiveShadow = true;
   group.add(mound);
 
-  // Scattered overlapping 3D maple leaves & small twigs
-  const leafGeo = new THREE.CircleGeometry(0.085, 5);
-  const twigMat = new THREE.MeshStandardMaterial({ color: 0x4f3824, roughness: 0.95 });
-  for (let i = 0; i < 16; i++) {
-    const a = (i / 16) * Math.PI * 2 + seed * 0.7;
-    const r = 0.14 + (((i * 37 + seed * 13) % 100) / 100) * 0.36;
-    const leaf = new THREE.Mesh(
-      leafGeo,
-      new THREE.MeshStandardMaterial({ color: palette[(i + seed) % palette.length], roughness: 0.85, side: THREE.DoubleSide })
-    );
-    leaf.rotation.set(-Math.PI / 2 + ((i % 3) - 1) * 0.25, a, (i % 4) * 0.2);
-    leaf.position.set(Math.cos(a) * r, 0.03 + (1 - r / 0.55) * 0.14, Math.sin(a) * r);
-    group.add(leaf);
+  // Real leaves lying on the mound, and a few blown loose around it.
+  const onPile = 90;
+  const loose = 26;
+  const count = onPile + loose;
+  const leaves = new THREE.InstancedMesh(parts.leafGeo, parts.leafMat, count);
+  leaves.name = 'leaf-pile-leaves';
+  leaves.castShadow = true;
+  const dummy = new THREE.Object3D();
+  const color = new THREE.Color();
+  const e = 0.03;
+  for (let i = 0; i < count; i++) {
+    const a = rand() * Math.PI * 2;
+    const isLoose = i >= onPile;
+    const t = isLoose ? 1.02 + rand() * 0.6 : Math.sqrt(rand()) * 0.97;
+    const x = Math.cos(a) * edgeAt(a) * t;
+    const z = Math.sin(a) * edgeAt(a) * t;
+    const y = heightAt(x, z);
+    // Lie along the slope, with a little random tilt.
+    const sx = (heightAt(x + e, z) - heightAt(x - e, z)) / (2 * e);
+    const sz = (heightAt(x, z + e) - heightAt(x, z - e)) / (2 * e);
+    dummy.position.set(x, y + 0.006 + rand() * 0.012, z);
+    dummy.rotation.set(Math.atan(sz) + (rand() - 0.5) * 0.5, 0, -Math.atan(sx) + (rand() - 0.5) * 0.5, 'XZY');
+    dummy.rotateY(rand() * Math.PI * 2);
+    dummy.scale.setScalar(0.7 + rand() * 0.55);
+    dummy.updateMatrix();
+    leaves.setMatrixAt(i, dummy.matrix);
+    leaves.setColorAt(i, leafTint(rand, color));
   }
+  setLeafKinds(leaves, count, LEAF_MIX.pile, rand);
+  leaves.instanceMatrix.needsUpdate = true;
+  if (leaves.instanceColor) leaves.instanceColor.needsUpdate = true;
+  group.add(leaves);
+
   for (let i = 0; i < 3; i++) {
-    const twig = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.011, 0.28, 5), twigMat);
-    twig.rotation.set(0.25, seed + i * 1.1, Math.PI / 2 - 0.15);
-    twig.position.set((i - 1) * 0.14, 0.10, (i % 2 ? 0.1 : -0.1));
+    const twig = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.009, 0.26, 5), parts.twigMat);
+    const tx = (i - 1) * 0.15;
+    const tz = i % 2 ? 0.1 : -0.12;
+    twig.rotation.set(0.2, seed + i * 1.1, Math.PI / 2 - 0.12);
+    twig.position.set(tx, heightAt(tx, tz) + 0.01, tz);
     group.add(twig);
   }
   // Subtle warm golden ring so piles are easy to spot on grass or gravel

@@ -8,6 +8,17 @@
 
 export const CHANGELOG = [
   {
+    version: '0.40.2',
+    date: '2026-12-11',
+    title: 'Real Autumn Leaves, and the Park Squirrels Are Back',
+    notes: [
+      'Leaves look like leaves now: maple, birch and oak leaves with real outlines, veins and stems, in natural browns, rusts and golds, slightly curled so they catch the light. Some are dry and crumpled.',
+      'Leaf piles for the yard jobs are now uneven mounds of leaf litter covered in layered leaves, with a few blown loose around them, instead of a smooth coloured dome. The golden ring that marks a pile is still there, and bagging works the same.',
+      'Grass tufts, fallen leaves and little wildflowers on the lawns and in the park now actually show up. A bug had hidden them, and the same bug hid the park squirrels, which are back too.',
+      'Grass and leaves stay off paved ground such as the gas station forecourt and the parking lots.'
+    ]
+  },
+  {
     version: '0.40.1',
     date: '2026-12-11',
     title: 'Shoes On, and No More Dot on Your Back',

@@ -354,7 +354,7 @@ export function buildLivingWorld(scene, quality = {}) {
           const z = sq.cz + Math.sin(a * 1.2) * sq.rz;
           const moving = (raw % 1) > 0.15 && (raw % 1) < 0.72;
           const hop = moving ? Math.abs(Math.sin(clock * 14 + i * 2)) * 0.055 : 0;
-          sq.mesh.position.set(x, SURFACE_Y.ground + hop, z);
+          sq.mesh.position.set(x, SURFACE_Y.grass + hop, z);
           const dx = -Math.sin(a) * sq.rx;
           const dz = Math.cos(a * 1.2) * sq.rz * 1.2;
           sq.mesh.rotation.y = Math.atan2(dx, dz);
