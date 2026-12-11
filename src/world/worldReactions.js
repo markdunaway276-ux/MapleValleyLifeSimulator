@@ -26,10 +26,11 @@ export const REACT = Object.freeze({
   snowPrintLife: 95,     // s
   wetSteps: 7,           // wet prints after a puddle
   wetPrintLife: 11,      // s
-  maxPrints: 140,
+  maxPrints: 240,
   maxDrops: 72,
   maxRipples: 8,
-  maxLeaves: 28
+  maxLeaves: 28,
+  walkerHearing: 9       // m: neighbours' splashes and rustles are heard within this
 });
 
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
@@ -251,7 +252,7 @@ export function createWorldReactions(scene, { quality = {} } = {}) {
       if (!d) return;
       const a = Math.random() * Math.PI * 2;
       const s = (0.35 + Math.random() * 0.7) * power;
-      d.x = x; d.y = y + 0.02; d.z = z;
+      d.x = x; d.y = y + 0.02; d.z = z; d.floor = y;
       d.vx = Math.cos(a) * s; d.vz = Math.sin(a) * s;
       d.vy = (1.1 + Math.random() * 1.1) * power;
       d.life = 0.9;
@@ -351,6 +352,69 @@ export function createWorldReactions(scene, { quality = {} } = {}) {
     return null;
   }
 
+  /** Shake the bushes within reach of x, z (a walker moving at `speed` m/s). */
+  function brush(x, z, speed, sfx) {
+    for (const r of rustlers) {
+      const dx = r.x - x;
+      const dz = r.z - z;
+      const reach = r.r + REACT.rustleReach;
+      if (dx * dx + dz * dz > reach * reach) continue;
+      const close = 1 - Math.hypot(dx, dz) / reach;
+      const mag = clamp01(0.35 + speed / 4) * (0.6 + 0.4 * close);
+      const fresh = r.amp < 0.25;
+      shake(r, mag, dx, dz);
+      if (fresh) {
+        const leafCol = r.mesh.material?.color;
+        spawnLeaves(r.x, (r.top ?? 0.5) - 0.05, r.z, lite ? 1 : 2 + Math.round(mag * 2), leafCol);
+        if (sfx && soundGap <= 0) { sfx.play?.('rustle'); soundGap = REACT.rustleSoundGap; }
+      }
+    }
+  }
+
+  // Neighbours (and anything else walking) by id: { x, z, counter, wet }.
+  const walkers = new Map();
+  function updateWalkers(ctx, pos, opts, frameDt) {
+    const list = Array.isArray(ctx.walkers) ? ctx.walkers : [];
+    const seen = new Set();
+    const snowCover = Number(ctx.snowCover) || 0;
+    const dt = Math.max(1e-3, frameDt || 1 / 30);
+    for (const w of list) {
+      if (!w || w.id == null || !Number.isFinite(w.x) || !Number.isFinite(w.z)) continue;
+      seen.add(w.id);
+      let st = walkers.get(w.id);
+      if (!st) { st = { x: w.x, z: w.z, counter: createStepCounter(), wet: 0 }; walkers.set(w.id, st); continue; }
+      const dx = w.x - st.x;
+      const dz = w.z - st.z;
+      st.x = w.x;
+      st.z = w.z;
+      const moved = Math.hypot(dx, dz);
+      if (moved > 2) { st.counter.reset(); continue; } // popped somewhere new
+      if (moved < 1e-4) continue;
+      const near = Math.hypot(w.x - pos.x, w.z - pos.z) < REACT.walkerHearing;
+      const sfx = near ? ctx.sfx : null;
+      if (opts.rustle !== false && moved / dt > REACT.rustleMinSpeed) brush(w.x, w.z, moved / dt, sfx);
+      const step = st.counter.update(w.x, w.z, dx, dz);
+      if (!step || w.indoor) continue;
+      const gy = typeof ctx.groundAt === 'function' ? ctx.groundAt(step.x, step.z) : 0;
+      const y = (Number.isFinite(gy) ? gy : 0) + 0.006;
+      const yaw = Math.atan2(-dx, -dz);
+      const puddle = opts.splashes !== false ? puddleAt(step.x, step.z) : null;
+      if (puddle) {
+        spawnDrops(step.x, puddle.position.y, step.z, lite ? 3 : 6, 0.8);
+        spawnRipple(step.x, puddle.position.y, step.z, 0.35);
+        sfx?.play?.('splash');
+        st.wet = REACT.wetSteps;
+        continue;
+      }
+      if (snowCover >= REACT.snowFrom && opts.footprints !== false) addPrint('snow', step.x, y, step.z, yaw, step.side, REACT.snowPrintLife);
+      else if (st.wet > 0 && opts.splashes !== false) {
+        addPrint('wet', step.x, y, step.z, yaw, step.side, REACT.wetPrintLife * (0.5 + st.wet / REACT.wetSteps / 2));
+        st.wet--;
+      }
+    }
+    for (const id of walkers.keys()) if (!seen.has(id)) walkers.delete(id);
+  }
+
   return {
     group,
     /** Look again for bushes (call after building or growing plants). */
@@ -417,23 +481,11 @@ export function createWorldReactions(scene, { quality = {} } = {}) {
       // Bushes.
       if (scanIn <= 0) { scanIn = 6; rustlers = mergeRustlers(rustlers, findRustlers(scene)); }
       scanIn -= dt;
-      if (opts.rustle !== false && onFoot && speed > REACT.rustleMinSpeed) {
-        for (const r of rustlers) {
-          const dx = r.x - pos.x;
-          const dz = r.z - pos.z;
-          const reach = r.r + REACT.rustleReach;
-          if (dx * dx + dz * dz > reach * reach) continue;
-          const close = 1 - Math.hypot(dx, dz) / reach;
-          const mag = clamp01(0.35 + speed / 4) * (0.6 + 0.4 * close);
-          const fresh = r.amp < 0.25;
-          shake(r, mag, dx, dz);
-          if (fresh) {
-            const leafCol = r.mesh.material?.color;
-            spawnLeaves(r.x, (r.top ?? 0.5) - 0.05, r.z, lite ? 1 : 2 + Math.round(mag * 2), leafCol);
-            if (soundGap <= 0) { ctx.sfx?.play?.('rustle'); soundGap = REACT.rustleSoundGap; }
-          }
-        }
-      }
+      if (opts.rustle !== false && onFoot && speed > REACT.rustleMinSpeed) brush(pos.x, pos.z, speed, ctx.sfx);
+
+      // Neighbours walking about leave prints, splash and brush bushes too.
+      updateWalkers(ctx, pos, opts, dt);
+
       for (const r of active) {
         r.amp *= Math.exp(-REACT.rustleDecay * dt);
         if (r.amp < 0.01) {
@@ -453,7 +505,7 @@ export function createWorldReactions(scene, { quality = {} } = {}) {
         d.life -= dt;
         d.vy -= 9.8 * dt;
         d.x += d.vx * dt; d.y += d.vy * dt; d.z += d.vz * dt;
-        if (d.y < groundY - 0.02 || d.life <= 0) { d.life = 0; dropMesh.setMatrixAt(i, hide); anyDrop = true; continue; }
+        if (d.y < (d.floor ?? groundY) - 0.02 || d.life <= 0) { d.life = 0; dropMesh.setMatrixAt(i, hide); anyDrop = true; continue; }
         dummy.position.set(d.x, d.y, d.z);
         dummy.rotation.set(0, 0, 0);
         dummy.scale.setScalar(0.7 + d.life * 0.5);

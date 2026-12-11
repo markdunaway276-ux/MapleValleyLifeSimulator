@@ -189,3 +189,28 @@ test('a bush shaking during a rescan keeps its real rest pose', () => {
   walk(w, [0, 3], [0, 3.01], 4);
   assert.ok(w.plant.quaternion.angleTo(rest) < 1e-6);
 });
+
+test('neighbours walking by leave snow prints, splash in puddles and shake bushes', () => {
+  const w = world();
+  const player = new THREE.Vector3(0, 1.6, 20); // standing still, far off
+  const stroll = (from, to, seconds, extra = {}) => {
+    const n = Math.round(seconds / DT);
+    for (let i = 0; i <= n; i++) {
+      const x = from[0] + (to[0] - from[0]) * i / n;
+      const z = from[1] + (to[1] - from[1]) * i / n;
+      w.reactions.update(DT, { position: player, speed: 0, sfx: w.sfx, walkers: [{ id: 'sam', x, z }], ...extra });
+    }
+  };
+  stroll([-3, -4], [3, -4], 5, { snowCover: 0.8 });
+  assert.ok(w.reactions.debug().snowPrints >= 6, 'a trail in the snow');
+  stroll([-1.5, 6], [1.5, 6], 2);
+  assert.ok(w.reactions.debug().ripples > 0, 'a splash in the puddle');
+  assert.ok(!w.played.includes('splash'), 'too far away to hear');
+  stroll([2, -2], [2, 2], 2.5);
+  assert.ok(w.reactions.debug().shaking > 0 || w.reactions.debug().leaves > 0, 'the shrub shakes');
+  // A neighbour who pops to a new spot (a new schedule stop) leaves no trail across the map.
+  const before = w.reactions.debug().snowPrints;
+  w.reactions.update(DT, { position: player, speed: 0, walkers: [{ id: 'sam', x: 40, z: 40 }], snowCover: 0.8 });
+  w.reactions.update(DT, { position: player, speed: 0, walkers: [{ id: 'sam', x: 40, z: 40.01 }], snowCover: 0.8 });
+  assert.equal(w.reactions.debug().snowPrints, before);
+});

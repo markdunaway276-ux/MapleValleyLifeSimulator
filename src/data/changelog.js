@@ -8,6 +8,16 @@
 
 export const CHANGELOG = [
   {
+    version: '0.42.3',
+    date: '2026-12-11',
+    title: 'Hedges, Bushes and Neighbours in the Weather',
+    notes: [
+      'Hedges now line the fronts of the street houses either side of the door, with a round bush at each front corner, and there are bushes round Maple Lane Park. Brush past them and they rustle.',
+      'Neighbours leave footprints in the snow, splash through rain puddles (with wet footprints after) and shake the bushes they walk past. You hear their splashes and rustles when you are close.',
+      'These use the existing Settings > Character switches for bushes, puddles and footprints (their descriptions now mention neighbours). Your saves are not affected.'
+    ]
+  },
+  {
     version: '0.42.2',
     date: '2026-12-11',
     title: 'Snow, Grass and Puddles',

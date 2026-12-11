@@ -28,6 +28,17 @@ export function startLoop(g) {
   // Where feet stand (sidewalk, curb, stair treads): systems/grounding.js, read by the rig.
   const groundAt = (x, z) => groundHeightAt(scene, x, z, scene.userData.playerFloorY || 0);
   let charPrefs = {};
+  // Neighbours out walking, for footprints, puddle splashes and bushes (worldReactions.js).
+  const walkerList = [];
+  function npcWalkers() {
+    walkerList.length = 0;
+    for (const n of g.npcs?.list || []) {
+      if (!n || n.group?.visible === false) continue;
+      const p = n.position;
+      walkerList.push({ id: n.id, x: p.x, z: p.z, indoor: isIndoors(scene, p) });
+    }
+    return walkerList;
+  }
   function lookAround(delta, allowed) {
     const focus = g.interactFocus;
     if (focus && focus.until > performance.now() / 1000) return { x: focus.look.x, y: focus.look.y, z: focus.look.z };
@@ -194,7 +205,8 @@ export function startLoop(g) {
         snowCover: g.weather.snowCover ? g.weather.snowCover() : 0,
         groundAt,
         sfx: g.sfx,
-        options: charPrefs
+        options: charPrefs,
+        walkers: npcWalkers()
       });
     }
     if (started && !busy) {

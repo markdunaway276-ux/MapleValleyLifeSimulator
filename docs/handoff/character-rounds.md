@@ -28,6 +28,17 @@ switches and a What's New entry.
 
 - (none open)
 
+## Added (v0.42.3)
+
+- `src/world/yardBushes.js`: `planYardBushes(lots, { blocked })` (hedge pieces along each
+  house front either side of the door, a round bush at each front corner, `PARK_BUSHES`)
+  and `buildYardBushes` (one InstancedMesh `yard-bushes`, `rustleSpots` per bush). Called in
+  `scene.js` after the porch shrubs. No colliders (walk-through, like the porch shrubs).
+- `worldReactions.update(..., { walkers: [{ id, x, z, indoor }] })`: per-walker step
+  counters; snow / wet prints, puddle splashes and bush brushing for neighbours (`loop.js`
+  `npcWalkers()`); sounds only within `REACT.walkerHearing` (9 m). A jump of over 2 m in a
+  frame (a new schedule stop) resets the counter. Drops now land on their own puddle's height.
+
 ## Fixed (v0.42.2)
 
 - `foliage.js`: `applySnow(snow)` thins fallen leaves / flowers (instance `count`, random

@@ -31,6 +31,7 @@ import { createWorldReactions } from './worldReactions.js';
 import { buildLivingWorld } from './livingWorld.js';
 import { buildValleyGraphics } from './valleyGraphics.js';
 import { buildTownTraffic } from './traffic.js';
+import { buildYardBushes } from './yardBushes.js';
 
 export { STREET, gradeMainHouse };
 
@@ -534,6 +535,8 @@ export function createScene(quality) {
   shrubs.castShadow = quality.shadows;
   shrubs.receiveShadow = quality.shadows;
   scene.add(shrubs);
+  // Hedges along the house fronts, bushes in the front yards and the park (they rustle too).
+  scene.userData.yardBushes = buildYardBushes(scene, lots, { quality, colliders });
 
   // Lighting: a sky/ground hemisphere, a soft ambient and a warm sun, all
   // starting from the 10:00 key (daynight.js then takes over).
