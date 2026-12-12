@@ -355,12 +355,37 @@ export function createCarInterior(car) {
   charmPivot.add(charmString, charmTree);
   pickupCockpit.add(mirrorArm, mirrorHousing, mirrorGlass, charmPivot);
 
+  // Driver-side interior door panel, padded armrest, bezel, and animated chrome door handle latch.
+  const doorPanelGroup = new THREE.Group();
+  doorPanelGroup.name = 'pickup-driver-door-panel';
+  const doorTrimMat = new THREE.MeshStandardMaterial({ color: 0x26292e, roughness: 0.78, metalness: 0.06 });
+  const armrestMat = new THREE.MeshStandardMaterial({ color: 0x1e2024, roughness: 0.65, metalness: 0.05 });
+  const bezelMat = new THREE.MeshStandardMaterial({ color: 0x16181c, roughness: 0.45, metalness: 0.35 });
+  const chromeHandleMat = new THREE.MeshStandardMaterial({ color: 0xd6dce2, roughness: 0.22, metalness: 0.88 });
+
+  const doorTrim = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.36, 0.045), doorTrimMat);
+  doorTrim.position.set(0.32, 1.04, -0.755);
+  const doorArmrest = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.065, 0.095), armrestMat);
+  doorArmrest.position.set(0.24, 1.07, -0.705);
+  const handleBezel = new THREE.Mesh(new THREE.BoxGeometry(0.145, 0.068, 0.022), bezelMat);
+  handleBezel.position.set(0.46, 1.155, -0.732);
+  const driverHandlePivot = new THREE.Group();
+  driverHandlePivot.name = 'pickup-driver-door-handle';
+  driverHandlePivot.position.set(0.515, 1.155, -0.722);
+  const handleLever = new THREE.Mesh(new THREE.BoxGeometry(0.095, 0.022, 0.018), chromeHandleMat);
+  handleLever.position.set(-0.048, 0, 0.012);
+  const handleGrip = new THREE.Mesh(new THREE.BoxGeometry(0.026, 0.024, 0.024), chromeHandleMat);
+  handleGrip.position.set(-0.088, 0, 0.018);
+  driverHandlePivot.add(handleLever, handleGrip);
+  doorPanelGroup.add(doorTrim, doorArmrest, handleBezel, driverHandlePivot);
+  pickupCockpit.add(doorPanelGroup);
+
   let lastPickupScreen = '';
   let lastPickupPhone = null;
 
   return {
     get grips() { return car.userData.pickupGlass ? pickupGrips : grips; },
-    update({ visible, speed=0, steer=0, fuel=1, opening=false, boxes=false, notice=false, clock='', shade=1 }) {
+    update({ visible, speed=0, steer=0, fuel=1, opening=false, boxes=false, notice=false, clock='', shade=1, handlePull=0 }) {
       if (car.userData.pickupGlass) {
         cabin.visible = false;
         pickupCockpit.visible = !!visible;
@@ -368,6 +393,7 @@ export function createCarInterior(car) {
         if (!visible) return;
         pickupFill.intensity = 0.65 * shade;
         pickupWheelPivot.rotation.z = -steer * 2.4;
+        driverHandlePivot.rotation.y = THREE.MathUtils.clamp(handlePull, 0, 1) * 0.52;
         charmPivot.rotation.x = THREE.MathUtils.lerp(charmPivot.rotation.x, steer * 0.45, 0.18);
         pGauges[0][0].set(Math.abs(speed) * 2.237);
         pGauges[1][0].set(0.8 + Math.abs(speed) * 0.115);

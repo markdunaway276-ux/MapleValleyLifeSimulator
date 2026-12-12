@@ -284,7 +284,8 @@ export function createCar({
   let lookIdle = 0;
   let hitFlash = 0;
   let wheelTravel = 0;
-  let transition = null; // { kind: 'enter'|'exit', t, duration, fromX, fromY, fromZ, toX, toY, toZ, fromYaw, toYaw, fromPitch }
+  let transition = null; // { kind: 'enter'|'exit'|'first-exit', ... }
+  let firstExitPending = false;
   const lastSeat = { x: 0, z: 0 };
   const euler = new THREE.Euler(0, 0, 0, 'YXZ');
   const easeInOutCubic = (u) => (u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2);
@@ -477,7 +478,36 @@ export function createCar({
     syncMesh();
 
     const smooth = Boolean(spot && !immediate && typeof window !== 'undefined');
-    if (smooth) {
+    const isFirst = Boolean(smooth && firstExitPending);
+    if (isFirst) firstExitPending = false;
+
+    if (isFirst) {
+      // Choreographed first-time arrival exit:
+      // 1) Look down at the chrome driver's door handle (0.00-0.65s)
+      // 2) Hand pulls chrome handle & pushes door open (0.65-1.25s)
+      // 3) Step out onto Maple Lane (1.25-2.15s)
+      // 4) Look left & right around Maple Lane, settling on your house & Rita (2.15-3.45s)
+      const baseYaw = state.rotY - Math.PI / 2;
+      const handleYaw = baseYaw + 1.05;
+      const houseYaw = Math.atan2(-(0 - spot.x), -(-4.4 - spot.z));
+      transition = {
+        kind: 'first-exit',
+        t: 0,
+        duration: 3.45,
+        fromX: s.x,
+        fromY: seat.y,
+        fromZ: s.z,
+        toX: spot.x,
+        toY: 1.6,
+        toZ: spot.z,
+        fromYaw,
+        fromPitch,
+        handleYaw,
+        houseYaw
+      };
+      player.position.set(s.x, seat.y, s.z);
+      camera.position.set(s.x, seat.y, s.z);
+    } else if (smooth) {
       transition = {
         kind: 'exit',
         t: 0,
@@ -509,7 +539,7 @@ export function createCar({
       if (place && typeof sfx.play === 'function') sfx.play('car');
     }
     if (onDrivingChange) onDrivingChange(false);
-    window.dispatchEvent(new CustomEvent('car-exit', { detail: { side: spot ? spot.side : null } }));
+    window.dispatchEvent(new CustomEvent('car-exit', { detail: { side: spot ? spot.side : null, firstExit: isFirst } }));
     return spot || true;
   }
 
@@ -517,7 +547,78 @@ export function createCar({
     if (!transition) return false;
     const dt = Math.max(0, Math.min(delta || 0, 0.1));
     transition.t = Math.min(transition.duration, transition.t + dt);
-    const raw = transition.duration > 0 ? transition.t / transition.duration : 1;
+    const t = transition.t;
+
+    if (transition.kind === 'first-exit') {
+      let x = transition.fromX;
+      let y = transition.fromY;
+      let z = transition.fromZ;
+      let yaw = transition.fromYaw;
+      let pitch = transition.fromPitch;
+
+      if (t <= 0.65) {
+        // Beat 1: Look down & left directly at the chrome interior door handle.
+        const u = easeInOutCubic(t / 0.65);
+        yaw = transition.fromYaw + wrapAngle(transition.handleYaw - transition.fromYaw) * u;
+        pitch = transition.fromPitch + (-0.58 - transition.fromPitch) * u;
+      } else if (t <= 1.25) {
+        // Beat 2: Watch left hand pull the chrome latch & push the door open.
+        const u = easeInOutCubic((t - 0.65) / 0.60);
+        yaw = transition.handleYaw + 0.12 * u;
+        pitch = -0.58 + 0.14 * u;
+      } else if (t <= 2.15) {
+        // Beat 3: Step out of the cab onto Maple Lane, rising to standing eye height.
+        const raw = (t - 1.25) / 0.90;
+        const u = easeInOutCubic(raw);
+        const stepDip = -0.09 * Math.sin(raw * Math.PI);
+        x = transition.fromX + (transition.toX - transition.fromX) * u;
+        y = transition.fromY + (transition.toY - transition.fromY) * u + stepDip;
+        z = transition.fromZ + (transition.toZ - transition.fromZ) * u;
+        const startYaw = transition.handleYaw + 0.12;
+        yaw = startYaw + wrapAngle(transition.houseYaw - startYaw) * u;
+        pitch = -0.44 * (1 - u);
+      } else {
+        // Beat 4: Standing on Maple Lane — glance left down the street, sweep right across the yard, settle on your house & Rita.
+        x = transition.toX;
+        y = transition.toY;
+        z = transition.toZ;
+        const phase = (t - 2.15) / (transition.duration - 2.15);
+        let lookOffset = 0;
+        if (phase < 0.34) {
+          lookOffset = 0.56 * easeInOutCubic(phase / 0.34);
+        } else if (phase < 0.72) {
+          const u = easeInOutCubic((phase - 0.34) / 0.38);
+          lookOffset = 0.56 + (-0.54 - 0.56) * u;
+        } else {
+          const u = easeInOutCubic((phase - 0.72) / 0.28);
+          lookOffset = -0.54 * (1 - u);
+        }
+        yaw = transition.houseYaw + lookOffset;
+        pitch = 0.03 * Math.sin(phase * Math.PI);
+      }
+
+      player.position.set(x, y, z);
+      camera.position.set(x, y, z);
+      euler.set(pitch, yaw, 0, 'YXZ');
+      player.rotation.set(pitch, yaw, 0, 'YXZ');
+      camera.quaternion.setFromEuler(euler);
+      lastSeat.x = x;
+      lastSeat.z = z;
+
+      if (t >= transition.duration) {
+        const finalYaw = transition.houseYaw;
+        transition = null;
+        player.position.set(x, 1.6, z);
+        euler.set(0, finalYaw, 0, 'YXZ');
+        player.rotation.set(0, finalYaw, 0, 'YXZ');
+        camera.position.copy(player.position);
+        camera.quaternion.setFromEuler(euler);
+        return false;
+      }
+      return true;
+    }
+
+    const raw = transition.duration > 0 ? t / transition.duration : 1;
     const u = easeInOutCubic(raw);
     const arc = 0.07 * Math.sin(raw * Math.PI);
     const x = transition.fromX + (transition.toX - transition.fromX) * u;
@@ -553,8 +654,20 @@ export function createCar({
   }
 
   function updateTransition(delta) {
-    if (!transition || transition.kind !== 'exit') return false;
+    if (!transition || (transition.kind !== 'exit' && transition.kind !== 'first-exit')) return false;
     return stepTransition(delta);
+  }
+
+  function isShowingInterior() {
+    return Boolean(transition && transition.kind === 'first-exit' && transition.t < 1.30);
+  }
+
+  function getHandlePull() {
+    if (!transition || transition.kind !== 'first-exit') return 0;
+    const t = transition.t;
+    if (t < 0.62 || t > 1.15) return 0;
+    if (t < 0.85) return easeInOutCubic((t - 0.62) / 0.23);
+    return 1 - easeInOutCubic((t - 0.85) / 0.30);
   }
 
   car.userData.getPrompt = (mobile) => {
@@ -565,9 +678,9 @@ export function createCar({
   car.userData.interact = () => {
     if (driving) {
       if (transition && transition.kind === 'enter') return false;
-      return exit() ? 'exitCar' : false;
+      return !!exit();
     }
-    if (transition && transition.kind === 'exit') return false;
+    if (transition && (transition.kind === 'exit' || transition.kind === 'first-exit')) return false;
     return enter() ? 'openDoor' : false;
   };
 
@@ -653,7 +766,10 @@ export function createCar({
     entry,
     state,
     isDriving: () => driving,
-    isTransitioning: () => Boolean(transition && transition.kind === 'exit'),
+    isTransitioning: () => Boolean(transition && (transition.kind === 'exit' || transition.kind === 'first-exit')),
+    isShowingInterior,
+    getHandlePull,
+    setFirstExit: (v = true) => { firstExitPending = !!v; },
     updateTransition,
     fuel,
     /** True when the car's centre is within `range` m of (x, z) and it is parked. */

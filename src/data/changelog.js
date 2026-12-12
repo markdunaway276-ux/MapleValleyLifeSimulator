@@ -8,6 +8,16 @@
 
 export const CHANGELOG = [
   {
+    version: '0.42',
+    date: '2026-12-12',
+    title: 'Dialogue Cutscene Body Fix & First-Time Car Exit Sequence',
+    notes: [
+      'Fixed talking to Rita (and other NPC dialogue cutscenes) in 1st-person showing a headless/armless body and floating keys — dialogue cutscenes now render your full 3D character with head and arms and hide disembodied 1st-person hands.',
+      'Added a sculpted interior driver’s door panel and animated chrome pull-handle inside the pickup cab.',
+      'Choreographed your first-time arrival exit out of the pickup truck: the camera looks down at the chrome door handle, your hand pulls the latch and pushes the door open, you step out onto Maple Lane, and look around the street before settling on your new house and Rita. Regular exits no longer wave a phantom hand in empty air.'
+    ]
+  },
+  {
     version: '0.41',
     date: '2026-12-12',
     title: 'Realistic Street Lamps, Utility Cabinets, Power Boxes & Cones (Batch 2)',

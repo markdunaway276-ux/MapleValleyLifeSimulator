@@ -151,6 +151,7 @@ body.mobile #hud-camera-view {
   let focus = 0;
   let driveCamBlend = 0;
   let smoothClear = 1;
+  let cutsceneActive = false;
   const phoneOverlay = document.getElementById('phone');
   const screenElement = phoneOverlay.querySelector('.phone-device');
   const touch = new THREE.Vector2();
@@ -228,6 +229,7 @@ body.mobile #hud-camera-view {
     gripMaterial.emissiveIntensity = glow * (evening + morning) * 0.42;
     phoneHand.setSkin(arm.material.color.getHex(), gripMaterial.emissiveIntensity);
     const driving = mode.driving();
+    cutsceneActive = !!(rigCtx && rigCtx.cutsceneActive);
     driveCamBlend = THREE.MathUtils.lerp(driveCamBlend, driving ? 1 : 0, 1 - Math.exp(-5.5 * delta));
     const walk = canUseThird() && !driving && !mode.sitting() && !open && moved > 0.001;
     if (walk) stride += moved * 6;
@@ -327,18 +329,19 @@ body.mobile #hud-camera-view {
         if (focus < 0.75) camera.layers.enable(HIDDEN_FROM_FP_LAYER);
       }
     }
-    const isThirdActive = inThird && focus < 0.75;
+    const isThirdActive = (inThird && focus < 0.75) || cutsceneActive;
+    if (cutsceneActive) camera.layers.enable(HIDDEN_FROM_FP_LAYER);
     const thirdModeOn = thirdPerson && canUseThird();
     const fpActionActive = !isThirdActive && !!(actionRig && (actionRig.visible || actionRig.userData?.active || Math.abs(actionRig.userData?.dip || 0) > 0.004));
-    first.phone.visible = raise > 0 && (!inThird || focus >= 0.75);
+    first.phone.visible = raise > 0 && !cutsceneActive && (!inThird || focus >= 0.75);
     third.phone.visible = raise > 0 && isThirdActive;
     const usingRig = playerBody.showRig(true, { firstPerson: !isThirdActive, fpActionActive });
     const mount = (usingRig && isThirdActive) ? playerBody.rigSocket : wrist;
     if (third.phone.parent !== mount) mount.add(third.phone);
     third.phone.position.set(usingRig && isThirdActive ? -0.024 : 0, usingRig && isThirdActive ? 0.089 : 0.049, usingRig && isThirdActive ? 0.018 : 0);
     fallbackGrip.visible = !(usingRig && isThirdActive);
-    // Never let first-person floating hands pop out while 3rd-person mode is active (even near walls).
-    if (actionRig && (thirdModeOn || inThird || raise > 0)) actionRig.visible = false;
+    // Never let first-person floating hands/keys pop out during 3rd-person mode or dialogue cutscenes.
+    if (actionRig && (thirdModeOn || inThird || cutsceneActive || raise > 0)) actionRig.visible = false;
 
     try {
       render();

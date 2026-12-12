@@ -80,7 +80,8 @@ export function startLoop(g) {
       moveDy,
       turnRate,
       steer: drivingNow && g.car?.getSteer ? g.car.getSteer() : 0,
-      carSpeed: drivingNow && g.car?.getSpeed ? g.car.getSpeed() : 0
+      carSpeed: drivingNow && g.car?.getSpeed ? g.car.getSpeed() : 0,
+      cutsceneActive: inCutscene
     });
     const deerFocus = g.dayOne?.opening ? g.car?.object?.position : (mode.driving() ? g.car?.object?.position : player.position);
     updateScenery(delta, rain, deerFocus);
@@ -202,8 +203,10 @@ export function startLoop(g) {
     } else if (!g.dayOne.draw(delta, g.view.draw)) {
       const driving = mode.driving();
       const thirdDriving = driving && isThirdNow;
-      g.cabin.update({ visible: driving && !thirdDriving, speed: g.car.getSpeed(), steer: g.car.getSteer(),
+      const showCabin = (driving || !!g.car?.isShowingInterior?.()) && !thirdDriving;
+      g.cabin.update({ visible: showCabin, speed: g.car.getSpeed(), steer: g.car.getSteer(),
         fuel: g.car.fuel.get() / FUEL.TANK, boxes: g.dayOne.stage === 'realtor',
+        handlePull: g.car?.getHandlePull?.() || 0,
         clock: `${String(Math.floor(time.minutes / 60)).padStart(2, '0')}:${String(Math.floor(time.minutes % 60)).padStart(2, '0')}` });
       if (driving && !thirdDriving && !g.phone.isOpen()) g.actions.drive(g.cabin.grips);
       g.cutscene?.update?.(delta);

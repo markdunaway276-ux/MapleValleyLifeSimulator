@@ -820,7 +820,10 @@ export function createDayOne(g, saveData, beginPlay) {
     panel.hidden = stage === 'done';
     renderTask();
     beginPlay();
-    if (seated) g.car.enter({ engine: false });
+    if (seated) {
+      g.car.setFirstExit?.(true);
+      g.car.enter({ engine: false });
+    }
     if (fresh) g.save();
   }
 

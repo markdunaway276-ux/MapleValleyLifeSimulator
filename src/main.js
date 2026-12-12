@@ -213,14 +213,26 @@ window.addEventListener('car-enter', () => {
     car?.object?.userData?.animateDriverDoor?.(0, 0, 320);
   }, 380);
 });
-window.addEventListener('car-exit', () => {
-  actions.play('exitCar');
-  sfx.play('click');
-  car?.object?.userData?.animateDriverDoor?.(1, 60, 560);
-  window.setTimeout(() => {
-    car?.object?.userData?.animateDriverDoor?.(0, 0, 340);
-  }, 1260);
-  window.setTimeout(() => sfx.play('click'), 1580);
+window.addEventListener('car-exit', (e) => {
+  const firstExit = !!e?.detail?.firstExit;
+  if (firstExit) {
+    actions.play('exitCar');
+    window.setTimeout(() => sfx.play('click'), 700);
+    window.setTimeout(() => {
+      car?.object?.userData?.animateDriverDoor?.(1, 0, 520);
+    }, 820);
+    window.setTimeout(() => {
+      car?.object?.userData?.animateDriverDoor?.(0, 0, 340);
+    }, 1950);
+    window.setTimeout(() => sfx.play('click'), 2280);
+  } else {
+    sfx.play('click');
+    car?.object?.userData?.animateDriverDoor?.(1, 0, 340);
+    window.setTimeout(() => {
+      car?.object?.userData?.animateDriverDoor?.(0, 0, 300);
+    }, 520);
+    window.setTimeout(() => sfx.play('click'), 820);
+  }
 });
 window.addEventListener('work-start', (e) => {
   const job = e.detail && e.detail.job;

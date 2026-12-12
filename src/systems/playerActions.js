@@ -261,21 +261,20 @@ export const ACTIONS = {
     ]
   },
   exitCar: {
-    // Gradually open the truck door, step down onto the street, and swing the door shut behind you.
-    hand: 'grip', clip: 'Opening Door Inwards', duration: 1.95,
+    // First-time arrival exit: camera looks down at the chrome door handle,
+    // left hand reaches onto the handle, pulls the latch, pushes the door open, then lowers cleanly.
+    hand: 'grip', clip: 'Opening Door Inwards', duration: 1.85,
     keys: [
-      // Seated inside: left hand reaches for the interior door handle.
-      { t: 0, R: P(0.24, -0.45, -0.34, 0.15, 0, 0), L: P(-0.22, -0.34, -0.34, 0.12, 0.18, 0.35), dip: -0.34 },
-      { t: 0.14, R: P(0.25, -0.46, -0.33, 0.12, 0, 0), L: P(-0.26, -0.28, -0.44, 0.14, 0.28, 0.25), dip: -0.33 },
-      // Gradually push the heavy pickup door open outward.
-      { t: 0.32, R: P(0.26, -0.48, -0.32, 0.10, 0, 0), L: P(-0.34, -0.24, -0.58, 0.10, 0.45, 0.12), dip: -0.30 },
-      // Step down out of the cab onto the asphalt (brief knee dip, then rise to standing height).
-      { t: 0.48, R: P(0.24, -0.54, -0.30, 0.15, 0, 0), L: P(-0.36, -0.30, -0.60, 0.08, 0.48, 0.08), dip: -0.44 },
-      { t: 0.64, R: P(0.22, -0.44, -0.34, 0.12, 0, 0), L: P(-0.32, -0.26, -0.52, 0.10, 0.36, 0.12), dip: -0.04 },
-      // Reach back for the door edge and pull/push it firmly shut behind you.
-      { t: 0.78, R: REST, L: P(-0.20, -0.24, -0.44, 0.16, 0.05, 0.18), dip: -0.02 },
-      { t: 0.88, R: REST, L: P(-0.14, -0.28, -0.36, 0.18, -0.08, 0.06), dip: 0 },
-      { t: 1, R: REST, dip: 0 }
+      { t: 0, R: REST, L: P(-0.24, -0.58, -0.26, 0.15, 0.1, 0.2), dip: 0 },
+      // Reach smoothly onto the chrome door handle centered in the downward view.
+      { t: 0.34, R: REST, L: P(-0.04, -0.18, -0.44, 0.22, 0.16, 0.35), dip: 0 },
+      // Grip and pull the chrome latch handle inward.
+      { t: 0.46, R: REST, L: P(-0.02, -0.17, -0.39, 0.25, 0.22, 0.48), dip: 0 },
+      // Push the heavy pickup door outward.
+      { t: 0.68, R: REST, L: P(-0.08, -0.16, -0.58, 0.12, 0.08, 0.18), dip: 0 },
+      // Release and lower hand cleanly as you step out onto Maple Lane.
+      { t: 0.86, R: REST, L: P(-0.24, -0.50, -0.34, 0.16, 0, 0.1), dip: 0 },
+      { t: 1, R: REST, L: mirror(REST), dip: 0 }
     ]
   },
   openTruckBed: {
