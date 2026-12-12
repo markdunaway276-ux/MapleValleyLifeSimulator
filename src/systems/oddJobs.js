@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { placeGltfProp } from '../world/modelProps.js';
 
 /**
  * Weather- & Season-Reactive Neighbour Odd Jobs.
@@ -274,16 +275,22 @@ function buildSupplyCrateMesh(withRing = true) {
 
   const body = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.36, 0.42), woodMat);
   body.position.y = 0.18;
-  group.add(body);
-
-  // Corner slats / bands so it reads like a sturdy supply crate
   const topBand = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.04, 0.44), trimMat);
   topBand.position.y = 0.34;
   const botBand = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.04, 0.44), trimMat);
   botBand.position.y = 0.025;
   const label = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.11, 0.01), tapeMat);
   label.position.set(0, 0.19, 0.212);
-  group.add(topBand, botBand, label);
+  const fallback = [body, topBand, botBand, label];
+  group.add(...fallback);
+
+  placeGltfProp({
+    parent: group,
+    url: './assets/models/props/wooden-crate.glb',
+    targetHeight: 0.40,
+    y: 0,
+    hideOnLoad: fallback
+  });
 
   if (withRing) {
     group.add(buildHighlightRing(0xf0a84b, 0.38, 0.44, 0.62));
@@ -295,31 +302,44 @@ function buildLoadingPalletMesh() {
   const group = new THREE.Group();
   const woodMat = new THREE.MeshStandardMaterial({ color: 0x8b6743, roughness: 0.92 });
   const runnerMat = new THREE.MeshStandardMaterial({ color: 0x6b4d2f, roughness: 0.94 });
+  const fallback = [];
 
   // 3 base runners
   for (const x of [-0.46, 0, 0.46]) {
     const runner = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.07, 1.05), runnerMat);
     runner.position.set(x, 0.035, 0);
     group.add(runner);
+    fallback.push(runner);
   }
   // 5 deck slats
   for (let i = 0; i < 5; i++) {
     const slat = new THREE.Mesh(new THREE.BoxGeometry(1.08, 0.03, 0.16), woodMat);
     slat.position.set(0, 0.085, -0.42 + i * 0.21);
     group.add(slat);
+    fallback.push(slat);
   }
-  group.add(buildHighlightRing(0x5ee0a0, 0.72, 0.80, 0.65));
 
-  // 4 pre-built crate slots arranged neatly 2x2 on the pallet, revealed as you stack them
+  placeGltfProp({
+    parent: group,
+    url: './assets/models/props/wood-pallet.glb',
+    targetHeight: 0.14,
+    y: 0,
+    rotY: Math.PI / 2,
+    hideOnLoad: fallback
+  });
+
+  group.add(buildHighlightRing(0x5ee0a0, 0.78, 0.86, 0.65));
+
+  // 4 pre-built crate slots arranged neatly 2x2 on the pallet deck (y = 0.14), revealed as you stack them
   const slotOffsets = [
-    { x: -0.26, z: -0.24 },
-    { x: 0.26, z: -0.24 },
-    { x: -0.26, z: 0.24 },
-    { x: 0.26, z: 0.24 }
+    { x: -0.26, z: -0.22 },
+    { x: 0.26, z: -0.22 },
+    { x: -0.26, z: 0.22 },
+    { x: 0.26, z: 0.22 }
   ];
   const stackedCrates = slotOffsets.map((off) => {
     const crate = buildSupplyCrateMesh(false);
-    crate.position.set(off.x, 0.10, off.z);
+    crate.position.set(off.x, 0.14, off.z);
     crate.visible = false;
     group.add(crate);
     return crate;

@@ -8,6 +8,16 @@
 
 export const CHANGELOG = [
   {
+    version: '0.40',
+    date: '2026-12-12',
+    title: 'Realistic Supply Crates, Pallets, Moving Boxes & Stockroom Trolley (Batch 1)',
+    notes: [
+      'Upgraded the Supply Haul Run odd job (Vince & Dottie) with real 3D slatted wooden crates (wooden-crate.glb) and a realistic textured Euro wood pallet (wood-pallet.glb).',
+      'Replaced the boxy procedural pallets in Maple Lane Market’s rear stockroom with real wooden pallets, stacked shipping boxes, wooden crates, and a loaded metal platform trolley (platform-trolley.glb).',
+      'Upgraded Day 1 moving boxes (pickup truck bed & living room stack) to realistic taped cardboard shipping boxes (cardboard-011.glb & cardboard-013.glb).'
+    ]
+  },
+  {
     version: '0.39',
     date: '2026-12-12',
     title: 'Smoother Door Swings & Vehicle Enter/Exit Transitions',

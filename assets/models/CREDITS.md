@@ -115,6 +115,12 @@
 - **License:** Creative Commons Zero (CC0 1.0 Universal), https://creativecommons.org/publicdomain/zero/1.0/
 - **Changes:** Embedded texture re-encoded as `EXT_texture_webp` (max 512 px, ~856 KB GLB).
 
+### `props/wooden-crate.glb`, `props/wood-pallet.glb`, `props/platform-trolley.glb`, `props/cardboard-011.glb`, `props/cardboard-013.glb`
+- **Source:** Project owner's CC0/CC-BY prop library (Google Drive Batch 1: slatted wooden crate, Euro wood pallet 120×80, metal platform trolley, and taped cardboard shipping boxes).
+- **Used in:** Supply Haul Run odd job (`src/systems/oddJobs.js`), Maple Lane Market rear stockroom (`src/world/cornerShop.js`), and Day 1 moving boxes (`src/game/dayOne.js`).
+- **Changes:** WebP-embedded lightweight GLBs (33–174 KB each), placed with exact `targetHeight`/`fitSize` grounding via `placeGltfProp`.
+
+
 
 
 
