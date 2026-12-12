@@ -14,9 +14,10 @@ const RIDGEBACK = {
   wheelRadius: 0.415,
   size: { width: 5.95, depth: 2.1 },            // length (x) and width (z) for collisions
   seat: { x: 0.0, y: 1.66, z: -0.43 },           // driver's eye, high enough to see over the hood
-  grips: { x: 0.70, y: 1.09, z: -0.435, spread: 0.165 },
+  // The game's turning steering wheel sits on the Ridgeback's column; its own dash replaces the stand-in one.
+  cockpit: { wheel: { x: 0.70, y: 1.09, z: -0.435, tilt: 0.39, scale: 0.185 / 0.158 }, ownDash: true },
   bed: { frontX: -1.16, length: 1.64, railY: 1.46, width: 1.9 },
-  headlightShift: { x: 0.69, y: 0.27 },          // from the old pickup's beam spots
+  headlightLens: { x: 2.93, y: 1.05, z: 0.75 },  // glow spots on the headlights (light pool stays on the road)
   cargoShiftX: -0.35,                            // bed boxes/parcels sit 0.35 m further back
   wheels: { Wheel_FL: 'wheel-fl', Wheel_FR: 'wheel-fr', Wheel_RL: 'wheel-rl', Wheel_RR: 'wheel-rr' }
 };
@@ -309,10 +310,14 @@ export function fitRidgeback(car, model, { shadows = false } = {}) {
   bedCover.position.set(bed.frontX, bed.railY, 0);
   bedCover.scale.set(bed.length / 1.56, 1, bed.width / 1.66);
   cargo.position.x = RIDGEBACK.cargoShiftX;
-  headGroup.position.set(RIDGEBACK.headlightShift.x, RIDGEBACK.headlightShift.y, 0);
+  const lens = RIDGEBACK.headlightLens;
+  for (const child of headGroup.children) {
+    if (child.geometry?.type === 'SphereGeometry') child.position.set(lens.x, lens.y, Math.sign(child.position.z) * lens.z);
+    else child.position.x += lens.x - 2.26;   // road light pool starts at the new bumper
+  }
   Object.assign(car.userData.seat, RIDGEBACK.seat);
   Object.assign(car.userData.size, RIDGEBACK.size);
-  car.userData.gripPose = { ...RIDGEBACK.grips };
+  car.userData.cockpitPose = RIDGEBACK.cockpit;
   car.userData.pickupGlass = glass;
   car.add(truck);
   car.remove(fallback);

@@ -358,15 +358,34 @@ export function createCarInterior(car) {
   let lastPickupScreen = '';
   let lastPickupPhone = null;
 
+  // A truck model with its own dashboard (the Ridgeback) sets car.userData.cockpitPose:
+  // the turning steering wheel moves onto its column, and the stand-in dash parts are hidden
+  // (the phone mount stays for story messages).
+  let fittedPose = null;
+  function fitCockpit() {
+    const pose = car.userData.cockpitPose;
+    if (!pose || fittedPose === pose) return;
+    fittedPose = pose;
+    const { wheel } = pose;
+    pickupWheelPivot.position.set(wheel.x, wheel.y, wheel.z);
+    pickupWheelPivot.rotation.x = wheel.tilt;
+    pickupWheelPivot.scale.setScalar(wheel.scale);
+    if (pose.ownDash) {
+      for (const child of pickupCockpit.children) {
+        child.visible = child === pickupWheelPivot || child === pickupFill || child === phoneMount;
+      }
+    }
+  }
+
   return {
     get grips() {
       if (!car.userData.pickupGlass) return grips;
-      const pose = car.userData.gripPose;   // trucks with a different cab put their wheel here
-      if (pose) pickupGrips.forEach((grip, i) => grip.position.set(pose.x, pose.y, pose.z + (i ? 1 : -1) * pose.spread));
+      fitCockpit();
       return pickupGrips;
     },
     update({ visible, speed=0, steer=0, fuel=1, opening=false, boxes=false, notice=false, clock='', shade=1 }) {
       if (car.userData.pickupGlass) {
+        fitCockpit();
         cabin.visible = false;
         pickupCockpit.visible = !!visible;
         for (const material of car.userData.pickupGlass) material.opacity = visible ? 0.09 : 0.2883;
