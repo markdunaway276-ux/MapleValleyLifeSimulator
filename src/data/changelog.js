@@ -8,6 +8,15 @@
 
 export const CHANGELOG = [
   {
+    version: '0.43.2',
+    date: '2026-12-12',
+    title: 'Clean Dialogue Camera & Sealed Moving Boxes',
+    notes: [
+      'Hid the player’s 3D body during NPC dialogue cutscenes (like talking to Rita) so your head never drifts into the chat camera.',
+      'Restored sealed, taped moving boxes with hinged top flaps for Day 1 move-in so boxes stay closed in the pickup bed and on the floor until you unpack them.'
+    ]
+  },
+  {
     version: '0.43.1',
     date: '2026-12-12',
     title: 'Fix Sunken NPC Feet & New Everyday Outfit for June',

@@ -65,12 +65,6 @@ function makeBoxMesh(seed = 0) {
   strip.position.y = 0.376;
   g.add(body, leftFlap, rightFlap, strip);
   g.userData.flaps = { left: leftFlap, right: rightFlap, strip };
-  placeGltfProp(g, seed % 2 === 0 ? './assets/models/props/cardboard-011.glb' : './assets/models/props/cardboard-013.glb', {
-    fitSize: [0.52, 0.38, 0.44],
-    y: 0,
-    rotY: (seed % 4) * (Math.PI / 2),
-    hideOnLoad: [body, leftFlap, rightFlap, strip]
-  });
   return g;
 }
 

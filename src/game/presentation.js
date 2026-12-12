@@ -329,13 +329,12 @@ body.mobile #hud-camera-view {
         if (focus < 0.75) camera.layers.enable(HIDDEN_FROM_FP_LAYER);
       }
     }
-    const isThirdActive = (inThird && focus < 0.75) || cutsceneActive;
-    if (cutsceneActive) camera.layers.enable(HIDDEN_FROM_FP_LAYER);
+    const isThirdActive = inThird && focus < 0.75;
     const thirdModeOn = thirdPerson && canUseThird();
     const fpActionActive = !isThirdActive && !!(actionRig && (actionRig.visible || actionRig.userData?.active || Math.abs(actionRig.userData?.dip || 0) > 0.004));
     first.phone.visible = raise > 0 && !cutsceneActive && (!inThird || focus >= 0.75);
-    third.phone.visible = raise > 0 && isThirdActive;
-    const usingRig = playerBody.showRig(true, { firstPerson: !isThirdActive, fpActionActive });
+    third.phone.visible = raise > 0 && isThirdActive && !cutsceneActive;
+    const usingRig = playerBody.showRig(!cutsceneActive, { firstPerson: !isThirdActive, fpActionActive });
     const mount = (usingRig && isThirdActive) ? playerBody.rigSocket : wrist;
     if (third.phone.parent !== mount) mount.add(third.phone);
     third.phone.position.set(usingRig && isThirdActive ? -0.024 : 0, usingRig && isThirdActive ? 0.089 : 0.049, usingRig && isThirdActive ? 0.018 : 0);
