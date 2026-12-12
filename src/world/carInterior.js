@@ -360,14 +360,14 @@ export function createCarInterior(car) {
   doorPanelGroup.name = 'pickup-driver-door-panel';
   const doorTrimMat = new THREE.MeshStandardMaterial({ color: 0x26292e, roughness: 0.78, metalness: 0.06 });
   const armrestMat = new THREE.MeshStandardMaterial({ color: 0x1e2024, roughness: 0.65, metalness: 0.05 });
-  const bezelMat = new THREE.MeshStandardMaterial({ color: 0x16181c, roughness: 0.45, metalness: 0.35 });
+  const doorBezelMat = new THREE.MeshStandardMaterial({ color: 0x16181c, roughness: 0.45, metalness: 0.35 });
   const chromeHandleMat = new THREE.MeshStandardMaterial({ color: 0xd6dce2, roughness: 0.22, metalness: 0.88 });
 
   const doorTrim = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.36, 0.045), doorTrimMat);
   doorTrim.position.set(0.32, 1.04, -0.755);
   const doorArmrest = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.065, 0.095), armrestMat);
   doorArmrest.position.set(0.24, 1.07, -0.705);
-  const handleBezel = new THREE.Mesh(new THREE.BoxGeometry(0.145, 0.068, 0.022), bezelMat);
+  const handleBezel = new THREE.Mesh(new THREE.BoxGeometry(0.145, 0.068, 0.022), doorBezelMat);
   handleBezel.position.set(0.46, 1.155, -0.732);
   const driverHandlePivot = new THREE.Group();
   driverHandlePivot.name = 'pickup-driver-door-handle';

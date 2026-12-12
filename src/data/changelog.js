@@ -8,6 +8,14 @@
 
 export const CHANGELOG = [
   {
+    version: '0.42.1',
+    date: '2026-12-12',
+    title: 'Fix Startup SyntaxError in Pickup Interior',
+    notes: [
+      'Fixed a duplicate variable declaration (bezelMat -> doorBezelMat) in carInterior.js that stalled loading on the "Waking up Maple Valley…" screen, and verified a clean zero-error boot in Chromium.'
+    ]
+  },
+  {
     version: '0.42',
     date: '2026-12-12',
     title: 'Dialogue Cutscene Body Fix & First-Time Car Exit Sequence',
