@@ -149,6 +149,8 @@ body.mobile #hud-camera-view {
   let thirdPerson = false;
   let raise = 0;
   let focus = 0;
+  let driveCamBlend = 0;
+  let smoothClear = 1;
   const phoneOverlay = document.getElementById('phone');
   const screenElement = phoneOverlay.querySelector('.phone-device');
   const touch = new THREE.Vector2();
@@ -226,6 +228,7 @@ body.mobile #hud-camera-view {
     gripMaterial.emissiveIntensity = glow * (evening + morning) * 0.42;
     phoneHand.setSkin(arm.material.color.getHex(), gripMaterial.emissiveIntensity);
     const driving = mode.driving();
+    driveCamBlend = THREE.MathUtils.lerp(driveCamBlend, driving ? 1 : 0, 1 - Math.exp(-5.5 * delta));
     const walk = canUseThird() && !driving && !mode.sitting() && !open && moved > 0.001;
     if (walk) stride += moved * 6;
     swing = THREE.MathUtils.lerp(swing, walk ? 0.38 : 0, 1 - Math.exp(-15 * delta));
@@ -289,36 +292,37 @@ body.mobile #hud-camera-view {
     const drivingNow = mode.driving();
 
     if (thirdPerson && focus < 1 && mode.started() && canUseThird()) {
-      // Orbit freely around the character (or chase behind the pickup truck while driving).
+      // Orbit freely around the character and glide smoothly into the pickup chase camera.
       camEuler.setFromQuaternion(orientation, 'YXZ');
       const yaw = camEuler.y;
       const pitch = THREE.MathUtils.clamp(camEuler.x, -0.55, 0.45);
-      if (drivingNow) {
-        offset.set(
-          Math.sin(yaw) * 5.2,
-          1.75 - Math.sin(pitch) * 0.9,
-          Math.cos(yaw) * 5.2
-        );
-      } else {
-        offset.set(
-          Math.sin(yaw) * 2.55 + Math.cos(yaw) * 0.48,
-          0.52 - Math.sin(pitch) * 0.85,
-          Math.cos(yaw) * 2.55 - Math.sin(yaw) * 0.48
-        );
-      }
+      const db = THREE.MathUtils.smoothstep(driveCamBlend, 0, 1);
+      const dist = THREE.MathUtils.lerp(2.55, 5.2, db);
+      const side = THREE.MathUtils.lerp(0.48, 0, db);
+      const height = THREE.MathUtils.lerp(0.52, 1.75, db);
+      const pitchScale = THREE.MathUtils.lerp(0.85, 0.9, db);
+      offset.set(
+        Math.sin(yaw) * dist + Math.cos(yaw) * side,
+        height - Math.sin(pitch) * pitchScale,
+        Math.cos(yaw) * dist - Math.sin(yaw) * side
+      );
       const world = scene.userData.colliders;
-      let clear = drivingNow ? 1 : 0;
-      if (!drivingNow) {
+      let targetClear = db > 0.5 ? 1 : 0;
+      if (db <= 0.5) {
         for (let i = 1; i <= 18; i++) {
           const t = i / 18;
           if (world?.overlaps(eye.x + offset.x * t, eye.z + offset.z * t, 0.18)) break;
-          clear = t;
+          targetClear = t;
         }
       }
-      if (clear >= 0.3) {
+      // Pull in quickly to avoid clipping walls, ease back out smoothly after clearing doorways.
+      smoothClear = targetClear < smoothClear
+        ? THREE.MathUtils.lerp(smoothClear, targetClear, 0.45)
+        : THREE.MathUtils.lerp(smoothClear, targetClear, 0.18);
+      if (smoothClear >= 0.3) {
         inThird = true;
-        aim.set(eye.x, eye.y - (drivingNow ? 0.05 : 0.12), eye.z);
-        camera.position.addScaledVector(offset, clear * (1 - THREE.MathUtils.smoothstep(focus, 0, 1)));
+        aim.set(eye.x, eye.y - THREE.MathUtils.lerp(0.12, 0.05, db), eye.z);
+        camera.position.addScaledVector(offset, smoothClear * (1 - THREE.MathUtils.smoothstep(focus, 0, 1)));
         camera.lookAt(aim);
         if (focus < 0.75) camera.layers.enable(HIDDEN_FROM_FP_LAYER);
       }

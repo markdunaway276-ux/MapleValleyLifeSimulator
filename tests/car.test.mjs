@@ -125,3 +125,19 @@ test('Route 9 fits the car at the town merge and stops it at the western end', a
   }
   assert.ok(resolveCarPose(null, { x: -305, z, rotY: 0 }, { bounds }).x >= -300);
 });
+
+test('hinged doors pause briefly for the latch then ease smoothly to open', async () => {
+  const { createHingedDoor, toggleDoor, updateDoors, DOOR_OPEN_ANGLE, DOOR_LATCH_DELAY, DOOR_ANIM_DURATION } = await import('../src/systems/doors.js');
+  const door = createHingedDoor({ id: 'test-door' });
+  toggleDoor(door, false);
+  // During the latch delay, the panel has not snapped open yet.
+  updateDoors([door], DOOR_LATCH_DELAY * 0.5);
+  assert.equal(door.rotation.y, 0);
+  // Midway through the eased swing, the door is partway open.
+  updateDoors([door], DOOR_LATCH_DELAY * 0.6 + DOOR_ANIM_DURATION * 0.5);
+  assert.ok(door.rotation.y < -0.1 && door.rotation.y > DOOR_OPEN_ANGLE + 0.1);
+  // After full duration, it rests cleanly at DOOR_OPEN_ANGLE.
+  updateDoors([door], DOOR_ANIM_DURATION);
+  assert.ok(Math.abs(door.rotation.y - DOOR_OPEN_ANGLE) < 1e-4);
+});
+

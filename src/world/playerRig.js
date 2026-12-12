@@ -5,25 +5,25 @@ import { applyAppearanceToModel, attachAccessories, outfitToBody } from './chara
 
 /** First-person action name -> baked Mixamo clip (assets/characters/actions/<key>.json). */
 const ACTION_CLIPS = {
-  openDoor: { key: 'door', rate: 1.1 },
-  closeDoor: { key: 'door', rate: 1.2 },
-  press: { key: 'press', rate: 1.25 },
-  knock: { key: 'press', rate: 1.2 },
-  grab: { key: 'reach', rate: 1.2 },
-  handOver: { key: 'reach', rate: 1.2 },
-  pickUp: { key: 'pickup', rate: 1.35, revealAt: 0.42 },
-  unload: { key: 'pickup', rate: 1.35, revealAt: 0.42 },
-  load: { key: 'load', rate: 1.3, hideAt: 0.62 },
-  eat: { key: 'eat', rate: 1.1 },
+  openDoor: { key: 'door', rate: 1.0 },
+  closeDoor: { key: 'door', rate: 1.05 },
+  press: { key: 'press', rate: 1.2 },
+  knock: { key: 'press', rate: 1.15 },
+  grab: { key: 'reach', rate: 1.15 },
+  handOver: { key: 'reach', rate: 1.15 },
+  pickUp: { key: 'pickup', rate: 1.3, revealAt: 0.42 },
+  unload: { key: 'pickup', rate: 1.3, revealAt: 0.42 },
+  load: { key: 'load', rate: 1.25, hideAt: 0.62 },
+  eat: { key: 'eat', rate: 1.05 },
   fold: { key: 'fold', loop: true },
   restock: { key: 'restock', loop: true },
   typing: { key: 'typing', loop: true },
-  takeKeys: { key: 'reach', rate: 1.15 },
-  liftBox: { key: 'pickup', rate: 1.3, revealAt: 0.42 },
-  openTruckBed: { key: 'pickup', rate: 1.15 },
-  reachTruckBox: { key: 'pickup', rate: 1.25, revealAt: 0.45 },
-  exitCar: { key: 'door', rate: 1.15 },
-  setBoxDown: { key: 'load', rate: 1.3, hideAt: 0.65 },
+  takeKeys: { key: 'reach', rate: 1.1 },
+  liftBox: { key: 'pickup', rate: 1.25, revealAt: 0.42 },
+  openTruckBed: { key: 'pickup', rate: 1.1 },
+  reachTruckBox: { key: 'pickup', rate: 1.2, revealAt: 0.45 },
+  exitCar: { key: 'door', rate: 1.0 },
+  setBoxDown: { key: 'load', rate: 1.25, hideAt: 0.65 },
   unpack: { key: 'restock', loop: true }
 };
 const ACTION_FILES = Object.fromEntries(
@@ -300,6 +300,7 @@ export function attachPlayerRig(body, { shadows, appearance }) {
   let loadSeq = 0;
   let smoothSpeed = 0;
   let sitBlend = 0;
+  let driveBlend = 0;
   let lookYaw = 0;
   let lookPitch = 0;
   const sitBendQ = new THREE.Quaternion();
@@ -476,7 +477,8 @@ export function attachPlayerRig(body, { shadows, appearance }) {
     for (const { bone, rotation } of right.animatedPose) rotation.copy(bone.quaternion);
 
     // 1) Smooth full-body seated pose (benches, swings, sofas, and pickup truck driver seat).
-    sitBlend = THREE.MathUtils.lerp(sitBlend, seated ? 1 : 0, 1 - Math.exp(-10 * dt));
+    sitBlend = THREE.MathUtils.lerp(sitBlend, seated ? 1 : 0, 1 - Math.exp(-6.5 * dt));
+    driveBlend = THREE.MathUtils.lerp(driveBlend, driving ? 1 : 0, 1 - Math.exp(-6.5 * dt));
     model.object.position.y = (driving ? -0.34 : -0.30) * sitBlend;
     if (sitBlend > 0.01) {
       sitBendQ.setFromAxisAngle(sitAxisX, -1.35 * sitBlend);
@@ -487,17 +489,17 @@ export function attachPlayerRig(body, { shadows, appearance }) {
       if (rightCalf) rightCalf.quaternion.multiply(sitBendQ);
     }
 
-    // 2) Seated driving steering-wheel hands (react smoothly to steering input).
+    // 2) Seated driving steering-wheel hands (smoothly raise/lower on enter/exit and react to steer).
     const steer = THREE.MathUtils.clamp(Number(ctx.steer) || 0, -1, 1);
-    if (driving && leftArmBone && rightArmBone && leftLowerArm && right.lower) {
-      sitBendQ.setFromAxisAngle(sitAxisX, -0.92 - steer * 0.22);
+    if (driveBlend > 0.01 && leftArmBone && rightArmBone && leftLowerArm && right.lower) {
+      sitBendQ.setFromAxisAngle(sitAxisX, (-0.92 - steer * 0.22) * driveBlend);
       leftArmBone.quaternion.multiply(sitBendQ);
-      sitBendQ.setFromAxisAngle(sitAxisX, -0.45);
+      sitBendQ.setFromAxisAngle(sitAxisX, -0.45 * driveBlend);
       leftLowerArm.quaternion.multiply(sitBendQ);
 
-      sitBendQ.setFromAxisAngle(sitAxisX, -0.92 + steer * 0.22);
+      sitBendQ.setFromAxisAngle(sitAxisX, (-0.92 + steer * 0.22) * driveBlend);
       rightArmBone.quaternion.multiply(sitBendQ);
-      sitBendQ.setFromAxisAngle(sitAxisX, -0.45);
+      sitBendQ.setFromAxisAngle(sitAxisX, -0.45 * driveBlend);
       right.lower.quaternion.multiply(sitBendQ);
     }
 

@@ -284,8 +284,10 @@ export function createCar({
   let lookIdle = 0;
   let hitFlash = 0;
   let wheelTravel = 0;
+  let transition = null; // { kind: 'enter'|'exit', t, duration, fromX, fromY, fromZ, toX, toY, toZ, fromYaw, toYaw, fromPitch }
   const lastSeat = { x: 0, z: 0 };
   const euler = new THREE.Euler(0, 0, 0, 'YXZ');
+  const easeInOutCubic = (u) => (u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2);
   const colliderOf = () => (world && world.colliders ? world.colliders.find((c) => c.id === CAR_ID) : null);
 
   function syncCollider() {
@@ -409,10 +411,18 @@ export function createCar({
     return true;
   }
 
-  function enter({ engine = true } = {}) {
+  function enter({ engine = true, immediate = !engine } = {}) {
     if (driving) return false;
     if (!isStarted()) return false;
     pourGasCan();
+    const s = seatWorld(state, seat);
+    const fromX = player.position.x;
+    const fromY = player.position.y;
+    const fromZ = player.position.z;
+    const fromYaw = player.rotation ? player.rotation.y : state.rotY - Math.PI / 2;
+    const fromPitch = player.rotation ? player.rotation.x : 0;
+    const toYaw = state.rotY - Math.PI / 2;
+
     driving = true;
     engineOn = engine;
     state.speed = 0;
@@ -422,8 +432,31 @@ export function createCar({
     lookIdle = 0;
     player.velocity.set(0, 0, 0);
     player.onGround = true;
-    placeCamera();
-    setLook();
+
+    const smooth = !immediate && typeof window !== 'undefined';
+    if (smooth) {
+      transition = {
+        kind: 'enter',
+        t: 0,
+        duration: 0.55,
+        fromX,
+        fromY,
+        fromZ,
+        toX: s.x,
+        toY: seat.y,
+        toZ: s.z,
+        fromYaw,
+        toYaw,
+        fromPitch
+      };
+      lastSeat.x = fromX;
+      lastSeat.z = fromZ;
+    } else {
+      transition = null;
+      placeCamera();
+      setLook();
+    }
+
     if (onDrivingChange) onDrivingChange(true);
     if (engine && sfx && typeof sfx.play === 'function') sfx.play('car');
     window.dispatchEvent(new CustomEvent('car-enter'));
@@ -431,18 +464,44 @@ export function createCar({
   }
 
   /** Leave the car. `place` false keeps the player where something else put them. */
-  function exit({ place = true } = {}) {
+  function exit({ place = true, immediate = false } = {}) {
     if (!driving) return false;
     const spot = place ? exitSpot() : null;
+    const s = seatWorld(state, seat);
+    const fromYaw = player.rotation ? player.rotation.y : state.rotY - Math.PI / 2;
+    const fromPitch = player.rotation ? player.rotation.x : 0;
+
     driving = false;
     state.speed = 0;
     state.steer = 0;
     syncMesh();
-    if (spot) {
-      player.position.set(spot.x, 1.6, spot.z);
-      player.rotation.x = 0;
-      camera.position.copy(player.position);
-      camera.quaternion.setFromEuler(player.rotation);
+
+    const smooth = Boolean(spot && !immediate && typeof window !== 'undefined');
+    if (smooth) {
+      transition = {
+        kind: 'exit',
+        t: 0,
+        duration: 0.48,
+        fromX: s.x,
+        fromY: seat.y,
+        fromZ: s.z,
+        toX: spot.x,
+        toY: 1.6,
+        toZ: spot.z,
+        fromYaw,
+        toYaw: fromYaw,
+        fromPitch
+      };
+      player.position.set(s.x, seat.y, s.z);
+      camera.position.set(s.x, seat.y, s.z);
+    } else {
+      transition = null;
+      if (spot) {
+        player.position.set(spot.x, 1.6, spot.z);
+        player.rotation.x = 0;
+        camera.position.copy(player.position);
+        camera.quaternion.setFromEuler(player.rotation);
+      }
     }
     player.velocity.set(0, 0, 0);
     if (sfx) {
@@ -454,12 +513,63 @@ export function createCar({
     return spot || true;
   }
 
+  function stepTransition(delta) {
+    if (!transition) return false;
+    const dt = Math.max(0, Math.min(delta || 0, 0.1));
+    transition.t = Math.min(transition.duration, transition.t + dt);
+    const raw = transition.duration > 0 ? transition.t / transition.duration : 1;
+    const u = easeInOutCubic(raw);
+    const arc = 0.07 * Math.sin(raw * Math.PI);
+    const x = transition.fromX + (transition.toX - transition.fromX) * u;
+    const y = transition.fromY + (transition.toY - transition.fromY) * u + arc;
+    const z = transition.fromZ + (transition.toZ - transition.fromZ) * u;
+    const dyaw = wrapAngle(transition.toYaw - transition.fromYaw);
+    const yaw = transition.fromYaw + dyaw * u;
+    const pitch = transition.fromPitch * (1 - u);
+
+    player.position.set(x, transition.kind === 'enter' ? 1.6 : y, z);
+    camera.position.set(x, y, z);
+    euler.set(pitch, yaw, 0, 'YXZ');
+    player.rotation.set(pitch, yaw, 0, 'YXZ');
+    camera.quaternion.setFromEuler(euler);
+    lastSeat.x = x;
+    lastSeat.z = z;
+
+    if (raw >= 1) {
+      const finishedKind = transition.kind;
+      transition = null;
+      if (finishedKind === 'enter') {
+        placeCamera();
+        setLook();
+      } else {
+        player.position.set(x, 1.6, z);
+        player.rotation.x = 0;
+        camera.position.copy(player.position);
+        camera.quaternion.setFromEuler(player.rotation);
+      }
+      return false;
+    }
+    return true;
+  }
+
+  function updateTransition(delta) {
+    if (!transition || transition.kind !== 'exit') return false;
+    return stepTransition(delta);
+  }
+
   car.userData.getPrompt = (mobile) => {
     if (driving) return mobile ? 'Exit pickup' : 'Press E to exit pickup';
     const empty = fuel.isEmpty() ? ' (out of gas)' : '';
     return (mobile ? 'Tap to enter pickup' : 'Press E to enter pickup') + empty;
   };
-  car.userData.interact = () => (driving ? !!exit() : enter());
+  car.userData.interact = () => {
+    if (driving) {
+      if (transition && transition.kind === 'enter') return false;
+      return exit() ? 'exitCar' : false;
+    }
+    if (transition && transition.kind === 'exit') return false;
+    return enter() ? 'openDoor' : false;
+  };
 
   const entry = {
     id: 'car',
@@ -477,9 +587,15 @@ export function createCar({
 
   function update(delta, { blocked = false } = {}) {
     if (!driving) return;
+    if (transition && transition.kind === 'enter') {
+      stepTransition(delta);
+      syncMesh();
+      if (sfx && typeof sfx.setCar === 'function') sfx.setCar(engineOn && !fuel.isEmpty(), 0);
+      return;
+    }
     // Something else moved the player (debug teleport): get out where they are.
     if (Math.hypot(player.position.x - lastSeat.x, player.position.z - lastSeat.z) > 0.5) {
-      exit({ place: false });
+      exit({ place: false, immediate: true });
       return;
     }
     const dt = Math.max(0, Math.min(delta || 0, 0.1));
@@ -537,6 +653,8 @@ export function createCar({
     entry,
     state,
     isDriving: () => driving,
+    isTransitioning: () => Boolean(transition && transition.kind === 'exit'),
+    updateTransition,
     fuel,
     /** True when the car's centre is within `range` m of (x, z) and it is parked. */
     isNear: (x, z, range) => Math.hypot(state.x - x, state.z - z) <= range && Math.abs(state.speed) < 0.1,

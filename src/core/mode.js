@@ -114,7 +114,7 @@ export function createPlayerMode({ isStarted = () => true } = {}) {
     if (menu('phone')) parts.phone.close();
     if (menu('dialogue')) parts.dialogue.close();
     if (menu('cooking')) parts.cooking.close();
-    if (driving()) parts.car.exit();
+    if (driving()) parts.car.exit({ immediate: true });
     if (sitting()) parts.sitter.stand();
   }
 

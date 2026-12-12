@@ -8,6 +8,16 @@
 
 export const CHANGELOG = [
   {
+    version: '0.39',
+    date: '2026-12-12',
+    title: 'Smoother Door Swings & Vehicle Enter/Exit Transitions',
+    notes: [
+      'Upgraded hinged doors with a brief 0.15s handle-latch pause followed by a smooth 0.52s ease-in-out cubic swing so doors open right as your character reaches and turns the handle instead of snapping open in 0.25s.',
+      'Replaced instant teleporting into and out of the pickup truck with smooth ease-in-out boarding (0.55s) and step-out (0.48s) glides, paired with smooth steering-wheel arm blending and a smooth 3rd-person camera zoom between walking and driving.',
+      'Damped 3rd-person doorway camera pull-in and synced door/interaction animation playback speeds for cleaner movement across the world.'
+    ]
+  },
+  {
     version: '0.38',
     date: '2026-12-12',
     title: 'Hands-On 3D Odd Jobs & Balanced Daily Cap',

@@ -39,6 +39,7 @@ export function startLoop(g) {
     const inCutscene = !!g.cutscene?.isActive?.();
     if (started && !inCutscene) {
       if (mode.driving()) g.car.update(delta, { blocked: mode.uiBlocked() });
+      else if (g.car?.isTransitioning?.()) g.car.updateTransition(delta);
       else if (mode.sitting()) g.sitter.update(delta, { blocked: mode.uiBlocked() });
       else player.update(delta);
     }

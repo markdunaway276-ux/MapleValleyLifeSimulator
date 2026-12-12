@@ -4,8 +4,16 @@ import { createVertexMaterial } from '../world/surfaces.js';
 
 /** Local yaw for an open door: negative Y rotation swings the panel toward local +z (outward, toward the street). */
 export const DOOR_OPEN_ANGLE = -Math.PI / 2;
-/** Radians per second; a 90° swing completes in about 0.25 s. */
-export const DOOR_ANIM_SPEED = (Math.PI / 2) / 0.25;
+/** Duration (seconds) of a full 90° eased door swing, matched to the player's reach-and-push animation. */
+export const DOOR_ANIM_DURATION = 0.52;
+/** Brief latch-turn delay (seconds) before the panel begins moving when toggled interactively. */
+export const DOOR_LATCH_DELAY = 0.15;
+/** Average radians per second for a 90° swing. */
+export const DOOR_ANIM_SPEED = (Math.PI / 2) / DOOR_ANIM_DURATION;
+
+function easeInOutCubic(t) {
+  return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+}
 
 /**
  * A hinged door: the panel geometry is built so its origin is the hinge
@@ -129,23 +137,35 @@ export function doorTargetYaw(door) {
 export function applyDoorPose(door) {
   if (!door) return;
   door.rotation.y = doorTargetYaw(door);
+  if (door.userData) {
+    door.userData.animDelay = 0;
+    door.userData.animProgress = 1;
+    door.userData.animStartYaw = door.rotation.y;
+  }
 }
 
 /**
  * Toggle open state. Pass immediate=true to snap (tests); otherwise the
- * panel is animated toward the new pose by updateDoors().
+ * panel eases smoothly toward the new pose in updateDoors(), pausing briefly
+ * for the handle-turn latch moment so it matches the character's arm reach.
  */
 export function toggleDoor(door, immediate = false) {
   if (!door) return false;
   door.userData.open = !door.userData.open;
-  if (immediate) applyDoorPose(door);
+  if (immediate) {
+    applyDoorPose(door);
+  } else {
+    door.userData.animStartYaw = door.rotation ? door.rotation.y : 0;
+    door.userData.animProgress = 0;
+    door.userData.animDelay = DOOR_LATCH_DELAY;
+  }
   return door.userData.open;
 }
 
-/** Animate every door's yaw toward its open/closed target. */
+/** Animate every door's yaw smoothly toward its open/closed target. */
 export function updateDoors(doors, delta) {
   if (!doors || !doors.length) return;
-  const stepLimit = DOOR_ANIM_SPEED * Math.max(0, delta || 0);
+  const dt = Math.max(0, delta || 0);
   for (let i = 0; i < doors.length; i++) {
     const door = doors[i];
     if (!door || !door.rotation) continue;
@@ -154,9 +174,31 @@ export function updateDoors(doors, delta) {
     const diff = target - cur;
     if (Math.abs(diff) <= 1e-4) {
       door.rotation.y = target;
+      if (door.userData) {
+        door.userData.animDelay = 0;
+        door.userData.animProgress = 1;
+      }
       continue;
     }
-    if (stepLimit <= 0 || Math.abs(diff) <= stepLimit) door.rotation.y = target;
-    else door.rotation.y = cur + Math.sign(diff) * stepLimit;
+    const ud = door.userData || (door.userData = {});
+    let stepDt = dt;
+    if (ud.animDelay > 0) {
+      if (stepDt <= ud.animDelay) {
+        ud.animDelay -= stepDt;
+        continue;
+      }
+      stepDt -= ud.animDelay;
+      ud.animDelay = 0;
+    }
+    if (typeof ud.animStartYaw !== 'number' || typeof ud.animProgress !== 'number' || ud.animProgress >= 1) {
+      ud.animStartYaw = cur;
+      ud.animProgress = 0;
+    }
+    const span = Math.abs(target - ud.animStartYaw);
+    const dur = Math.max(0.12, DOOR_ANIM_DURATION * Math.min(1, span / (Math.PI / 2)));
+    ud.animProgress = Math.min(1, ud.animProgress + (stepDt > 0 ? stepDt / dur : 1));
+    const eased = easeInOutCubic(ud.animProgress);
+    door.rotation.y = ud.animStartYaw + (target - ud.animStartYaw) * eased;
+    if (ud.animProgress >= 1) door.rotation.y = target;
   }
 }
