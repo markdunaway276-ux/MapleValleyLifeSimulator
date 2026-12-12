@@ -8,6 +8,16 @@
 
 export const CHANGELOG = [
   {
+    version: '0.43.0',
+    date: '2026-12-12',
+    title: 'Your New Truck: the Ridgeback',
+    notes: [
+      'Your pickup is now the Ridgeback, a light grey full-size crew-cab truck built for Maple Lane, with a light-bar grille, real mirrors, a detailed dash and a bit of road dirt.',
+      'Its wheels roll and steer, the tailgate folds down for parcels and moving boxes, and the bed cover fits the longer bed.',
+      'The driver view, seat and hands were moved to match the new cab, and the side windows are bigger so you can see out while driving. The truck is a little longer, so leave a bit more room when parking. Your saves are not affected.'
+    ]
+  },
+  {
     version: '0.42.3',
     date: '2026-12-11',
     title: 'Hedges, Bushes and Neighbours in the Weather',

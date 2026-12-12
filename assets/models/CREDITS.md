@@ -1,5 +1,11 @@
 # Model credits
 
+## vehicles/ridgeback.glb
+
+- **Source:** Original model, built in Blender by the project owner for Maple Lane (Blender scripts: ridgeback_*.py, export: ridgeback_game_export.py).
+- **License:** Owned by the project owner. No third-party brand logos.
+- **Notes:** About 12.6k triangles, one baked 2048 px texture set. The player's pickup; the older pickup.glb stays as a fallback if this file can't load.
+
 ## house_type02.glb
 
 - **Source pack:** City Kit (Suburban) 1.0

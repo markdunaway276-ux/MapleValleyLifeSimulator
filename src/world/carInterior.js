@@ -359,7 +359,12 @@ export function createCarInterior(car) {
   let lastPickupPhone = null;
 
   return {
-    get grips() { return car.userData.pickupGlass ? pickupGrips : grips; },
+    get grips() {
+      if (!car.userData.pickupGlass) return grips;
+      const pose = car.userData.gripPose;   // trucks with a different cab put their wheel here
+      if (pose) pickupGrips.forEach((grip, i) => grip.position.set(pose.x, pose.y, pose.z + (i ? 1 : -1) * pose.spread));
+      return pickupGrips;
+    },
     update({ visible, speed=0, steer=0, fuel=1, opening=false, boxes=false, notice=false, clock='', shade=1 }) {
       if (car.userData.pickupGlass) {
         cabin.visible = false;

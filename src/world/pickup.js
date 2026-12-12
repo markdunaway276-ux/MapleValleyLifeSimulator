@@ -6,11 +6,53 @@ const BODY_PAINT = 0x3e6651;
 const WHEEL_RADIUS = 0.386;
 const WHEEL_NAMES = ['wheel-fl', 'wheel-fr', 'wheel-rl', 'wheel-rr'];
 
+// The Ridgeback: Mark's own truck, built in Blender (ridgeback_game_export.py).
+// Its GLB faces +Z with wheel axles on X; the game's cars face +X with axles on Z,
+// so the parts are turned a quarter turn when loaded. Sizes below are in the game's car frame.
+const RIDGEBACK = {
+  url: 'assets/models/vehicles/ridgeback.glb',
+  wheelRadius: 0.415,
+  size: { width: 5.95, depth: 2.1 },            // length (x) and width (z) for collisions
+  seat: { x: -0.05, y: 1.5, z: -0.43 },          // driver's eye
+  grips: { x: 0.70, y: 1.09, z: -0.435, spread: 0.165 },
+  bed: { frontX: -1.16, length: 1.64, railY: 1.46, width: 1.9 },
+  headlightShift: { x: 0.69, y: 0.27 },          // from the old pickup's beam spots
+  cargoShiftX: -0.35,                            // bed boxes/parcels sit 0.35 m further back
+  wheels: { Wheel_FL: 'wheel-fl', Wheel_FR: 'wheel-fr', Wheel_RL: 'wheel-rl', Wheel_RR: 'wheel-rr' }
+};
+const TO_CAR_FRAME = new THREE.Matrix4().makeRotationY(Math.PI / 2);
+
+/** Copy every mesh under `node` into the car frame, with `pivot` (car frame) as the origin. */
+function bakeNode(node, pivot, shadows, glass) {
+  const group = new THREE.Group();
+  group.position.copy(pivot);
+  const shift = new THREE.Matrix4().makeTranslation(-pivot.x, -pivot.y, -pivot.z);
+  node.traverse(object => {
+    if (!object.isMesh) return;
+    const geometry = object.geometry.clone();
+    geometry.applyMatrix4(new THREE.Matrix4().multiplyMatrices(shift, TO_CAR_FRAME).multiply(object.matrixWorld));
+    const mesh = new THREE.Mesh(geometry, object.material);
+    mesh.castShadow = shadows && !object.material.transparent;
+    mesh.receiveShadow = shadows;
+    if (object.material.transparent) {
+      object.material.envMapIntensity = 1.65;
+      glass.add(object.material);
+    }
+    group.add(mesh);
+  });
+  return group;
+}
+
+function carFramePosition(node) {
+  return new THREE.Vector3().setFromMatrixPosition(node.matrixWorld).applyMatrix4(TO_CAR_FRAME);
+}
+
 export function createPlayerPickup({ shadows }) {
   const car = createParkedCar({ shadows });
   const fallback = new THREE.Group();
   fallback.add(...car.children.slice());
   car.add(fallback);
+  car.userData.fallbackBody = fallback;
   const cargo = new THREE.Group();
   cargo.name = 'pickup-bed-cargo';
   cargo.visible = false;
@@ -158,6 +200,7 @@ export function createPlayerPickup({ shadows }) {
   }
   headGroup.visible = false;
   car.add(headGroup);
+  car.userData.headlightGroup = headGroup;
   car.userData.updateHeadlights = (minutes, rain = 0, driving = false) => {
     const evening = THREE.MathUtils.smoothstep(minutes, 18 * 60 + 15, 19 * 60 + 20);
     const morning = 1 - THREE.MathUtils.smoothstep(minutes, 5 * 60 + 30, 6 * 60 + 30);
@@ -171,7 +214,7 @@ export function createPlayerPickup({ shadows }) {
     }
   };
 
-  if (typeof window !== 'undefined') loadGltf('assets/models/vehicles/pickup.glb', ({ scene: pickup }) => {
+  const loadOldPickup = () => loadGltf('assets/models/vehicles/pickup.glb', ({ scene: pickup }) => {
     const body = pickup.getObjectByName('truck-body');
     const interior = pickup.getObjectByName('truck-interior');
     const wheels = WHEEL_NAMES.map(name => pickup.getObjectByName(name));
@@ -213,5 +256,68 @@ export function createPlayerPickup({ shadows }) {
   }, error => {
     console.warn('Pickup model unavailable; using the fallback vehicle:', error);
   });
+
+  if (typeof window !== 'undefined') loadGltf(RIDGEBACK.url, ({ scene: model }) => {
+    if (!fitRidgeback(car, model, { shadows })) {
+      console.warn('Ridgeback model is missing parts; using the old pickup');
+      loadOldPickup();
+    }
+  }, error => {
+    console.warn('Ridgeback model unavailable; using the old pickup:', error);
+    loadOldPickup();
+  });
   return car;
+}
+
+/**
+ * Swap the player's truck over to the Ridgeback model (a loaded glTF scene).
+ * Returns false, changing nothing, if the model is missing parts.
+ */
+export function fitRidgeback(car, model, { shadows = false } = {}) {
+  const { pickupCargo: cargo, bedCover, tailgate, headlightGroup: headGroup, fallbackBody: fallback } = car.userData;
+  model.updateMatrixWorld(true);
+  const bodyNode = model.getObjectByName('Ridgeback_Body');
+  const wheelNodes = Object.keys(RIDGEBACK.wheels).map(name => model.getObjectByName(name));
+  if (!bodyNode || wheelNodes.some(node => !node)) return false;
+  const glass = new Set();
+  const truck = new THREE.Group();
+  truck.name = 'ridgeback';
+  const origin = new THREE.Vector3();
+  truck.add(bakeNode(bodyNode, origin, shadows, glass));
+  const glassNode = model.getObjectByName('Ridgeback_Glass');
+  if (glassNode) truck.add(bakeNode(glassNode, origin, shadows, glass));
+
+  // Real tailgate on the game's tailgate hinge (rotation.z folds it down).
+  const gateNode = model.getObjectByName('Ridgeback_Tailgate');
+  if (gateNode) {
+    const hinge = carFramePosition(gateNode);
+    const gate = bakeNode(gateNode, hinge, shadows, glass);
+    gate.position.set(0, 0, 0);
+    tailgate.position.copy(hinge);
+    for (const child of tailgate.children.slice()) tailgate.remove(child);
+    tailgate.add(gate);
+  }
+
+  car.userData.wheels = wheelNodes.map((node, i) => {
+    const wheel = bakeNode(node, carFramePosition(node), shadows, glass);
+    wheel.name = WHEEL_NAMES[i];
+    return addWheelPivot(truck, wheel, RIDGEBACK.wheelRadius);
+  });
+
+  // Fit the bed cover, bed cargo, headlight beams, seat and steering-wheel grips.
+  const { bed } = RIDGEBACK;
+  bedCover.position.set(bed.frontX, bed.railY, 0);
+  bedCover.scale.set(bed.length / 1.56, 1, bed.width / 1.66);
+  cargo.position.x = RIDGEBACK.cargoShiftX;
+  headGroup.position.set(RIDGEBACK.headlightShift.x, RIDGEBACK.headlightShift.y, 0);
+  Object.assign(car.userData.seat, RIDGEBACK.seat);
+  Object.assign(car.userData.size, RIDGEBACK.size);
+  car.userData.gripPose = { ...RIDGEBACK.grips };
+  car.userData.pickupGlass = glass;
+  car.add(truck);
+  car.remove(fallback);
+  cargo.visible = true;
+  bedCover.visible = true;
+  tailgate.visible = true;
+  return true;
 }
