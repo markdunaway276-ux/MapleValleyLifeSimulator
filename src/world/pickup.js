@@ -13,7 +13,7 @@ const RIDGEBACK = {
   url: 'assets/models/vehicles/ridgeback.glb',
   wheelRadius: 0.415,
   size: { width: 5.95, depth: 2.1 },            // length (x) and width (z) for collisions
-  seat: { x: 0.0, y: 1.72, z: -0.43 },           // driver's eye: raised so you can see over the hood and out the side windows
+  seat: { x: 0.0, y: 1.66, z: -0.43 },           // driver's eye, high enough to see over the hood
   grips: { x: 0.70, y: 1.09, z: -0.435, spread: 0.165 },
   bed: { frontX: -1.16, length: 1.64, railY: 1.46, width: 1.9 },
   headlightShift: { x: 0.69, y: 0.27 },          // from the old pickup's beam spots
