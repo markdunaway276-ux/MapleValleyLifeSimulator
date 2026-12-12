@@ -120,6 +120,12 @@
 - **Used in:** Supply Haul Run odd job (`src/systems/oddJobs.js`), Maple Lane Market rear stockroom (`src/world/cornerShop.js`), and Day 1 moving boxes (`src/game/dayOne.js`).
 - **Changes:** WebP-embedded lightweight GLBs (33–174 KB each), placed with exact `targetHeight`/`fitSize` grounding via `placeGltfProp`.
 
+### `props/street-lamp-01.glb`, `props/utility-box.glb`, `props/power-box.glb`, `props/traffic-cone.glb`
+- **Source:** Poly Haven (CC0 1.0 Universal), from project owner's Google Drive library (Batch 2: Street Lamp 01, Utility Box 02, Power Box 01, Traffic Cone).
+- **Used in:** Maple Lane streetlights (`src/world/streetlights.js`) and curbside street details (`src/world/atmosphere.js`).
+- **License:** Creative Commons Zero (CC0 1.0 Universal), https://creativecommons.org/publicdomain/zero/1.0/
+
+
 
 
 

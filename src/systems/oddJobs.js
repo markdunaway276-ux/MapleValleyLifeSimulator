@@ -284,9 +284,7 @@ function buildSupplyCrateMesh(withRing = true) {
   const fallback = [body, topBand, botBand, label];
   group.add(...fallback);
 
-  placeGltfProp({
-    parent: group,
-    url: './assets/models/props/wooden-crate.glb',
+  placeGltfProp(group, './assets/models/props/wooden-crate.glb', {
     targetHeight: 0.40,
     y: 0,
     hideOnLoad: fallback
@@ -319,9 +317,7 @@ function buildLoadingPalletMesh() {
     fallback.push(slat);
   }
 
-  placeGltfProp({
-    parent: group,
-    url: './assets/models/props/wood-pallet.glb',
+  placeGltfProp(group, './assets/models/props/wood-pallet.glb', {
     targetHeight: 0.14,
     y: 0,
     rotY: Math.PI / 2,

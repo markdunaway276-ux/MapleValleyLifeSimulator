@@ -131,6 +131,64 @@ export function buildStreetDetails(scene, quality = {}) {
     parts.resetFrame();
   }
 
+  // Realistic curbside utility cabinets along the north utility strip (clear of sidewalks & drives).
+  const utilityBoxes = [
+    { id: 'utility-box-clinic', x: -22.5, z: northWalkOuter + 0.15, rotY: Math.PI },
+    { id: 'utility-box-market', x: 20.6, z: northWalkOuter + 0.15, rotY: Math.PI },
+    { id: 'utility-box-park', x: 50.8, z: northWalkOuter + 0.15, rotY: Math.PI }
+  ];
+  for (const ub of utilityBoxes) {
+    placeGltfProp(group, './assets/models/props/utility-box.glb', {
+      name: ub.id,
+      x: ub.x,
+      y: 0,
+      z: ub.z,
+      rotY: ub.rotY,
+      targetHeight: 1.12,
+      shadows: !!quality.shadows
+    });
+    if (typeof document !== 'undefined') {
+      const blob = createContactBlob({ rx: 0.62, rz: 0.36, strength: 0.75 }, { shadows: !!quality.shadows });
+      blob.position.set(ub.x, 0.014, ub.z);
+      group.add(blob);
+    }
+    scene.userData.colliders?.addHouse?.({ id: ub.id, x: ub.x, z: ub.z, width: 0.96, depth: 0.48, rotY: ub.rotY });
+  }
+
+  // Wall-mounted electrical power/meter boxes on the Market & Clinic flanks.
+  const powerBoxes = [
+    { name: 'power-box-market', x: 22.92, y: 1.15, z: 2.8 + NORTH_FRONTAGE_OFFSET + 6.8, rotY: -Math.PI / 2 },
+    { name: 'power-box-clinic', x: -26.82, y: 1.15, z: 3.1 + NORTH_FRONTAGE_OFFSET + 3.0, rotY: Math.PI / 2 }
+  ];
+  for (const pb of powerBoxes) {
+    placeGltfProp(group, './assets/models/props/power-box.glb', {
+      name: pb.name,
+      x: pb.x,
+      y: pb.y,
+      z: pb.z,
+      rotY: pb.rotY,
+      targetHeight: 0.56,
+      shadows: !!quality.shadows
+    });
+  }
+
+  // Realistic orange/white traffic cones near curbside utility service shoulders.
+  const cones = [
+    { name: 'traffic-cone-1', x: 21.55, z: northWalkOuter - 0.12 },
+    { name: 'traffic-cone-2', x: 19.95, z: northWalkOuter - 0.16 },
+    { name: 'traffic-cone-3', x: -43.5, z: -2.95 }
+  ];
+  for (const cone of cones) {
+    placeGltfProp(group, './assets/models/props/traffic-cone.glb', {
+      name: cone.name,
+      x: cone.x,
+      y: SURFACE_Y.walk,
+      z: cone.z,
+      targetHeight: 0.72,
+      shadows: !!quality.shadows
+    });
+  }
+
   // Curbside storm-drain grates along both gutters.
   const southGutterZ = STREET.roadCenterZ - STREET.roadWidth / 2 + 0.26;
   const northGutterZ = STREET.roadCenterZ + STREET.roadWidth / 2 - 0.26;

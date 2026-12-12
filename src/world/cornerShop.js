@@ -187,34 +187,26 @@ export function buildCornerShop(scene, quality) {
   box('stock-wall-east', 0xb1aa9c, 7.0, backRoom, 6.0, 3.1, 0.18);
   for (const [i, x] of [-5.5, -3.2, 6.6].entries()) {
     solid('stock-pallet-' + i, x, 15.0, 1.35, 1.0);
-    placeGltfProp({
-      parent: shop,
-      url: './assets/models/props/wood-pallet.glb',
+    placeGltfProp(shop, './assets/models/props/wood-pallet.glb', {
       targetHeight: 0.14,
       x, y: 0.018, z: 15.0,
       rotY: Math.PI / 2,
       shadows: !!quality.shadows
     });
     // Realistic stacked cardboard boxes & wooden crates resting flush on the pallet deck (y = 0.158)
-    placeGltfProp({
-      parent: shop,
-      url: i % 2 === 0 ? './assets/models/props/cardboard-011.glb' : './assets/models/props/cardboard-013.glb',
+    placeGltfProp(shop, i % 2 === 0 ? './assets/models/props/cardboard-011.glb' : './assets/models/props/cardboard-013.glb', {
       targetHeight: 0.42,
       x: x - 0.28, y: 0.158, z: 15.0,
       rotY: (i * 0.35),
       shadows: !!quality.shadows
     });
-    placeGltfProp({
-      parent: shop,
-      url: './assets/models/props/wooden-crate.glb',
+    placeGltfProp(shop, './assets/models/props/wooden-crate.glb', {
       targetHeight: 0.44,
       x: x + 0.30, y: 0.158, z: 14.98,
       rotY: 0.08 * (i - 1),
       shadows: !!quality.shadows
     });
-    placeGltfProp({
-      parent: shop,
-      url: i % 2 === 0 ? './assets/models/props/cardboard-013.glb' : './assets/models/props/cardboard-011.glb',
+    placeGltfProp(shop, i % 2 === 0 ? './assets/models/props/cardboard-013.glb' : './assets/models/props/cardboard-011.glb', {
       targetHeight: 0.38,
       x: x - 0.24, y: 0.578, z: 15.02,
       rotY: Math.PI / 2 + 0.12,
@@ -223,17 +215,13 @@ export function buildCornerShop(scene, quality) {
   }
   // Stockroom platform trolley loaded with supply boxes near the restock station
   solid('stock-trolley', 0.85, 14.95, 1.25, 0.78);
-  placeGltfProp({
-    parent: shop,
-    url: './assets/models/props/platform-trolley.glb',
+  placeGltfProp(shop, './assets/models/props/platform-trolley.glb', {
     targetHeight: 0.96,
     x: 0.85, y: 0.018, z: 14.95,
     rotY: Math.PI / 2,
     shadows: !!quality.shadows
   });
-  placeGltfProp({
-    parent: shop,
-    url: './assets/models/props/cardboard-011.glb',
+  placeGltfProp(shop, './assets/models/props/cardboard-011.glb', {
     targetHeight: 0.36,
     x: 0.72, y: 0.21, z: 14.95,
     rotY: 0.06,

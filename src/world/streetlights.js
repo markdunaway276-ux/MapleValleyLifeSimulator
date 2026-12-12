@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { Parts } from './parts.js';
 import { STREET, SURFACE_Y } from './street.js';
+import { placeGltfProp } from './modelProps.js';
 
 const LOCATIONS = [
   { x: -15, side: 1 }, // northwest house
@@ -52,7 +53,41 @@ export function buildStreetlights(scene, quality) {
   const glass = new THREE.MeshStandardMaterial({
     color: 0x75695a, roughness: 0.8, emissive: 0xffdaaa, emissiveIntensity: 0
   });
-  scene.add(poles, new THREE.Mesh(lenses.merge(), glass));
+  const lensMesh = new THREE.Mesh(lenses.merge(), glass);
+  scene.add(poles, lensMesh);
+
+  // Realistic iron street lamp GLBs (Poly Haven CC0); hide the procedural poles once loaded.
+  const lampGroup = new THREE.Group();
+  lampGroup.name = 'street-lamps-glb';
+  scene.add(lampGroup);
+  const glbGlassMats = [];
+  let lastStrength = 0;
+  for (const { x, side } of LOCATIONS) {
+    const z = STREET.roadCenterZ + side * (STREET.roadWidth / 2 + STREET.sidewalkWidth - 0.15);
+    placeGltfProp(lampGroup, './assets/models/props/street-lamp-01.glb', {
+      name: 'street-lamp-' + x,
+      x,
+      y: SURFACE_Y.walk,
+      z,
+      rotY: side > 0 ? Math.PI : 0,
+      targetHeight: 3.85,
+      shadows: !!quality.shadows,
+      hideOnLoad: [poles, lensMesh],
+      onLoaded: (_holder, pivot) => {
+        pivot.traverse((obj) => {
+          if (!obj.isMesh || !obj.material) return;
+          const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+          for (const m of mats) {
+            if (/glass/i.test(m.name || '')) {
+              m.emissive = new THREE.Color(0xffdaaa);
+              m.emissiveIntensity = 1.15 * lastStrength;
+              glbGlassMats.push(m);
+            }
+          }
+        });
+      }
+    });
+  }
 
   // Soft additive volumetric light cones + lamp halos for moody dusk/night haze.
   const coneHeight = 3.1;
@@ -120,8 +155,10 @@ export function buildStreetlights(scene, quality) {
       const evening = THREE.MathUtils.smoothstep(minutes, 18 * 60 + 20, 19 * 60 + 20);
       const morning = 1 - THREE.MathUtils.smoothstep(minutes, 5 * 60 + 35, 6 * 60 + 35);
       const strength = Math.min(1, evening + morning);
+      lastStrength = strength;
       for (const light of lights) light.intensity = 29 * strength;
       glass.emissiveIntensity = 0.92 * strength;
+      for (const gm of glbGlassMats) gm.emissiveIntensity = 1.15 * strength;
       glowGroup.visible = strength > 0.02;
       if (glowGroup.visible) {
         const hazeBoost = 1 + Math.min(1, Number(rain) || 0) * 0.45;

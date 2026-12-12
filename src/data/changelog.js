@@ -8,6 +8,16 @@
 
 export const CHANGELOG = [
   {
+    version: '0.41',
+    date: '2026-12-12',
+    title: 'Realistic Street Lamps, Utility Cabinets, Power Boxes & Cones (Batch 2)',
+    notes: [
+      'Replaced Maple Lane’s procedural streetlights with realistic iron street lamps (street-lamp-01.glb, Poly Haven CC0) whose glass lanterns warm up with golden emissive glow at dusk and night.',
+      'Added 3 realistic curbside utility cabinets (utility-box.glb) along the north utility strip, 2 wall-mounted electrical meter/power boxes (power-box.glb) on the Market & Clinic flanks, and 3 reflective roadwork traffic cones (traffic-cone.glb).',
+      'Fixed a loader argument mismatch so all Batch 1 realistic crates, wood pallets, cardboard moving boxes, and the Market stockroom platform trolley stream in cleanly in the browser.'
+    ]
+  },
+  {
     version: '0.40',
     date: '2026-12-12',
     title: 'Realistic Supply Crates, Pallets, Moving Boxes & Stockroom Trolley (Batch 1)',
