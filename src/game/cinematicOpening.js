@@ -179,12 +179,13 @@ export function createCinematicOpening(g, onFinish, wave) {
       };
     }
     // Stand across the street on the north sidewalk facing each other, gently nodding in conversation
-    sam.group.position.set(-2.2, 0.02, 12.25);
-    june.group.position.set(-0.95, 0.02, 12.25);
+    const walkY = 0.08;
+    sam.group.position.set(-2.2, walkY, 12.25);
+    june.group.position.set(-0.95, walkY, 12.25);
     sam.group.rotation.y = Math.PI / 2 + Math.sin(at * 2.2) * 0.08;
     june.group.rotation.y = -Math.PI / 2 + Math.cos(at * 1.9) * 0.08;
-    sam.group.position.y = 0.02 + Math.abs(Math.sin(at * 3.1)) * 0.012;
-    june.group.position.y = 0.02 + Math.abs(Math.cos(at * 2.7)) * 0.012;
+    sam.group.position.y = walkY + Math.abs(Math.sin(at * 3.1)) * 0.012;
+    june.group.position.y = walkY + Math.abs(Math.cos(at * 2.7)) * 0.012;
   }
 
   function restoreNeighbors() {

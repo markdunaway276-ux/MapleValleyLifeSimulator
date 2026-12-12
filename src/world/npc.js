@@ -180,10 +180,11 @@ export function createNpc(def, { scene, shadows = false } = {}) {
   }
 
   function applyPose(bob) {
-    group.position.set(x, bob, z);
+    const ground = surfaceHeightAt(x, z);
+    group.position.set(x, ground + bob, z);
     group.rotation.y = yaw;
     // Keep the blob on the pavement / road / grass, not bobbing with the walk.
-    blob.position.y = surfaceHeightAt(x, z) - bob;
+    blob.position.y = -bob + 0.006;
     if (collider) {
       collider.x = x;
       collider.z = z;

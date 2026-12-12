@@ -8,6 +8,15 @@
 
 export const CHANGELOG = [
   {
+    version: '0.43.1',
+    date: '2026-12-12',
+    title: 'Fix Sunken NPC Feet & New Everyday Outfit for June',
+    notes: [
+      'Fixed NPCs (Rita, June, Sam, Walt) standing 8 cm below sidewalk height — all NPCs now ground flush onto surfaceHeightAt(x, z) so shoes sit cleanly on sidewalks and front paths.',
+      'Replaced June’s cropped gym outfit with a full everyday slate-blue jacket & trousers outfit with warm chestnut hair (and gave Dr. Maya a proper clinic coat outfit too).'
+    ]
+  },
+  {
     version: '0.43',
     date: '2026-12-12',
     title: 'Cinematic Opening — Arrival, Door Step-Out & Maple Lane Look-Around',

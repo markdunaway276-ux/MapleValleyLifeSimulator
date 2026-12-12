@@ -77,10 +77,10 @@ export const NPC_DEFS = [
     dialogueId: 'june',
     appearance: { skin: 'light', shirt: 'navy', pants: 'charcoal' },
     look: {
-      body: 'june',
-      hair: 'long',
-      hairColor: 0x6e4a2a,
-      outfit: { shirt: 0x46627a, pants: 0x3a3a40, shoes: 0x2b2420, longSleeve: true }
+      body: 'dottie',
+      scale: 1.07,
+      suitTint: 0x4b6b84,
+      hairTint: 0x6e4a2a
     },
     radius: NPC_RADIUS,
     noticeRange: NPC_NOTICE_RANGE,
@@ -198,8 +198,9 @@ export const NPC_DEFS = [
     dialogueId: 'maya',
     appearance: { skin: 'light', shirt: 'white', pants: 'charcoal' },
     look: {
-      body: 'june',
-      suitTint: 0xbcd9d2,
+      body: 'dottie',
+      scale: 1.08,
+      suitTint: 0xd8ebe6,
       hairTint: 0x241d19
     },
     radius: NPC_RADIUS,
