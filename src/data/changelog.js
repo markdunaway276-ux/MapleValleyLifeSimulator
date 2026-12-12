@@ -8,6 +8,17 @@
 
 export const CHANGELOG = [
   {
+    version: '0.38',
+    date: '2026-12-12',
+    title: 'Hands-On 3D Odd Jobs & Balanced Daily Cap',
+    notes: [
+      'Upgraded Supply Haul Run (Vince at Maple Lane Market / Dottie at the Laundromat, +$32) into a real 3D crate-hauling mini-game: pick up 4 wooden supply crates from the curb, carry them one at a time in 1st- or 3rd-person, and stack them onto the wooden loading pallet.',
+      'Upgraded Snow Shoveling (Sam / June during snowy weather, +$28) into a 3D sidewalk-clearing mini-game with 6 frosty snowdrift mounds that leave cleared walkway patches and banked snow ridges as you shovel.',
+      'Added a new quick odd job — Park & Street Sweep (Marcus at Maple Lane Park / Hank at the Post Office, +$18) — to pick up 5 scattered 3D cans, coffee cups, and flyers in mild weather.',
+      'Capped odd jobs at 2 per day so they stay a fun side hustle without replacing regular shifts, fishing, gardening, or parcel delivery.'
+    ]
+  },
+  {
     version: '0.37',
     date: '2026-12-10',
     title: 'Interactive 3D Leaf Cleanup Mini-Game for Walt & June',

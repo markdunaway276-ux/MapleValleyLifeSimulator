@@ -166,3 +166,78 @@ test('Seasonal Odd Jobs: snow shoveling appears in snow, yard cleanup in mild we
   oddJobs2.apply(saved);
   assert.equal(oddJobs2.getStats().completedCount, 2);
 });
+
+test('Odd Jobs balance cap (max 2 per day) and 3D Supply Haul + Litter Sweep mini-games', () => {
+  const clock = createClock();
+  const needs = createNeeds();
+  const money = createMoney({ getTime: clock.getTime });
+  money.set(0);
+  const skills = createSkills({ clock, needs });
+  const friendship = createFriendship();
+  const weather = {
+    snowCover: () => 0,
+    snowAmount: () => 0,
+    get: () => ({ tempF: 65 })
+  };
+
+  const scene = new THREE.Scene();
+  scene.userData.interactables = [];
+  const carryLog = [];
+  const actions = { setCarry: (kind) => carryLog.push(kind) };
+
+  const oddJobs = createOddJobs({
+    scene,
+    getActions: () => actions,
+    clock,
+    weather,
+    needs,
+    money,
+    skills,
+    friendship
+  });
+
+  // Start Supply Haul Run with Vince (3D crate-carrying mini-game)
+  const vincePage = oddJobs.pageFor('vince');
+  assert.ok(vincePage && vincePage.action);
+  assert.equal(vincePage.action.run(), true);
+
+  const crates = scene.userData.interactables.filter((e) => e.kind === 'haul-crate');
+  const pallet = scene.userData.interactables.find((e) => e.kind === 'haul-pallet');
+  assert.equal(crates.length, 4);
+  assert.ok(pallet);
+  // While a mini-game is active, another odd job cannot be started simultaneously
+  assert.equal(oddJobs.isAvailable('litter-sweep'), false);
+
+  for (let i = 0; i < crates.length; i++) {
+    assert.equal(crates[i].enabled(), true);
+    assert.equal(pallet.enabled(), false);
+    assert.equal(crates[i].object.userData.interact(), 'liftBox');
+    assert.equal(pallet.enabled(), true);
+    assert.equal(pallet.object.userData.interact(), 'setBoxDown');
+  }
+  assert.equal(money.get(), 32);
+  assert.deepEqual(carryLog, ['box', null, 'box', null, 'box', null, 'box', null]);
+  assert.equal(oddJobs.jobsDoneToday(), 1);
+
+  // Second odd job today: Marcus's Park & Street Sweep (+$18, 5 litter items)
+  const marcusPage = oddJobs.pageFor('marcus');
+  assert.ok(marcusPage && marcusPage.action);
+  assert.equal(marcusPage.action.run(), true);
+  const litter = scene.userData.interactables.filter((e) => e.kind === 'litter-item');
+  assert.equal(litter.length, 5);
+  for (const item of litter) {
+    assert.equal(item.object.userData.interact(), 'pickUp');
+  }
+  assert.equal(money.get(), 50); // $32 + $18
+  assert.equal(oddJobs.jobsDoneToday(), 2);
+
+  // Daily cap reached (2/day): Yard Cleanup is unavailable until tomorrow
+  assert.equal(oddJobs.isAvailable('yard-cleanup'), false);
+  assert.equal(oddJobs.pageFor('walt'), null);
+
+  // Next day resets the daily cap
+  clock.advance(24 * 60);
+  assert.equal(oddJobs.jobsDoneToday(), 0);
+  assert.equal(oddJobs.isAvailable('yard-cleanup'), true);
+});
+
