@@ -1,4 +1,5 @@
 import { createRoadTrip } from './roadTrip.js';
+import { createCinematicOpening } from './cinematicOpening.js';
 import * as THREE from 'three';
 import { STREET } from '../world/street.js';
 import { createNpc } from '../world/npc.js';
@@ -827,7 +828,10 @@ export function createDayOne(g, saveData, beginPlay) {
     if (fresh) g.save();
   }
 
-  const intro = createRoadTrip(g, () => beginTutorial(true), (weight, time) => rita?.wave(weight, time));
+  const USE_CINEMATIC_OPENING = true;
+  const intro = USE_CINEMATIC_OPENING
+    ? createCinematicOpening(g, (seated = false) => beginTutorial(seated), (weight, time) => rita?.wave(weight, time))
+    : createRoadTrip(g, () => beginTutorial(true), (weight, time) => rita?.wave(weight, time));
 
   action.addEventListener('click', () => {
     finishTutorial();

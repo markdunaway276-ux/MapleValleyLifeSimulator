@@ -8,6 +8,15 @@
 
 export const CHANGELOG = [
   {
+    version: '0.43',
+    date: '2026-12-12',
+    title: 'Cinematic Opening — Arrival, Door Step-Out & Maple Lane Look-Around',
+    notes: [
+      'Built a standalone Cinematic Opening (src/game/cinematicOpening.js, with the original roadTrip.js & v0.42.1 backup preserved) that trims the Route 9 drive to 24s with cleaner framing and zero UI clutter.',
+      'Flows seamlessly from parking your pickup right into an unhurried 12s first-time step-out: look down at the chrome door handle, pull the latch & push the door open (cross-fading from cab audio into morning birdsong), step out onto Maple Lane, watch Sam & June chatting across the street with a quiet passing sedan, tilt up to see a 3D squirrel scampering across the power wire through drifting maple leaves, and settle on your new house & Rita waving.'
+    ]
+  },
+  {
     version: '0.42.1',
     date: '2026-12-12',
     title: 'Fix Startup SyntaxError in Pickup Interior',
