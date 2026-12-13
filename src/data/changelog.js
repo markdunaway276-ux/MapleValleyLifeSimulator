@@ -8,6 +8,14 @@
 
 export const CHANGELOG = [
   {
+    version: '0.48.1',
+    date: '2026-12-13',
+    title: 'Fix Fireplace Glow Visible Across the Living Room',
+    notes: [
+      'Weighted vertical floor separation in lightPool.js so upstairs ceiling lamps never steal pooled light slots from downstairs lights, and expanded the fireplace’s warm glow reach (6.5 m → 9.5 m) so it stays lit from anywhere in the living room.'
+    ]
+  },
+  {
     version: '0.48',
     date: '2026-12-13',
     title: 'Performance Boost — Shared Light Pool, Faster Maria Shaders & Lazy Clips',

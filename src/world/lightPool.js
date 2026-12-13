@@ -21,7 +21,9 @@ function rankNearest(fixtures, count, fx, fy, fz, outFixtures, outDist) {
     const f = fixtures[i];
     if (!f || !(f.intensity > MIN_INTENSITY)) continue;
     const dx = f.x - fx;
-    const dy = f.y - fy;
+    // Weight vertical separation so lights on another floor (e.g. upstairs ceiling lamps)
+    // never steal pooled slots from visible lights on the player's current floor (e.g. fireplace).
+    const dy = (f.y - fy) * 3;
     const dz = f.z - fz;
     const d2 = dx * dx + dy * dy + dz * dz;
     if (found < count) {

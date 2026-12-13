@@ -183,9 +183,9 @@ export function buildHouseInteriorUpgrades(quality, lightPool = null) {
 
   let fireLight;
   if (lightPool) {
-    fireLight = lightPool.addPoint({ x: fpX, y: fy + 0.55, z: fpZ + 0.55, color: 0xff9340, intensity: 10, distance: 6.5, decay: 2 });
+    fireLight = lightPool.addPoint({ x: fpX, y: fy + 0.55, z: fpZ + 0.55, color: 0xff9340, intensity: 10, distance: 9.5, decay: 2 });
   } else {
-    fireLight = new THREE.PointLight(0xff9340, 10, 6.5, 2);
+    fireLight = new THREE.PointLight(0xff9340, 10, 9.5, 2);
     fireLight.position.set(0, 0.55, 0.55);
     fireplace.add(fireLight);
   }
