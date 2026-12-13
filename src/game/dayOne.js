@@ -188,12 +188,31 @@ export function createDayOne(g, saveData, beginPlay) {
     return true;
   }
 
-  // --- boxes: trunk, living-room pile ----------------------------------------
+  // --- boxes: trunk, 3 distinct room locations inside the house --------------
+  const BOX_SPOTS = [
+    { x: PILE.x, z: PILE.z, rotY: 0.05, label: 'living room', prompt: 'in the living room' },
+    { x: DESK_CENTER.x - 0.85, z: DESK_CENTER.z, rotY: -0.18, label: 'office desk', prompt: 'by the office desk' },
+    { x: 3.35, z: -14.80, rotY: 0.14, label: 'kitchen', prompt: 'in the kitchen' }
+  ];
+  const activeSpot = () => {
+    const idx = stage === 'unload'
+      ? Math.min(BOX_SPOTS.length - 1, unpacked + pile)
+      : Math.min(BOX_SPOTS.length - 1, unpacked);
+    return BOX_SPOTS[idx] || BOX_SPOTS[0];
+  };
   const pileGroup = new THREE.Group();
   pileGroup.name = 'day-one-boxes';
-  pileGroup.position.set(PILE.x, 0.02, PILE.z);
+  pileGroup.position.set(0, 0.02, 0);
   scene.add(pileGroup);
-  const PILE_SLOTS = [[0, 0, 0, 0.05], [0.55, 0, 0.02, -0.08], [0.26, 0.38, 0.01, 0.12]];
+  const dropRing = new THREE.Mesh(
+    new THREE.RingGeometry(0.32, 0.42, 24),
+    new THREE.MeshBasicMaterial({ color: 0xf4c85a, transparent: true, opacity: 0.72, side: THREE.DoubleSide })
+  );
+  dropRing.name = 'day-one-drop-ring';
+  dropRing.rotation.x = -Math.PI / 2;
+  dropRing.position.set(BOX_SPOTS[0].x, 0.035, BOX_SPOTS[0].z);
+  dropRing.visible = false;
+  scene.add(dropRing);
   // --- unpacked personal items that bring the house to life ------------------
   const keepsakes = new THREE.Group();
   keepsakes.name = 'day-one-keepsakes';
@@ -348,9 +367,9 @@ export function createDayOne(g, saveData, beginPlay) {
   mugGroup.add(mugCup, mugHandle, coffeeTop);
   box2Props.add(frameGroup, mugGroup);
 
-  // Box 3: Kyle's folded yellowed note left on the living room floor (interactive & readable).
+  // Box 3: Kyle's folded yellowed note left on the kitchen floor where Box 3 is unpacked (interactive & readable).
   const box3Props = new THREE.Group();
-  box3Props.position.set(PILE.x + 0.52, 0.026, PILE.z + 0.10);
+  box3Props.position.set(BOX_SPOTS[2].x, 0.026, BOX_SPOTS[2].z);
   let noteTex = null;
   if (typeof document !== 'undefined') {
     const nc = document.createElement('canvas');
@@ -458,21 +477,26 @@ export function createDayOne(g, saveData, beginPlay) {
     box3Props.visible = unpacked >= 3;
   }
 
+  let pileSpot = null;
   function syncPile() {
-    while (pileGroup.children.length > pile) pileGroup.remove(pileGroup.children[pileGroup.children.length - 1]);
-    while (pileGroup.children.length < pile) {
-      const i = pileGroup.children.length;
-      const box = makeBoxMesh(i);
-      const [x, y, z, r] = PILE_SLOTS[i] ?? [0, i * 0.38, 0, 0];
-      box.position.set(x, y, z);
-      box.rotation.y = r;
+    while (pileGroup.children.length > 0) pileGroup.remove(pileGroup.children[pileGroup.children.length - 1]);
+    // Place remaining unpacked boxes at their assigned room spots (indices unpacked .. unpacked + pile - 1).
+    for (let k = 0; k < pile; k++) {
+      const idx = Math.min(BOX_SPOTS.length - 1, unpacked + k);
+      const spot = BOX_SPOTS[idx];
+      const box = makeBoxMesh(idx);
+      box.userData.boxIndex = idx;
+      box.position.set(spot.x, 0, spot.z);
+      box.rotation.y = spot.rotY;
       pileGroup.add(box);
     }
+    const cur = activeSpot();
+    if (pileSpot) pileSpot.position.set(cur.x, 1.2, cur.z);
+    dropRing.position.set(cur.x, 0.035, cur.z);
+    dropRing.visible = (stage === 'unload' && carrying() === 'box') || (stage === 'unpack' && pile > 0);
     syncKeepsakes();
     const world = scene.userData.colliders;
-    if (world?.addHouse && pile > 0) {
-      world.addHouse({ id: 'day-one-boxes', minX: PILE.x - 0.3, maxX: PILE.x + 0.85, minZ: PILE.z - 0.25, maxZ: PILE.z + 0.25 });
-    } else world?.remove?.('day-one-boxes');
+    world?.remove?.('day-one-boxes');
   }
   syncPile();
 
@@ -567,27 +591,32 @@ export function createDayOne(g, saveData, beginPlay) {
       }, needsOpen ? 2750 : 1700);
     }
     g.actions.setCarry('box');
+    syncPile();
     renderTask();
     return needsOpen ? 'openTruckBed' : 'reachTruckBox';
   };
 
-  const pileSpot = new THREE.Object3D();
+  pileSpot = new THREE.Object3D();
   pileSpot.name = 'day-one-pile';
-  pileSpot.position.set(PILE.x + 0.28, 1.2, PILE.z);
+  const initSpot = activeSpot();
+  pileSpot.position.set(initSpot.x, 1.2, initSpot.z);
   scene.add(pileSpot);
-  pileSpot.userData.getPrompt = () => stage === 'unload'
-    ? prompt('set the box down')
-    : (unpacking ? 'Unpacking…' : prompt(`unpack a box (${pile} left)`));
+  pileSpot.userData.getPrompt = () => {
+    const spot = activeSpot();
+    return stage === 'unload'
+      ? prompt(`set box ${spot.prompt}`)
+      : (unpacking ? 'Unpacking…' : prompt(`unpack ${spot.label} box (${pile} left)`));
+  };
   pileSpot.userData.interact = () => {
     if (stage === 'unload' && carrying() === 'box') {
       g.actions.setCarry(null);
       pile += 1;
-      syncPile();
       if (pile + unpacked >= BOXES) {
         stage = 'unpack';
         ritaLeaves();
         g.hud?.toast?.('Rita waves from the street and heads off.');
       }
+      syncPile();
       renderTask();
       return 'setBoxDown';
     }
@@ -601,7 +630,7 @@ export function createDayOne(g, saveData, beginPlay) {
 
   const noteSpot = new THREE.Object3D();
   noteSpot.name = 'day-one-kyle-note';
-  noteSpot.position.set(PILE.x + 0.52, 0.25, PILE.z + 0.10);
+  noteSpot.position.set(BOX_SPOTS[2].x, 0.25, BOX_SPOTS[2].z);
   scene.add(noteSpot);
   noteSpot.userData.getPrompt = () => prompt("read Kyle's folded note");
   noteSpot.userData.interact = () => {
@@ -752,14 +781,18 @@ export function createDayOne(g, saveData, beginPlay) {
           ? 'Cross to your house and tap to talk to Rita.'
           : 'Walk with WASD, look with mouse. Cross to your house and press E to talk to Rita.'), dismiss);
         break;
-      case 'unload':
+      case 'unload': {
+        const spot = activeSpot();
         show('Unload truck', carrying() === 'box'
-          ? `Set box by living-room wall (${trunk} left).`
+          ? `Carry box ${spot.prompt} (${trunk} left in truck).`
           : `Take a box from the truck bed (${trunk} left).`, dismiss);
         break;
-      case 'unpack':
-        show('Unpack', `Open each box inside (${pile} left).`, dismiss);
+      }
+      case 'unpack': {
+        const spot = activeSpot();
+        show('Unpack', `Open the ${spot.label} box (${pile} left).`, dismiss);
         break;
+      }
       case 'phone':
         show('Check Phone', 'New message from Rita & a folded note from Kyle.', dismiss);
         break;
@@ -885,17 +918,21 @@ export function createDayOne(g, saveData, beginPlay) {
       if (bedOpen && g.mode.driving() && !bedAnim) {
         animateBed(0, 220, 420);
       }
+      if (dropRing.visible) {
+        const s = 1 + Math.sin(now * 0.005) * 0.08;
+        dropRing.scale.set(s, s, 1);
+      }
       if (unpacking) {
         const progress = Math.min(1, (now - unpacking) / (UNPACK_SECONDS * 1000));
-        // Fold the top moving box's cardboard flaps open as you unpack it.
-        const topBox = pileGroup.children[pileGroup.children.length - 1];
-        if (topBox && topBox.userData.flaps) {
+        // Fold the active room box's cardboard flaps open as you unpack it.
+        const activeBox = pileGroup.children[0];
+        if (activeBox && activeBox.userData.flaps) {
           const open = Math.min(1, progress * 1.45);
           const ease = open * open * (3 - 2 * open);
           const angle = ease * (Math.PI * 0.68);
-          topBox.userData.flaps.left.rotation.z = angle;
-          topBox.userData.flaps.right.rotation.z = -angle;
-          topBox.userData.flaps.strip.visible = progress < 0.14;
+          activeBox.userData.flaps.left.rotation.z = angle;
+          activeBox.userData.flaps.right.rotation.z = -angle;
+          activeBox.userData.flaps.strip.visible = progress < 0.14;
         }
         if (progress >= 1) finishUnpacking();
       }

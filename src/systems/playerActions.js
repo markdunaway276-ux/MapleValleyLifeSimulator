@@ -195,13 +195,13 @@ export const ACTIONS = {
     ]
   },
   unpack: {
-    // Lift things out of a box on the floor and set them aside.
-    hand: 'hold', clip: 'Picking Up Object', fpClip: 'chores-squat.json', loop: 1.5, both: true,
+    // Lift things out of a box on the floor and set them aside cleanly in front of the camera.
+    hand: 'hold', clip: 'Picking Up Object', loop: 1.4, both: true,
     keys: [
-      { t: 0, R: P(0.12, -0.45, -0.5, 0.5, 0, 0.2), dip: -0.3 },
-      { t: 0.35, R: P(0.16, -0.25, -0.5, 0.1, 0, 0.1), L: P(-0.12, -0.45, -0.5, 0.5, 0, -0.2), dip: -0.2 },
-      { t: 0.65, R: P(0.32, -0.3, -0.5, 0.2, -0.3, 0.1), L: P(-0.14, -0.43, -0.5, 0.5, 0, -0.2), dip: -0.2 },
-      { t: 1, R: P(0.12, -0.45, -0.5, 0.5, 0, 0.2), dip: -0.3 }
+      { t: 0, R: P(0.14, -0.44, -0.48, 0.42, 0, 0.18), L: P(-0.14, -0.44, -0.48, 0.42, 0, -0.18), dip: -0.26 },
+      { t: 0.35, R: P(0.16, -0.26, -0.50, 0.12, 0, 0.12), L: P(-0.13, -0.42, -0.48, 0.38, 0, -0.18), dip: -0.18 },
+      { t: 0.65, R: P(0.28, -0.30, -0.48, 0.18, -0.22, 0.10), L: P(-0.15, -0.40, -0.48, 0.38, 0, -0.18), dip: -0.18 },
+      { t: 1, R: P(0.14, -0.44, -0.48, 0.42, 0, 0.18), L: P(-0.14, -0.44, -0.48, 0.42, 0, -0.18), dip: -0.26 }
     ]
   },
   eat: {

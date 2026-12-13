@@ -8,6 +8,15 @@
 
 export const CHANGELOG = [
   {
+    version: '0.49',
+    date: '2026-12-13',
+    title: 'Smooth First-Person Hands & 3-Room Move-In Box Drop-Offs',
+    notes: [
+      'Fixed Maria’s hands flipping wildly while unpacking boxes (restored clean camera-authored two-handed unpacking motion) and smoothed/unwrapped all 16 ActorCore first-person hand tracks so no wrist rotation can ever snap or flip.',
+      'Upgraded the Day 1 move-in sequence so the 3 moving boxes go to 3 distinct house locations — Living Room, Office Desk, and Kitchen — with a glowing golden floor drop ring and room-specific prompts.'
+    ]
+  },
+  {
     version: '0.48.1',
     date: '2026-12-13',
     title: 'Fix Fireplace Glow Visible Across the Living Room',
