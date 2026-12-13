@@ -238,9 +238,9 @@ export function buildLivingWorld(scene, quality = {}) {
   sunbeamGroup.visible = false;
   group.add(sunbeamGroup);
 
-  const tvGlow = new THREE.PointLight(0x88b4ff, 0, 6.2, 2);
+  const tvGlow = new THREE.PointLight(0x88b4ff, 0, 3.2, 2);
   tvGlow.name = 'tv-wall-glow';
-  tvGlow.position.set(TV_CENTER.x, TV_CENTER.y + 0.25, TV_CENTER.z + 0.45);
+  tvGlow.position.set(TV_CENTER.x - 0.45, TV_CENTER.y + 0.7, TV_CENTER.z);
   group.add(tvGlow);
 
   const dummy = new THREE.Object3D();
@@ -371,17 +371,9 @@ export function buildLivingWorld(scene, quality = {}) {
         beamMat.opacity = beamVis * 0.085;
       }
 
-      if (tvOn) {
-        const nightBoost = 0.45 + 0.55 * THREE.MathUtils.smoothstep(minutes, 18 * 60, 20 * 60);
-        const subtle = 0.92 + 0.08 * Math.sin(clock * 1.8);
-        const ci = Math.floor(clock * 0.25) % tvPalette.length;
-        const ni = (ci + 1) % tvPalette.length;
-        const f = (clock * 0.25) % 1;
-        tvGlow.color.copy(tvColA.setHex(tvPalette[ci])).lerp(tvColB.setHex(tvPalette[ni]), f);
-        tvGlow.intensity = 1.35 * nightBoost * subtle;
-      } else {
-        tvGlow.intensity = 0;
-      }
+      // TV screen itself is self-lit and tv.js handles the gentle front-of-screen light;
+      // keep the extra wall bounce off so no stray glow appears beside the TV stand.
+      tvGlow.intensity = 0;
     }
   };
 }

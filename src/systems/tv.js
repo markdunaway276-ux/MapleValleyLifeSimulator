@@ -401,7 +401,7 @@ export function createTv({ on = false, shadows = false } = {}) {
         const slot = Math.floor(clock / CHANNEL_SEC) % 3;
         const glowHex = slot === 0 ? 0x7eb2ff : (slot === 1 ? 0x9ec4e8 : 0xe8c89c);
         glow.color.setHex(glowHex);
-        glow.intensity = 0.38 + 0.04 * Math.sin(clock * 2.1);
+        glow.intensity = 0.14;
       }
     } else {
       screenMat.color.setHex(OFF_COLOR);

@@ -8,6 +8,14 @@
 
 export const CHANGELOG = [
   {
+    version: '0.47.1',
+    date: '2026-12-13',
+    title: 'Remove Misplaced Wall Glow Next to TV',
+    notes: [
+      'Removed the misplaced extra point light that was sitting off to the side of the TV stand against the east wall (leaving only the self-lit 256×144 TV screen and a whisper-soft screen tint in front of the glass).'
+    ]
+  },
+  {
     version: '0.47',
     date: '2026-12-13',
     title: 'Real Animated 3-Channel Maple Valley TV Broadcasts',
