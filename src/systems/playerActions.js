@@ -830,9 +830,10 @@ export function createPlayerActions({ camera, appearance = null } = {}) {
 
   function applyLook(data) {
     const s = normalizeAppearance(data);
+    const isMariaMaple = s.outfit === 'mariaMaple';
     const isMariaJacket = s.outfit === 'maria';
-    const isMariaNoJacket = s.outfit === 'mariaNoJacket';
-    slimHands = isMariaJacket || isMariaNoJacket;
+    const isMariaNoJacket = s.outfit === 'mariaNoJacket' || s.outfit === 'mariaLight';
+    slimHands = isMariaMaple || isMariaJacket || isMariaNoJacket;
     skinMat.color.set(getOptionColor('skin', s.skin));
     skinHex = skinMat.color.getHex();
     if (isMariaJacket) {
@@ -841,8 +842,8 @@ export function createPlayerActions({ camera, appearance = null } = {}) {
       sleeveMat.roughness = 0.56;
       sleeveMat.metalness = 0.14;
       sleeveMat.bumpScale = 0.004;
-    } else if (isMariaNoJacket) {
-      // Bare forearms matching Maria's skin tone with a dark cyber-pop wristband.
+    } else if (isMariaMaple || isMariaNoJacket) {
+      // Bare forearms matching Maria's skin tone (short-sleeve Maple Lane tee / no jacket).
       sleeveMat.color.copy(skinMat.color);
       sleeveMat.roughness = 0.62;
       sleeveMat.metalness = 0;

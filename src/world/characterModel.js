@@ -52,6 +52,7 @@ export const BODY_ZONES = Object.freeze({
  * (retargeted in world space), including their own walk.
  */
 export const CUSTOM_BODIES = Object.freeze({
+  mariaMaple: { file: 'maria-maple-valley.glb', walk: 'actions/walk.json', scale: 1.15 },
   foundation: { file: 'human-foundation.glb', walk: 'actions/walk.json', scale: 1.05 },
   maria: { file: 'maria-cyberpop.glb', walk: 'actions/walk.json', scale: 1.15 },
   surviver: { file: 'surviver.glb', walk: 'actions/walk.json', scale: 1.08 },

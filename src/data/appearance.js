@@ -10,6 +10,7 @@ export const APPEARANCE_SLOTS = [
     name: 'Outfit',
     kind: 'chip',
     options: [
+      { id: 'mariaMaple', name: 'Maria (Maple Valley)', color: '#3b73b8' },
       { id: 'casual', name: 'Foundation Casual', color: '#4a90d9' },
       { id: 'maria', name: 'Maria (Cyber Pop)', color: '#c45c8a' },
       { id: 'mariaLight', name: 'Maria (No Jacket)', color: '#d87ca4' },
@@ -102,7 +103,7 @@ export const APPEARANCE_SLOTS = [
 ];
 
 export const DEFAULT_APPEARANCE = {
-  outfit: 'casual',
+  outfit: 'mariaMaple',
   accessory: 'none',
   skin: 'light',
   shirt: 'sky',

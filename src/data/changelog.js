@@ -8,6 +8,15 @@
 
 export const CHANGELOG = [
   {
+    version: '0.45',
+    date: '2026-12-13',
+    title: 'New Default Main Character — Maria (Maple Valley)',
+    notes: [
+      'Added your new Maria (Maple Valley) character (maria-maple-valley.glb, WebP-optimized from 15.9 MB down to 3.1 MB) as the default main character when starting a new game.',
+      'Preserved her baked Maple Lane logo tee & black spandex colors on the default swatches, matched her first-person hands & forearms to her short-sleeve look, and kept all previous outfits (Foundation Casual, Maria Cyber Pop, Classic Jacket, etc.) selectable in the Style app.'
+    ]
+  },
+  {
     version: '0.44',
     date: '2026-12-12',
     title: '24 New ActorCore Full-Body Animations (Player & Shop NPCs)',

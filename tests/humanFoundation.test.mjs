@@ -50,15 +50,23 @@ function makeSkeleton({ aPose = false, headName = 'head' }) {
   return { root, upperL, lowerL, handL, head };
 }
 
-test('Human Foundation and Maria (Cyber Pop) characters are registered, WebP-optimized, and preserve Classic Jacket', () => {
+test('Maria (Maple Valley), Human Foundation, and Maria (Cyber Pop) characters are registered, WebP-optimized, and preserve Classic Jacket', () => {
+  assert.equal(CUSTOM_BODIES.mariaMaple.file, 'maria-maple-valley.glb');
   assert.equal(CUSTOM_BODIES.foundation.file, 'human-foundation.glb');
   assert.equal(CUSTOM_BODIES.maria.file, 'maria-cyberpop.glb');
-  assert.equal(DEFAULT_APPEARANCE.outfit, 'casual');
+  assert.equal(DEFAULT_APPEARANCE.outfit, 'mariaMaple');
+  assert.equal(outfitToBody('mariaMaple'), 'mariaMaple');
   assert.equal(outfitToBody('casual'), 'foundation');
   assert.equal(outfitToBody('maria'), 'maria');
   assert.equal(outfitToBody('classicCasual'), 'surviver');
+  assert.ok(getOption('outfit', 'mariaMaple'), 'Maria (Maple Valley) option must be available');
   assert.ok(getOption('outfit', 'maria'), 'Maria (Cyber Pop) option must be available');
   assert.ok(getOption('outfit', 'classicCasual'), 'Classic Jacket option must remain available');
+
+  const mariaMaplePath = path.resolve('assets/characters/maria-maple-valley.glb');
+  assert.ok(fs.existsSync(mariaMaplePath), 'maria-maple-valley.glb must exist in assets/characters/');
+  const mariaMapleSize = fs.statSync(mariaMaplePath).size;
+  assert.ok(mariaMapleSize < 4.5 * 1024 * 1024, `maria-maple-valley.glb should stay web-optimized (<4.5 MB), got ${mariaMapleSize}`);
 
   const glbPath = path.resolve('assets/characters/human-foundation.glb');
   assert.ok(fs.existsSync(glbPath), 'human-foundation.glb must exist in assets/characters/');

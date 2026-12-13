@@ -82,7 +82,7 @@ test('Wardrobe outfit & accessory slots and 3D characterAccessories helpers work
 
   const slotIds = APPEARANCE_SLOTS.map((s) => s.id);
   assert.ok(slotIds.includes('outfit') && slotIds.includes('accessory'));
-  assert.equal(DEFAULT_APPEARANCE.outfit, 'casual');
+  assert.equal(DEFAULT_APPEARANCE.outfit, 'mariaMaple');
   assert.equal(DEFAULT_APPEARANCE.accessory, 'none');
   assert.equal(outfitToBody('workwear'), 'clerk');
   assert.equal(outfitToBody('cozy'), 'june');

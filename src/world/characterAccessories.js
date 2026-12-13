@@ -9,6 +9,7 @@ import { getOptionColor } from '../data/appearance.js';
 
 /** Maps Style app `outfit` option IDs to CUSTOM_BODIES keys in characterModel.js. */
 export const OUTFIT_BODIES = Object.freeze({
+  mariaMaple: 'mariaMaple',
   casual: 'foundation',
   maria: 'maria',
   mariaLight: 'maria',
@@ -20,7 +21,7 @@ export const OUTFIT_BODIES = Object.freeze({
 });
 
 export function outfitToBody(outfitId) {
-  return OUTFIT_BODIES[outfitId] || 'foundation';
+  return OUTFIT_BODIES[outfitId] || 'mariaMaple';
 }
 
 /**
@@ -52,6 +53,17 @@ export function applyAppearanceToModel(root, look) {
     // Toggle Maria's Cyber Pop outer jacket on/off via the Style app!
     if (/jeack_cloa3|cloa3/.test(name)) {
       mesh.visible = !hideOuterJacket;
+      return;
+    }
+
+    // Preserve Maria Maple Valley's baked blue Maple Lane logo shirt & black spandex
+    // in their true authored colors on the default swatches so the logo stays crisp.
+    if (/maple lane shirt/.test(name)) {
+      if (mat.color) mat.color.set(look.shirt === 'sky' ? 0xffffff : shirtHex);
+      return;
+    }
+    if (/black spandex/.test(name)) {
+      if (mat.color) mat.color.set(look.pants === 'navy' || look.pants === 'black' ? 0xffffff : pantsHex);
       return;
     }
 
