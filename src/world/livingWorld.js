@@ -238,8 +238,10 @@ export function buildLivingWorld(scene, quality = {}) {
   sunbeamGroup.visible = false;
   group.add(sunbeamGroup);
 
-  const tvGlow = new THREE.PointLight(0x88b4ff, 0, 3.2, 2);
+  // Zero-cost placeholder (tv.js owns the subtle front-of-screen light; avoids an extra PointLight in shaders).
+  const tvGlow = new THREE.Object3D();
   tvGlow.name = 'tv-wall-glow';
+  tvGlow.intensity = 0;
   tvGlow.position.set(TV_CENTER.x - 0.45, TV_CENTER.y + 0.7, TV_CENTER.z);
   group.add(tvGlow);
 

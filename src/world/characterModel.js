@@ -277,11 +277,27 @@ export async function createCharacterModel(look = {}) {
 
     play('idle', { fade: 0 });
 
+    const pendingClips = new Map();
+    function ensureClip(key, file) {
+      if (!key || !file || actions[key]) return Promise.resolve(!!actions[key]);
+      if (pendingClips.has(key)) return pendingClips.get(key);
+      const p = loadJson(file).then((data) => {
+        if (!data) return false;
+        const clip = mixamoToClip(data, bodyGltf.scene, key, custom ? { fingers: null } : undefined);
+        if (!clip) return false;
+        actions[key] = mixer.clipAction(clip);
+        return true;
+      }).catch(() => false);
+      pendingClips.set(key, p);
+      return p;
+    }
+
     return {
       object: holder,
       root,
       mixer,
       play,
+      ensureClip,
       walkSpeed,
       runSpeed,
       has: (key) => !!actions[key],

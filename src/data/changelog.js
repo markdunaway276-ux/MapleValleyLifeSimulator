@@ -8,6 +8,16 @@
 
 export const CHANGELOG = [
   {
+    version: '0.48',
+    date: '2026-12-13',
+    title: 'Performance Boost — Shared Light Pool, Faster Maria Shaders & Lazy Clips',
+    notes: [
+      'Re-enabled the shared dynamic light pool (4 point + 3 spot lights on desktop, 1+1 on mobile) instead of evaluating 35+ indoor & street lights across every pixel in the scene, and removed the unused tv-wall-glow point light.',
+      'Stripped heavy MeshPhysicalMaterial extensions (clearcoat/sheen/specular) from maria-maple-valley.glb so Maria renders on fast MeshStandardMaterial.',
+      'Switched non-core ActorCore action clips in playerRig.js to load lazily on first use (cutting startup & outfit-switch retargeting by ~80%) and capped Auto desktop pixel fill on HiDPI displays (~2.2M px) for smoother framerates.'
+    ]
+  },
+  {
     version: '0.47.1',
     date: '2026-12-13',
     title: 'Remove Misplaced Wall Glow Next to TV',

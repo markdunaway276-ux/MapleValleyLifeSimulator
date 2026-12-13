@@ -36,12 +36,17 @@ const ACTION_CLIPS = {
   chores: { key: 'choresSquat', fallback: 'pickup', rate: 1.4 },
   fall: { key: 'fallLoop', startKey: 'fallStart', endKey: 'fallEnd', rate: 1.0 }
 };
+/** Core clips loaded immediately with the player model (keeps startup & outfit-switch fast). */
 const ACTION_FILES = {
-  ...Object.fromEntries(
-    ['door', 'press', 'reach', 'pickup', 'load', 'eat', 'fold', 'restock', 'typing', 'carry'].map((k) => [k, 'actions/' + k + '.json'])
-  ),
+  carry: 'actions/carry.json',
+  reach: 'actions/reach.json',
+  press: 'actions/press.json',
   doorPull: 'actions/door-pull.json',
   doorPush: 'actions/door-push.json',
+  heavyLift: 'actions/heavy-lift.json'
+};
+/** Remaining action clips loaded lazily on first use via model.ensureClip(). */
+const LAZY_ACTION_FILES = {
   lightSwitch: 'actions/light-switch.json',
   tvRemote: 'actions/tv-remote.json',
   fridge: 'actions/fridge.json',
@@ -54,7 +59,6 @@ const ACTION_FILES = {
   typingStart: 'actions/typing-start.json',
   typingLoop: 'actions/typing-loop.json',
   typingEnd: 'actions/typing-end.json',
-  heavyLift: 'actions/heavy-lift.json',
   lowLiftShelf: 'actions/low-lift-shelf.json',
   midShelf: 'actions/mid-shelf.json',
   lowShelf: 'actions/low-shelf.json',
@@ -168,6 +172,19 @@ export function attachPlayerRig(body, { shadows, appearance }) {
       }
       if (d.name === 'carry' || ['sit', 'stand'].includes(d.name)) return;
       const spec = ACTION_CLIPS[d.name];
+      if (spec && model?.ensureClip) {
+        for (const k of [spec.key, spec.startKey, spec.endKey]) {
+          if (k && LAZY_ACTION_FILES[k] && !model.has(k)) {
+            model.ensureClip(k, LAZY_ACTION_FILES[k]).then((ok) => {
+              if (ok && acting && acting.actionName === d.name && acting.stage === 'main' && k === spec.key) {
+                acting.key = k;
+                acting.loopKey = k;
+                acting.fresh = true;
+              }
+            });
+          }
+        }
+      }
       const pick = (k) => (k && model?.has(k) ? k : null);
       const loopKey = pick(spec?.key) || pick(spec?.fallback) || 'interact';
       const startKey = pick(spec?.startKey);
@@ -181,6 +198,7 @@ export function attachPlayerRig(body, { shadows, appearance }) {
         ? (d.duration || Infinity)
         : (startClip ? startClip.duration / rate : (mainClip ? mainClip.duration / rate : (d.duration || 1)));
       acting = {
+        actionName: d.name,
         key: initialKey,
         loopKey,
         endKey,

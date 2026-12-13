@@ -605,15 +605,17 @@ export function createScene(quality) {
   const doors = [door, ...streetHouses.map((h) => h.userData.door).filter(Boolean)];
   scene.userData.door = door;
   scene.userData.doors = doors;
-  // The shared light pool (lightPool.js) is switched off: it relit only the few
-  // lamps nearest the player, so lighting jumped around while walking. Every
-  // building falls back to its own fixed lights. Set USE_LIGHT_POOL to try it again.
-  const USE_LIGHT_POOL = false;
+  // Shared light pool (lightPool.js): keeps a fixed budget (4 point + 3 spot on
+  // desktop, 1+1 on mobile) that tracks the nearest active fixtures around the
+  // player instead of shading 35+ building/street lights on every pixel.
+  const USE_LIGHT_POOL = true;
   scene.userData.lightPool = USE_LIGHT_POOL ? createLightPool({
     scene,
     quality,
     PointLight: THREE.PointLight,
-    SpotLight: THREE.SpotLight
+    SpotLight: THREE.SpotLight,
+    pointCount: quality.shadows ? 4 : 1,
+    spotCount: quality.shadows ? 3 : 1
   }) : null;
   scene.userData.streetlights = buildStreetlights(scene, quality);
   scene.userData.street = STREET;

@@ -5,9 +5,11 @@ import { readSettings, qualityFor } from '../systems/settings.js';
 
 function sizeRenderer(renderer, quality, isMobile) {
   const { innerWidth: width, innerHeight: height } = window;
-  // Bound fill cost on large high-DPI screens when using automatic quality.
-  const ratio = isMobile && quality.level === 'auto'
-    ? Math.min(quality.pixelRatio, Math.sqrt(1050000 / Math.max(1, width * height)))
+  // Bound fill cost on large high-DPI screens when using automatic quality
+  // (~1.05M px on mobile, ~2.2M px on desktop; explicit High still uses full DPR).
+  const pxCap = isMobile ? 1050000 : 2200000;
+  const ratio = quality.level === 'auto'
+    ? Math.max(1, Math.min(quality.pixelRatio, Math.sqrt(pxCap / Math.max(1, width * height))))
     : quality.pixelRatio;
   renderer.setPixelRatio(ratio);
   renderer.setSize(width, height);
