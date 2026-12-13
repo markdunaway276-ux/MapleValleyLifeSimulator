@@ -35,7 +35,32 @@ Third-person player actions, each a Mixamo animation (https://www.mixamo.com, Ad
 | carry.json | Carrying | holding a laundry basket (arms also layered over the walk) |
 | walk.json | Walking (in place) | walking, for the player's own character (surviver.glb) |
 
+### ActorCore action clips (`actions/*.json`)
 
+Twenty-four additional full-body action animations purchased/downloaded from **Reallusion ActorCore** (https://actorcore.reallusion.com) and baked from their Blender FBX exports (`CC_Base_*` rig) into Maple Lane's compact 15 fps world-space-delta JSON format via `tools/bake_actorcore.py`, retargeted at runtime by `src/world/mixamoRetarget.js`. Used inside the game; not for redistribution as stand-alone animation files.
+
+| File | Source FBX | Used for |
+| --- | --- | --- |
+| door-pull.json | `pull-knob-door-f.fbx` | pulling doors open (`openDoor`) |
+| door-push.json | `push-knob-door-f.fbx` | pushing doors closed / exiting car (`closeDoor`, `exitCar`) |
+| light-switch.json | `toggle-light-switch-m.fbx` | toggling light switches (`toggleLight`) |
+| tv-remote.json | `grab-tv-remote-m.fbx` | TV remote interaction (`grabRemote`) |
+| fridge.json | `kitchen_refrigerator_f.fbx` | opening the refrigerator (`openFridge`) |
+| drawer.json | `kitchen_opendrawer_f.fbx` | opening drawers / cabinets (`openDrawer`) |
+| eat-standing.json | `eat-one-hand-bites.fbx` | eating snacks while standing (`eat`) |
+| eat-table.json | `eat-at-dinner-table-f.fbx` | eating while seated (`eatSeated`) |
+| drink-standing.json | `stand-lookarounddrink-f.fbx` | drinking beverages while standing (`drink`) |
+| drink-desk.json | `desk_drink_m.fbx` | drinking while seated at a desk (`drinkDesk`) |
+| drink-sofa.json | `drink-beverage-on-sofa-f.fbx` | drinking while seated on a sofa/chair (`drinkSeated`) |
+| typing-start.json, typing-loop.json, typing-end.json | `typing-deliberately-1s/2l/3e.fbx` | 3-stage start/loop/end desk typing (`typing`, Dr. Maya) |
+| heavy-lift.json | `04-groundleft-heavylift-toworkbench-r.fbx` | lifting moving boxes & supply crates (`liftBox`) |
+| low-lift-shelf.json | `05-lowbend-lifttolowshelf-rh.fbx` | bending & picking up items (`pickUp`, `unload`, `openTruckBed`) |
+| mid-shelf.json | `15-midheight-tomidshelf-rh.fbx` | loading washers/dryers & truck boxes (`load`, `reachTruckBox`) |
+| low-shelf.json | `17-midheight-tolowshelf-rh.fbx` | setting boxes down (`setBoxDown`) |
+| market-sort.json | `market_sales_sortout_m.fbx` | Market restocking & Vince's idle work loop (`restock`) |
+| chores-squat.json | `livingroom_dochoresandsquat_f.fbx` | unpacking & squat chores (`unpack`, `chores`) |
+| iron-clothes.json | `room_ironclothes_m.fbx` | folding/ironing laundry & Dottie's idle work loop (`fold`) |
+| fall-start.json, fall-loop.json, fall-end.json | `fall-reachingout-1s/2l/3e.fbx` | 3-stage fall/reach-out sequence (`fall`, ready for triggers) |
 
 ## human-foundation.glb (playable foundation character)
 

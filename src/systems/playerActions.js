@@ -310,6 +310,93 @@ export const ACTIONS = {
       { t: 0.78, R: P(0.21, -0.30, -0.46, 0.22, 0.04, 1.26), dip: -0.04 },
       { t: 1, R: BOX_CARRY, dip: 0 }
     ]
+  },
+  toggleLight: {
+    hand: 'point', clip: 'Toggle Light Switch', duration: 0.55,
+    keys: [
+      { t: 0, R: REST },
+      { t: 0.45, R: P(0.09, -0.14, -0.52, 0.2, 0, 0) },
+      { t: 0.6, R: P(0.09, -0.14, -0.56, 0.2, 0, 0) },
+      { t: 1, R: REST }
+    ]
+  },
+  grabRemote: {
+    hand: 'hold', clip: 'Grab TV Remote', duration: 0.75,
+    keys: [
+      { t: 0, R: REST },
+      { t: 0.45, R: P(0.1, -0.22, -0.56, 0.12, 0, -0.2) },
+      { t: 0.68, R: P(0.12, -0.25, -0.48, 0.2, 0, -0.35) },
+      { t: 1, R: REST }
+    ]
+  },
+  openFridge: {
+    hand: 'grip', clip: 'Open Refrigerator', duration: 0.85,
+    keys: [
+      { t: 0, R: REST },
+      { t: 0.35, R: P(0.15, -0.22, -0.52, 0.1, 0, -0.4) },
+      { t: 0.65, R: P(0.22, -0.22, -0.36, 0.1, 0.2, -0.4) },
+      { t: 1, R: REST }
+    ]
+  },
+  openDrawer: {
+    hand: 'grip', clip: 'Open Drawer', duration: 0.8,
+    keys: [
+      { t: 0, R: REST },
+      { t: 0.35, R: P(0.14, -0.32, -0.54, 0.25, 0, 0) },
+      { t: 0.65, R: P(0.14, -0.32, -0.36, 0.25, 0, 0) },
+      { t: 1, R: REST }
+    ]
+  },
+  eatSeated: {
+    hand: 'hold', clip: 'Eat At Table', duration: 1.25,
+    prop: { name: 'snack', from: 0.12, to: 0.86 },
+    keys: [
+      { t: 0, R: REST },
+      { t: 0.35, R: P(0.05, -0.16, -0.24, -0.6, 0.3, 0) },
+      { t: 0.55, R: P(0.04, -0.13, -0.2, -0.7, 0.3, 0) },
+      { t: 0.75, R: P(0.05, -0.16, -0.24, -0.6, 0.3, 0) },
+      { t: 1, R: REST }
+    ]
+  },
+  drinkSeated: {
+    hand: 'hold', clip: 'Drink On Sofa', duration: 1.25,
+    prop: { name: 'cup', from: 0.1, to: 0.88 },
+    keys: [
+      { t: 0, R: REST },
+      { t: 0.32, R: P(0.06, -0.18, -0.26, -0.35, 0.15, 0) },
+      { t: 0.58, R: P(0.04, -0.12, -0.20, -0.82, 0.15, 0) },
+      { t: 0.82, R: P(0.06, -0.19, -0.27, -0.25, 0.1, 0) },
+      { t: 1, R: REST }
+    ]
+  },
+  drinkDesk: {
+    hand: 'hold', clip: 'Drink At Desk', duration: 1.25,
+    prop: { name: 'cup', from: 0.1, to: 0.88 },
+    keys: [
+      { t: 0, R: REST },
+      { t: 0.32, R: P(0.06, -0.18, -0.26, -0.35, 0.15, 0) },
+      { t: 0.58, R: P(0.04, -0.12, -0.20, -0.82, 0.15, 0) },
+      { t: 0.82, R: P(0.06, -0.19, -0.27, -0.25, 0.1, 0) },
+      { t: 1, R: REST }
+    ]
+  },
+  chores: {
+    hand: 'hold', clip: 'Living Room Chores', duration: 1.2, both: true,
+    keys: [
+      { t: 0, R: REST },
+      { t: 0.4, R: P(0.14, -0.48, -0.5, 0.45, 0, 0.15), dip: -0.32 },
+      { t: 0.72, R: P(0.16, -0.44, -0.54, 0.35, 0, 0.2), dip: -0.28 },
+      { t: 1, R: REST }
+    ]
+  },
+  fall: {
+    hand: 'open', clip: 'Fall Reaching Out', duration: 1.4, both: true,
+    keys: [
+      { t: 0, R: REST },
+      { t: 0.35, R: P(0.24, -0.22, -0.55, -0.4, 0, -0.3), dip: -0.35 },
+      { t: 0.7, R: P(0.26, -0.35, -0.5, -0.2, 0, -0.2), dip: -0.45 },
+      { t: 1, R: REST }
+    ]
   }
 };
 
@@ -321,7 +408,11 @@ export function actionForTarget(target) {
   if (ud.isSeat || ud.kind === 'sit' || ud.kind === 'npc' || ud.isNpc) return null;
   if (ud.isMailbox || ud.kind === 'mailbox' || ud.kind === 'pickup') return 'pickUp';
   if (ud.kind === 'cook') return 'cook';
-  if (ud.kind === 'vending' || ud.kind === 'light-switch' || ud.kind === 'tv' || ud.isTv || ud.isSwitch) return 'press';
+  if (ud.kind === 'fridge' || ud.isFridge) return 'openFridge';
+  if (ud.kind === 'drawer' || ud.kind === 'cabinet') return 'openDrawer';
+  if (ud.kind === 'light-switch' || ud.isSwitch) return 'toggleLight';
+  if (ud.kind === 'tv' || ud.isTv) return 'grabRemote';
+  if (ud.kind === 'vending') return 'press';
   return null;
 }
 

@@ -8,6 +8,15 @@
 
 export const CHANGELOG = [
   {
+    version: '0.44',
+    date: '2026-12-12',
+    title: '24 New ActorCore Full-Body Animations (Player & Shop NPCs)',
+    notes: [
+      'Baked and integrated 24 new Reallusion ActorCore full-body animations into Maple Lane’s lightweight JSON action library: separate pull/push door open & close, light switch toggles, TV remote grab, fridge & drawer opens, standing & seated eating/drinking (sofa, desk, and dining table), heavy box lifts, mid/low shelf stocking, squatting chores, laundry ironing/folding, and a 3-stage start/loop/end deliberate typing sequence.',
+      'Enabled seated 3rd-person actions so eating, drinking, and typing play naturally while sitting without double-bending legs, and gave shopkeepers live idle work loops (Vince sorting stock at Maple Lane Market, Dottie ironing/folding at the Laundromat, and Dr. Maya typing at the Clinic).'
+    ]
+  },
+  {
     version: '0.43.2',
     date: '2026-12-12',
     title: 'Clean Dialogue Camera & Sealed Moving Boxes',

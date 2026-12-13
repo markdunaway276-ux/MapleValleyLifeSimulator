@@ -3,32 +3,68 @@ import { getOptionColor } from '../data/appearance.js';
 import { createCharacterModel, WALK_CLIP_SPEED } from './characterModel.js';
 import { applyAppearanceToModel, attachAccessories, outfitToBody } from './characterAccessories.js';
 
-/** First-person action name -> baked Mixamo clip (assets/characters/actions/<key>.json). */
+/** First-person action name -> baked Mixamo / ActorCore clip (assets/characters/actions/<key>.json). */
 const ACTION_CLIPS = {
-  openDoor: { key: 'door', rate: 1.0 },
-  closeDoor: { key: 'door', rate: 1.05 },
+  openDoor: { key: 'doorPull', fallback: 'door', rate: 1.4 },
+  closeDoor: { key: 'doorPush', fallback: 'door', rate: 1.4 },
+  toggleLight: { key: 'lightSwitch', fallback: 'press', rate: 1.5 },
+  grabRemote: { key: 'tvRemote', fallback: 'reach', rate: 1.4 },
+  openFridge: { key: 'fridge', fallback: 'door', rate: 1.5 },
+  openDrawer: { key: 'drawer', fallback: 'door', rate: 1.5 },
   press: { key: 'press', rate: 1.2 },
   knock: { key: 'press', rate: 1.15 },
   grab: { key: 'reach', rate: 1.15 },
   handOver: { key: 'reach', rate: 1.15 },
-  pickUp: { key: 'pickup', rate: 1.3, revealAt: 0.42 },
-  unload: { key: 'pickup', rate: 1.3, revealAt: 0.42 },
-  load: { key: 'load', rate: 1.25, hideAt: 0.62 },
-  eat: { key: 'eat', rate: 1.05 },
-  fold: { key: 'fold', loop: true },
-  restock: { key: 'restock', loop: true },
-  typing: { key: 'typing', loop: true },
+  pickUp: { key: 'lowLiftShelf', fallback: 'pickup', rate: 1.5, revealAt: 0.42 },
+  unload: { key: 'lowLiftShelf', fallback: 'pickup', rate: 1.5, revealAt: 0.42 },
+  load: { key: 'midShelf', fallback: 'load', rate: 1.4, hideAt: 0.62 },
+  eat: { key: 'eatStanding', fallback: 'eat', rate: 1.35 },
+  eatSeated: { key: 'eatTable', fallback: 'eat', rate: 1.25, allowSeated: true, bakedSeated: true },
+  drink: { key: 'drinkStanding', fallback: 'eat', rate: 1.35 },
+  drinkSeated: { key: 'drinkSofa', fallback: 'eat', rate: 1.25, allowSeated: true, bakedSeated: true },
+  drinkDesk: { key: 'drinkDesk', fallback: 'eat', rate: 1.25, allowSeated: true, bakedSeated: true },
+  fold: { key: 'ironClothes', fallback: 'fold', loop: true },
+  restock: { key: 'marketSort', fallback: 'restock', loop: true },
+  typing: { key: 'typingLoop', startKey: 'typingStart', endKey: 'typingEnd', fallback: 'typing', loop: true, allowSeated: true },
   takeKeys: { key: 'reach', rate: 1.1 },
-  liftBox: { key: 'pickup', rate: 1.25, revealAt: 0.42 },
-  openTruckBed: { key: 'pickup', rate: 1.1 },
-  reachTruckBox: { key: 'pickup', rate: 1.2, revealAt: 0.45 },
-  exitCar: { key: 'door', rate: 1.0 },
-  setBoxDown: { key: 'load', rate: 1.25, hideAt: 0.65 },
-  unpack: { key: 'restock', loop: true }
+  liftBox: { key: 'heavyLift', fallback: 'pickup', rate: 1.45, revealAt: 0.42 },
+  openTruckBed: { key: 'lowLiftShelf', fallback: 'pickup', rate: 1.35 },
+  reachTruckBox: { key: 'midShelf', fallback: 'pickup', rate: 1.35, revealAt: 0.45 },
+  exitCar: { key: 'doorPush', fallback: 'door', rate: 1.25 },
+  setBoxDown: { key: 'lowShelf', fallback: 'load', rate: 1.45, hideAt: 0.65 },
+  unpack: { key: 'choresSquat', fallback: 'restock', loop: true },
+  chores: { key: 'choresSquat', fallback: 'pickup', rate: 1.4 },
+  fall: { key: 'fallLoop', startKey: 'fallStart', endKey: 'fallEnd', rate: 1.0 }
 };
-const ACTION_FILES = Object.fromEntries(
-  ['door', 'press', 'reach', 'pickup', 'load', 'eat', 'fold', 'restock', 'typing', 'carry'].map((k) => [k, 'actions/' + k + '.json'])
-);
+const ACTION_FILES = {
+  ...Object.fromEntries(
+    ['door', 'press', 'reach', 'pickup', 'load', 'eat', 'fold', 'restock', 'typing', 'carry'].map((k) => [k, 'actions/' + k + '.json'])
+  ),
+  doorPull: 'actions/door-pull.json',
+  doorPush: 'actions/door-push.json',
+  lightSwitch: 'actions/light-switch.json',
+  tvRemote: 'actions/tv-remote.json',
+  fridge: 'actions/fridge.json',
+  drawer: 'actions/drawer.json',
+  eatStanding: 'actions/eat-standing.json',
+  eatTable: 'actions/eat-table.json',
+  drinkStanding: 'actions/drink-standing.json',
+  drinkDesk: 'actions/drink-desk.json',
+  drinkSofa: 'actions/drink-sofa.json',
+  typingStart: 'actions/typing-start.json',
+  typingLoop: 'actions/typing-loop.json',
+  typingEnd: 'actions/typing-end.json',
+  heavyLift: 'actions/heavy-lift.json',
+  lowLiftShelf: 'actions/low-lift-shelf.json',
+  midShelf: 'actions/mid-shelf.json',
+  lowShelf: 'actions/low-shelf.json',
+  marketSort: 'actions/market-sort.json',
+  choresSquat: 'actions/chores-squat.json',
+  ironClothes: 'actions/iron-clothes.json',
+  fallStart: 'actions/fall-start.json',
+  fallLoop: 'actions/fall-loop.json',
+  fallEnd: 'actions/fall-end.json'
+};
 /** The player's default character, made in Blender with MPFB (see CUSTOM_BODIES in characterModel.js). */
 const PLAYER_BODY = 'foundation';
 
@@ -112,18 +148,48 @@ export function attachPlayerRig(body, { shadows, appearance }) {
       cardboard.visible = carrying === 'box';
       basket.visible = rigShown && !!carrying;
       if (d.name === 'fish') { fishTimer = d.duration || 2.2; return; }
-      if (d.name === 'idle') { acting = null; return; }
+      if (d.name === 'idle') {
+        if (acting && acting.endKey && model?.has(acting.endKey) && acting.stage !== 'end') {
+          const endClip = model.getClip(acting.endKey);
+          const endSec = endClip ? endClip.duration / (acting.rate || 1) : 0.45;
+          acting = {
+            ...acting,
+            key: acting.endKey,
+            stage: 'end',
+            loop: false,
+            left: endSec,
+            total: Math.max(0.1, endSec),
+            fresh: true
+          };
+          return;
+        }
+        acting = null;
+        return;
+      }
       if (d.name === 'carry' || ['sit', 'stand'].includes(d.name)) return;
       const spec = ACTION_CLIPS[d.name];
-      const key = spec && model?.has(spec.key) ? spec.key : 'interact';
+      const pick = (k) => (k && model?.has(k) ? k : null);
+      const loopKey = pick(spec?.key) || pick(spec?.fallback) || 'interact';
+      const startKey = pick(spec?.startKey);
+      const endKey = pick(spec?.endKey);
       const rate = spec ? spec.rate || 1 : 1;
       const loop = !!(spec && spec.loop);
-      const clip = model?.getClip(key);
-      const seconds = loop ? (d.duration || Infinity) : (clip ? clip.duration / rate : (d.duration || 1));
+      const initialKey = startKey || loopKey;
+      const startClip = startKey ? model?.getClip(startKey) : null;
+      const mainClip = model?.getClip(loopKey);
+      const seconds = loop
+        ? (d.duration || Infinity)
+        : (startClip ? startClip.duration / rate : (mainClip ? mainClip.duration / rate : (d.duration || 1)));
       acting = {
-        key,
+        key: initialKey,
+        loopKey,
+        endKey,
+        stage: startKey ? 'start' : 'main',
+        stageLeft: startClip ? startClip.duration / rate : 0,
         rate,
         loop,
+        allowSeated: !!(spec && spec.allowSeated),
+        bakedSeated: !!(spec && spec.bakedSeated),
         left: seconds,
         total: Number.isFinite(seconds) && seconds > 0 ? seconds : 1,
         revealAt: spec?.revealAt || 0,
@@ -451,7 +517,32 @@ export function attachPlayerRig(body, { shadows, appearance }) {
 
     moving = !seated && lift < 0.05 && speed > (moving ? 0.14 : 0.24);
     // Walking away ends a one-off action; jobs keep you in place anyway.
-    if (acting) acting.left -= seconds;
+    if (acting) {
+      acting.left -= seconds;
+      if (acting.stage === 'start') {
+        acting.stageLeft -= seconds;
+        if (acting.stageLeft <= 0 && acting.loopKey && acting.left > 0) {
+          acting.stage = 'main';
+          acting.key = acting.loopKey;
+          acting.fresh = true;
+          if (!acting.loop) {
+            const mc = model.getClip(acting.loopKey);
+            const dur = mc ? mc.duration / (acting.rate || 1) : 0.6;
+            acting.left = dur;
+            acting.total = Math.max(0.1, dur);
+          }
+        }
+      } else if (acting.left <= 0 && acting.stage === 'main' && acting.endKey && model.has(acting.endKey)) {
+        const ec = model.getClip(acting.endKey);
+        const dur = ec ? ec.duration / (acting.rate || 1) : 0.45;
+        acting.stage = 'end';
+        acting.key = acting.endKey;
+        acting.loop = false;
+        acting.left = dur;
+        acting.total = Math.max(0.1, dur);
+        acting.fresh = true;
+      }
+    }
     const busy = acting && acting.left > 0 && lift < 0.05 && !(moving && !acting.loop);
     if (!busy) acting = null;
     if (fpHideHold > 0) fpHideHold = Math.max(0, fpHideHold - dt);
@@ -459,7 +550,11 @@ export function attachPlayerRig(body, { shadows, appearance }) {
     // Match stride playback 1:1 with actual ground speed so feet never slide on the road.
     const walkScale = THREE.MathUtils.clamp(speed / (model.walkSpeed || WALK_CLIP_SPEED), 0.50, 1.65);
     const runScale = THREE.MathUtils.clamp(speed / (model.runSpeed || 3.4), 0.75, 1.75);
-    if (seated) {
+    const seatedAction = seated && busy && acting.allowSeated;
+    if (seatedAction) {
+      model.play(acting.key, { fade: 0.26, timeScale: acting.rate, restart: acting.fresh });
+      acting.fresh = false;
+    } else if (seated) {
       model.play('idle', { fade: 0.32, timeScale: 0.85 });
     } else if (busy) {
       model.play(acting.key, { fade: 0.32, timeScale: acting.rate, restart: acting.fresh });
@@ -477,7 +572,9 @@ export function attachPlayerRig(body, { shadows, appearance }) {
     for (const { bone, rotation } of right.animatedPose) rotation.copy(bone.quaternion);
 
     // 1) Smooth full-body seated pose (benches, swings, sofas, and pickup truck driver seat).
-    sitBlend = THREE.MathUtils.lerp(sitBlend, seated ? 1 : 0, 1 - Math.exp(-6.5 * dt));
+    // Clips baked with their own seated posture (eatTable, drinkSofa, drinkDesk) skip extra leg bending.
+    const wantProceduralSit = seated && !(seatedAction && acting.bakedSeated);
+    sitBlend = THREE.MathUtils.lerp(sitBlend, wantProceduralSit ? 1 : 0, 1 - Math.exp(-6.5 * dt));
     driveBlend = THREE.MathUtils.lerp(driveBlend, driving ? 1 : 0, 1 - Math.exp(-6.5 * dt));
     model.object.position.y = (driving ? -0.34 : -0.30) * sitBlend;
     if (sitBlend > 0.01) {
@@ -660,7 +757,8 @@ export function attachPlayerRig(body, { shadows, appearance }) {
       body.group.worldToLocal(midHands);
       shoppingBag.position.set(midHands.x, midHands.y + 0.02, midHands.z);
     }
-    const holdDrink = showThirdProps && busy && acting?.key === 'eat';
+    const holdDrink = showThirdProps && busy
+      && ['eat', 'drinkStanding', 'drinkSofa', 'drinkDesk'].includes(acting?.key);
     drinkCup.visible = holdDrink;
     if (holdDrink) {
       right.hand.getWorldPosition(origin);

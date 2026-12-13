@@ -295,7 +295,16 @@ const inventory = createInventory({
     } else if (use && use.need) {
       needs.add(use.need, use.amount || 0);
     }
-    if (use && use.action === 'eat') actions.play('eat');
+    if (use && (use.action === 'eat' || use.action === 'drink')) {
+      const isDrink = use.action === 'drink' || /drink/i.test(use.label || '');
+      if (mode.sitting()) {
+        const seatDef = sitter?.currentDef?.();
+        const isDesk = seatDef && /desk/i.test(seatDef.id || seatDef.name || '');
+        actions.play(isDrink ? (isDesk ? 'drinkDesk' : 'drinkSeated') : 'eatSeated');
+      } else {
+        actions.play(isDrink ? 'drink' : 'eat');
+      }
+    }
     if (use && use.sfx) sfx.play(use.sfx);
     save();
   }

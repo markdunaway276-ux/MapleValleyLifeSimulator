@@ -321,7 +321,8 @@ export function createNpc(def, { scene, shadows = false } = {}) {
       yaw = def.stationary.yaw || 0;
       phase = 0;
       applyPose(0);
-      animate('idle', seconds, 1, player);
+      const idleState = def.stationary.idleClip && model?.has(def.stationary.idleClip) ? def.stationary.idleClip : 'idle';
+      animate(idleState, seconds, 1, player);
       return;
     }
 

@@ -109,13 +109,14 @@ export const NPC_DEFS = [
       body: 'dottie',
       hair: 'buns',
       hairColor: 0xa29d96,
-      outfit: { shirt: 0x2f7d78, pants: 0x3a3f4a, shoes: 0x2b2420 }
+      outfit: { shirt: 0x2f7d78, pants: 0x3a3f4a, shoes: 0x2b2420 },
+      mixamo: { work: 'actions/iron-clothes.json' }
     },
     radius: NPC_RADIUS,
     noticeRange: 2.6,
     talkRange: NPC_TALK_RANGE,
     patrol: { z: -8.3, x0: 27.35, x1: 27.35, startX: 27.35, speed: 0 },
-    stationary: { yaw: -Math.PI / 2 },
+    stationary: { yaw: -Math.PI / 2, idleClip: 'work' },
     locationHint: 'Behind the laundromat counter, east end of Maple Lane.'
   },
   {
@@ -148,13 +149,14 @@ export const NPC_DEFS = [
     look: {
       body: 'clerk',
       suitTint: 0x6f9478,
-      hairTint: 0x3b2c22
+      hairTint: 0x3b2c22,
+      mixamo: { work: 'actions/market-sort.json' }
     },
     radius: NPC_RADIUS,
     noticeRange: 2.8,
     talkRange: NPC_TALK_RANGE,
     patrol: { z: 2.8 + NORTH_FRONTAGE_OFFSET + 2.15, x0: 39.8, x1: 39.8, startX: 39.8, speed: 0 },
-    stationary: { yaw: Math.PI / 2 },
+    stationary: { yaw: Math.PI / 2, idleClip: 'work' },
     locationHint: 'By the checkout lanes inside Maple Lane Market.'
   },
   {
@@ -201,13 +203,14 @@ export const NPC_DEFS = [
       body: 'dottie',
       scale: 1.08,
       suitTint: 0xd8ebe6,
-      hairTint: 0x241d19
+      hairTint: 0x241d19,
+      mixamo: { work: 'actions/typing-loop.json' }
     },
     radius: NPC_RADIUS,
     noticeRange: 2.8,
     talkRange: NPC_TALK_RANGE,
     patrol: { z: 3.1 + NORTH_FRONTAGE_OFFSET + 2.85, x0: -30.35, x1: -30.35, startX: -30.35, speed: 0 },
-    stationary: { yaw: 0 },
+    stationary: { yaw: 0, idleClip: 'work' },
     locationHint: 'Behind the reception desk inside Maple Lane Clinic.'
   },
   {
