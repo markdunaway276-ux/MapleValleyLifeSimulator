@@ -38,7 +38,7 @@ const P = (x, y, z, rx = 0, ry = 0, rz = 0) => ({ p: [x, y, z], r: [rx, ry, rz] 
  */
 export const ACTIONS = {
   openDoor: {
-    hand: 'grip', clip: 'Opening Door Inwards', duration: 0.75,
+    hand: 'grip', clip: 'Opening Door Inwards', fpClip: 'door-pull.json', duration: 0.9,
     keys: [
       { t: 0, R: REST },
       { t: 0.3, R: P(0.15, -0.27, -0.44, 0.1, 0, 0) },
@@ -48,7 +48,7 @@ export const ACTIONS = {
     ]
   },
   closeDoor: {
-    hand: 'flat', clip: 'Opening Door Inwards', duration: 0.7,
+    hand: 'flat', clip: 'Opening Door Inwards', fpClip: 'door-push.json', duration: 0.85,
     keys: [
       { t: 0, R: REST },
       { t: 0.35, R: P(0.14, -0.25, -0.6, 0.15, 0, 0) },
@@ -88,7 +88,7 @@ export const ACTIONS = {
     ]
   },
   pickUp: {
-    hand: 'grip', clip: 'Picking Up', duration: 0.9, both: true,
+    hand: 'grip', clip: 'Picking Up', fpClip: 'low-lift-shelf.json', duration: 0.95, both: true,
     keys: [
       { t: 0, R: REST },
       { t: 0.45, R: P(0.17, -0.5, -0.5, 0.5, 0, 0.1), dip: -0.35 },
@@ -96,7 +96,7 @@ export const ACTIONS = {
     ]
   },
   load: {
-    hand: 'grip', clip: 'Gathering Objects', duration: 1.2, both: true,
+    hand: 'grip', clip: 'Gathering Objects', fpClip: 'mid-shelf.json', duration: 1.15, both: true,
     keys: [
       { t: 0, R: CARRY },
       { t: 0.35, R: P(0.15, -0.36, -0.6, 0.3, 0, 0.1), dip: -0.3 },
@@ -105,7 +105,7 @@ export const ACTIONS = {
     ]
   },
   unload: {
-    hand: 'grip', clip: 'Gathering Objects', duration: 1.1, both: true,
+    hand: 'grip', clip: 'Gathering Objects', fpClip: 'low-lift-shelf.json', duration: 1.1, both: true,
     keys: [
       { t: 0, R: REST },
       { t: 0.4, R: P(0.13, -0.33, -0.66, 0.4, 0, 0.3), dip: -0.3 },
@@ -122,7 +122,7 @@ export const ACTIONS = {
     ]
   },
   fold: {
-    hand: 'cupped', clip: 'Folding Clothes', loop: 1.3, both: true,
+    hand: 'cupped', clip: 'Folding Clothes', fpClip: 'iron-clothes.json', loop: 1.5, both: true,
     keys: [
       { t: 0, R: P(0.2, -0.4, -0.46, 0.7, 0, 0.2), dip: -0.08 },
       { t: 0.3, R: P(0.06, -0.33, -0.43, 0.7, 0, 0.6), dip: -0.08 },
@@ -132,7 +132,7 @@ export const ACTIONS = {
     ]
   },
   restock: {
-    hand: 'hold', clip: 'Picking Up Object', loop: 1.5, both: true,
+    hand: 'hold', clip: 'Picking Up Object', fpClip: 'market-sort.json', loop: 1.6, both: true,
     keys: [
       { t: 0, R: P(0.15, -0.46, -0.44, 0.5, 0, 0.1), dip: -0.15 },
       { t: 0.5, R: P(0.15, -0.06, -0.56, -0.2, 0, 0.1) },
@@ -141,7 +141,7 @@ export const ACTIONS = {
     ]
   },
   typing: {
-    hand: 'typing', clip: 'Typing', loop: 0.5,
+    hand: 'typing', clip: 'Typing', fpClip: 'typing-loop.json', loop: 0.85,
     keys: [
       { t: 0, R: P(0.13, -0.4, -0.42, 1.2), L: P(-0.13, -0.38, -0.42, 1.2) },
       { t: 0.5, R: P(0.12, -0.37, -0.43, 1.2), L: P(-0.14, -0.41, -0.42, 1.2) },
@@ -178,7 +178,7 @@ export const ACTIONS = {
     ]
   },
   liftBox: {
-    hand: 'carryBox', clip: 'Picking Up', duration: 1.0, both: true,
+    hand: 'carryBox', clip: 'Picking Up', fpClip: 'heavy-lift.json', duration: 1.05, both: true,
     keys: [
       { t: 0, R: REST },
       { t: 0.45, R: P(0.21, -0.5, -0.55, 0.3, 0, 1.25), dip: -0.4 },
@@ -186,7 +186,7 @@ export const ACTIONS = {
     ]
   },
   setBoxDown: {
-    hand: 'carryBox', clip: 'Gathering Objects', duration: 1.0, both: true,
+    hand: 'carryBox', clip: 'Gathering Objects', fpClip: 'low-shelf.json', duration: 1.05, both: true,
     keys: [
       { t: 0, R: BOX_CARRY },
       { t: 0.5, R: P(0.21, -0.5, -0.55, 0.3, 0, 1.25), dip: -0.4 },
@@ -196,7 +196,7 @@ export const ACTIONS = {
   },
   unpack: {
     // Lift things out of a box on the floor and set them aside.
-    hand: 'hold', clip: 'Picking Up Object', loop: 1.4, both: true,
+    hand: 'hold', clip: 'Picking Up Object', fpClip: 'chores-squat.json', loop: 1.5, both: true,
     keys: [
       { t: 0, R: P(0.12, -0.45, -0.5, 0.5, 0, 0.2), dip: -0.3 },
       { t: 0.35, R: P(0.16, -0.25, -0.5, 0.1, 0, 0.1), L: P(-0.12, -0.45, -0.5, 0.5, 0, -0.2), dip: -0.2 },
@@ -205,7 +205,7 @@ export const ACTIONS = {
     ]
   },
   eat: {
-    hand: 'hold', clip: 'Drinking', duration: 1.1,
+    hand: 'hold', clip: 'Drinking', fpClip: 'eat-standing.json', duration: 1.25,
     prop: { name: 'snack', from: 0.12, to: 0.86 },
     keys: [
       { t: 0, R: REST },
@@ -216,7 +216,7 @@ export const ACTIONS = {
     ]
   },
   drink: {
-    hand: 'hold', clip: 'Drinking', duration: 1.15,
+    hand: 'hold', clip: 'Drinking', fpClip: 'drink-standing.json', duration: 1.3,
     prop: { name: 'cup', from: 0.1, to: 0.88 },
     keys: [
       { t: 0, R: REST },
@@ -227,14 +227,17 @@ export const ACTIONS = {
     ]
   },
   unlockDoor: {
-    hand: 'hold', clip: 'Opening Door Inwards', duration: 0.95,
-    prop: { name: 'keys', from: 0.08, to: 0.88 },
+    // Pinch brass key between thumb & index, align with cylinder, insert, twist wrist with lock click, withdraw cleanly.
+    hand: 'pinch', clip: 'Opening Door Inwards', duration: 1.05,
+    prop: { name: 'keys', from: 0.08, to: 0.90 },
     keys: [
       { t: 0, R: REST },
-      { t: 0.25, R: P(0.12, -0.22, -0.44, 0.15, 0, 0) },
-      { t: 0.42, R: P(0.11, -0.22, -0.54, 0.15, 0, 0.05) },
-      { t: 0.58, R: P(0.11, -0.22, -0.54, 0.15, 0, -0.85) },
-      { t: 0.74, R: P(0.11, -0.22, -0.54, 0.15, 0, -0.1) },
+      { t: 0.22, R: P(0.11, -0.23, -0.43, 0.12, 0.04, 0.08) },
+      { t: 0.38, R: P(0.10, -0.22, -0.55, 0.14, 0.02, 0.06) },
+      { t: 0.56, R: P(0.10, -0.22, -0.56, 0.15, -0.02, -1.05) },
+      { t: 0.66, R: P(0.10, -0.22, -0.56, 0.15, -0.02, -0.95) },
+      { t: 0.78, R: P(0.10, -0.22, -0.54, 0.14, 0.02, -0.06) },
+      { t: 0.88, R: P(0.13, -0.25, -0.42, 0.10, 0, 0) },
       { t: 1, R: REST }
     ]
   },
@@ -312,7 +315,7 @@ export const ACTIONS = {
     ]
   },
   toggleLight: {
-    hand: 'point', clip: 'Toggle Light Switch', duration: 0.55,
+    hand: 'point', clip: 'Toggle Light Switch', fpClip: 'light-switch.json', duration: 0.7,
     keys: [
       { t: 0, R: REST },
       { t: 0.45, R: P(0.09, -0.14, -0.52, 0.2, 0, 0) },
@@ -321,7 +324,8 @@ export const ACTIONS = {
     ]
   },
   grabRemote: {
-    hand: 'hold', clip: 'Grab TV Remote', duration: 0.75,
+    hand: 'hold', clip: 'Grab TV Remote', fpClip: 'tv-remote.json', duration: 0.9,
+    prop: { name: 'remote', from: 0.14, to: 0.88 },
     keys: [
       { t: 0, R: REST },
       { t: 0.45, R: P(0.1, -0.22, -0.56, 0.12, 0, -0.2) },
@@ -330,7 +334,7 @@ export const ACTIONS = {
     ]
   },
   openFridge: {
-    hand: 'grip', clip: 'Open Refrigerator', duration: 0.85,
+    hand: 'grip', clip: 'Open Refrigerator', fpClip: 'fridge.json', duration: 1.0,
     keys: [
       { t: 0, R: REST },
       { t: 0.35, R: P(0.15, -0.22, -0.52, 0.1, 0, -0.4) },
@@ -339,7 +343,7 @@ export const ACTIONS = {
     ]
   },
   openDrawer: {
-    hand: 'grip', clip: 'Open Drawer', duration: 0.8,
+    hand: 'grip', clip: 'Open Drawer', fpClip: 'drawer.json', duration: 0.95,
     keys: [
       { t: 0, R: REST },
       { t: 0.35, R: P(0.14, -0.32, -0.54, 0.25, 0, 0) },
@@ -348,7 +352,7 @@ export const ACTIONS = {
     ]
   },
   eatSeated: {
-    hand: 'hold', clip: 'Eat At Table', duration: 1.25,
+    hand: 'hold', clip: 'Eat At Table', fpClip: 'eat-standing.json', duration: 1.25,
     prop: { name: 'snack', from: 0.12, to: 0.86 },
     keys: [
       { t: 0, R: REST },
@@ -359,7 +363,7 @@ export const ACTIONS = {
     ]
   },
   drinkSeated: {
-    hand: 'hold', clip: 'Drink On Sofa', duration: 1.25,
+    hand: 'hold', clip: 'Drink On Sofa', fpClip: 'drink-standing.json', duration: 1.3,
     prop: { name: 'cup', from: 0.1, to: 0.88 },
     keys: [
       { t: 0, R: REST },
@@ -370,7 +374,7 @@ export const ACTIONS = {
     ]
   },
   drinkDesk: {
-    hand: 'hold', clip: 'Drink At Desk', duration: 1.25,
+    hand: 'hold', clip: 'Drink At Desk', fpClip: 'drink-standing.json', duration: 1.3,
     prop: { name: 'cup', from: 0.1, to: 0.88 },
     keys: [
       { t: 0, R: REST },
@@ -381,7 +385,7 @@ export const ACTIONS = {
     ]
   },
   chores: {
-    hand: 'hold', clip: 'Living Room Chores', duration: 1.2, both: true,
+    hand: 'hold', clip: 'Living Room Chores', fpClip: 'chores-squat.json', duration: 1.25, both: true,
     keys: [
       { t: 0, R: REST },
       { t: 0.4, R: P(0.14, -0.48, -0.5, 0.45, 0, 0.15), dip: -0.32 },
@@ -702,6 +706,97 @@ function buildSpatula() {
   return g;
 }
 
+function buildRemote() {
+  const g = new THREE.Group();
+  g.name = 'fp-remote';
+  const body = new THREE.Mesh(
+    new THREE.BoxGeometry(0.042, 0.015, 0.145),
+    new THREE.MeshStandardMaterial({ color: 0x22262e, roughness: 0.45, metalness: 0.15, fog: false })
+  );
+  const powerBtn = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.005, 0.005, 0.004, 10),
+    new THREE.MeshStandardMaterial({ color: 0xd93829, roughness: 0.4, fog: false })
+  );
+  powerBtn.position.set(-0.011, 0.0085, -0.052);
+  const dpad = new THREE.Mesh(
+    new THREE.TorusGeometry(0.011, 0.0026, 6, 14),
+    new THREE.MeshStandardMaterial({ color: 0x454c58, roughness: 0.5, fog: false })
+  );
+  dpad.rotation.x = Math.PI / 2;
+  dpad.position.set(0, 0.0085, -0.018);
+  const okBtn = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.0045, 0.0045, 0.004, 10),
+    new THREE.MeshStandardMaterial({ color: 0x626b78, roughness: 0.45, fog: false })
+  );
+  okBtn.position.set(0, 0.0085, -0.018);
+  const irTip = new THREE.Mesh(
+    new THREE.SphereGeometry(0.004, 8, 6),
+    new THREE.MeshStandardMaterial({ color: 0x5c1919, roughness: 0.2, fog: false })
+  );
+  irTip.position.set(0, 0, -0.073);
+  g.add(body, powerBtn, dpad, okBtn, irTip);
+  g.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.frustumCulled = false; } });
+  return g;
+}
+
+const FP_TRACK_BASE = './assets/characters/fp-actions/';
+const fpTrackCache = new Map();
+
+function loadFpTrack(file) {
+  if (!file || typeof fetch !== 'function' || typeof window === 'undefined') return null;
+  const cached = fpTrackCache.get(file);
+  if (cached !== undefined) return cached && typeof cached.then === 'function' ? null : cached;
+  const p = fetch(FP_TRACK_BASE + file)
+    .then((r) => (r.ok ? r.json() : null))
+    .then((data) => { fpTrackCache.set(file, data); return data; })
+    .catch(() => { fpTrackCache.set(file, null); return null; });
+  fpTrackCache.set(file, p);
+  return null;
+}
+
+export function sampleFpTrack(track, t, def) {
+  if (!track || !track.frames || !Array.isArray(track.R)) return null;
+  const n = track.frames;
+  const u = Math.max(0, Math.min(1, t)) * (n - 1);
+  const i0 = Math.min(n - 1, Math.floor(u));
+  const i1 = Math.min(n - 1, i0 + 1);
+  const f = u - i0;
+  const lerpArr = (arr, stride) => {
+    const out = new Array(stride);
+    const o0 = i0 * stride;
+    const o1 = i1 * stride;
+    for (let k = 0; k < stride; k++) out[k] = arr[o0 + k] + (arr[o1 + k] - arr[o0 + k]) * f;
+    return out;
+  };
+  const r6 = lerpArr(track.R, 6);
+  const l6 = track.L ? lerpArr(track.L, 6) : null;
+  let R = { p: r6.slice(0, 3), r: r6.slice(3, 6) };
+  let L = (track.both || def.both) && l6 ? { p: l6.slice(0, 3), r: l6.slice(3, 6) } : REST_L;
+  const dip = Array.isArray(track.dip) ? track.dip[i0] + (track.dip[i1] - track.dip[i0]) * f : 0;
+
+  // Smoothly rise from REST and return to REST on non-looping one-off clips.
+  if (!def.loop) {
+    const edgeIn = smooth(Math.min(1, t / 0.14));
+    const edgeOut = smooth(Math.min(1, (1 - t) / 0.16));
+    const env = Math.min(edgeIn, edgeOut);
+    R = lerpPose(REST, R, env);
+    if (track.both || def.both) L = lerpPose(REST_L, L, env);
+  }
+
+  const toFingers = (arr) => {
+    if (!arr) return null;
+    const c = lerpArr(arr, 5);
+    return { index: c[0], middle: c[1], ring: c[2], pinky: c[3], thumb: c[4], spread: 0.05 };
+  };
+  return {
+    R,
+    L,
+    dip,
+    fR: toFingers(track.fR),
+    fL: (track.both || def.both) ? toFingers(track.fL) : null
+  };
+}
+
 export function createPlayerActions({ camera, appearance = null } = {}) {
   let fabricBump = null;
   if (typeof document !== 'undefined') {
@@ -762,8 +857,12 @@ export function createPlayerActions({ camera, appearance = null } = {}) {
   const spatula = buildSpatula();
   spatula.position.set(0, 0.015, -0.04);
   spatula.visible = false;
-  const handProps = { keys, snack, cup, spatula };
-  armR.add(keys, snack, cup, spatula);
+  const remote = buildRemote();
+  remote.position.set(0, 0.014, -0.032);
+  remote.rotation.set(-0.08, 0, 0);
+  remote.visible = false;
+  const handProps = { keys, snack, cup, spatula, remote };
+  armR.add(keys, snack, cup, spatula, remote);
   rig.add(armR, armL, armR.userData.sleeve, armL.userData.sleeve, basket, box);
   // Poses are authored for a ~60° view; lift them so hands sit in the lower third of the screen.
   rig.position.set(0, 0.09, 0);
@@ -874,10 +973,18 @@ export function createPlayerActions({ camera, appearance = null } = {}) {
     }));
   }
 
+  // Preload the most common everyday ActorCore FP hand tracks in the browser so first use is instant.
+  if (typeof window !== 'undefined' && typeof fetch === 'function') {
+    for (const f of ['door-pull.json', 'door-push.json', 'light-switch.json', 'tv-remote.json', 'heavy-lift.json', 'low-shelf.json', 'low-lift-shelf.json']) {
+      loadFpTrack(f);
+    }
+  }
+
   /** Play a named action. Looping actions run until stop() (or `duration` seconds if given). */
   function play(name, opts = {}) {
     const def = ACTIONS[name];
     if (!def) return false;
+    if (def.fpClip) loadFpTrack(def.fpClip);
     current = {
       name, def,
       elapsed: 0,
@@ -918,8 +1025,12 @@ export function createPlayerActions({ camera, appearance = null } = {}) {
     let fingersR = handBase;
     let fingersL = handBase;
     const hold = carry === 'box' ? BOX_CARRY : CARRY;
-    let R = carry ? hold : REST;
-    let L = carry ? mirror(hold) : REST_L;
+    const swayX = carry ? Math.sin(handClock * 1.9) * 0.008 : 0;
+    const swayY = carry ? Math.sin(handClock * 3.8) * 0.006 : 0;
+    const holdSway = carry ? { p: [hold.p[0] + swayX, hold.p[1] + swayY, hold.p[2]], r: hold.r } : REST;
+    const holdSwayL = carry ? { p: [-hold.p[0] + swayX, hold.p[1] + swayY, hold.p[2]], r: mirror(hold).r } : REST_L;
+    let R = holdSway;
+    let L = holdSwayL;
     let propT = -1;
     let targetDip = 0;
     let active = !!carry;
@@ -936,12 +1047,26 @@ export function createPlayerActions({ camera, appearance = null } = {}) {
         t = Math.min(1, current.elapsed / current.duration);
       }
       if (current) {
-        const a = sample(def.keys, t, 'R', def.both);
-        const b = sample(def.keys, t, 'L', def.both);
-        R = a; L = b; targetDip = a.dip;
+        const track = def.fpClip ? loadFpTrack(def.fpClip) : null;
+        const sampled = track ? sampleFpTrack(track, t, def) : null;
+        if (sampled) {
+          R = sampled.R;
+          L = sampled.L;
+          targetDip = sampled.dip;
+          const baseFR = fingerPose('R', handBase, t, def);
+          const baseFL = fingerPose('L', handBase, t, def);
+          // Blend ActorCore finger curls with preset poses so held props stay gripped cleanly.
+          const blendW = def.prop ? 0.35 : 0.72;
+          fingersR = sampled.fR ? blendHandPose(baseFR, sampled.fR, blendW) : baseFR;
+          fingersL = sampled.fL ? blendHandPose(baseFL, sampled.fL, blendW) : baseFL;
+        } else {
+          const a = sample(def.keys, t, 'R', def.both);
+          const b = sample(def.keys, t, 'L', def.both);
+          R = a; L = b; targetDip = a.dip;
+          fingersR = fingerPose('R', handBase, t, def);
+          fingersL = fingerPose('L', handBase, t, def);
+        }
         propT = t;
-        fingersR = fingerPose('R', handBase, t, def);
-        fingersL = fingerPose('L', handBase, t, def);
         active = true;
         // A one-off ending on its own is not a cancel: the third-person clip may run longer.
         if (!current.loop && t >= 1) current = null;

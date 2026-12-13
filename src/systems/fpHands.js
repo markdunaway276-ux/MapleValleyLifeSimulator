@@ -38,6 +38,7 @@ export const HAND_POSES = Object.freeze({
   grip: { index: 0.74, middle: 0.8, ring: 0.82, pinky: 0.84, thumb: 0.62, spread: -0.1 },
   fist: { index: 0.98, middle: 1, ring: 1, pinky: 1, thumb: 0.8, spread: -0.2 },
   point: { index: 0.04, middle: 0.92, ring: 0.95, pinky: 0.95, thumb: 0.62, spread: 0 },
+  pinch: { index: 0.62, middle: 0.78, ring: 0.84, pinky: 0.88, thumb: 0.58, spread: -0.05 },
   carryBox: { index: 0.22, middle: 0.24, ring: 0.26, pinky: 0.28, thumb: 0.05, spread: 0.25 }
 });
 

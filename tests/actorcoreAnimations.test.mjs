@@ -8,10 +8,19 @@ register(new URL('./helpers/threeHook.mjs', import.meta.url));
 
 const THREE = await import('three');
 const { mixamoToClip, MIXAMO_TO_UBC } = await import('../src/world/mixamoRetarget.js');
-const { ACTIONS, actionForTarget } = await import('../src/systems/playerActions.js');
+const { ACTIONS, actionForTarget, sampleFpTrack } = await import('../src/systems/playerActions.js');
+const { HAND_POSES } = await import('../src/systems/fpHands.js');
 const { NPC_DEFS } = await import('../src/data/npcs.js');
 
 const ACTIONS_DIR = path.resolve(import.meta.dirname, '../assets/characters/actions');
+const FP_ACTIONS_DIR = path.resolve(import.meta.dirname, '../assets/characters/fp-actions');
+
+const FP_ACTORCORE_FILES = [
+  'door-pull.json', 'door-push.json', 'light-switch.json', 'tv-remote.json',
+  'fridge.json', 'drawer.json', 'eat-standing.json', 'drink-standing.json',
+  'heavy-lift.json', 'low-lift-shelf.json', 'mid-shelf.json', 'low-shelf.json',
+  'market-sort.json', 'iron-clothes.json', 'chores-squat.json', 'typing-loop.json'
+];
 
 const ACTORCORE_FILES = [
   'door-pull.json', 'door-push.json', 'light-switch.json', 'tv-remote.json',
@@ -70,6 +79,24 @@ test('all 24 baked ActorCore JSON clips exist, have valid unit quaternions, and 
     assert.ok(clip, `mixamoToClip returned null for ${file}`);
     assert.ok(clip.duration > 0, `${file} clip duration must be > 0`);
     assert.ok(clip.tracks.length >= expectedBones.length, `${file} missing retargeted tracks`);
+  }
+});
+
+test('all 16 baked ActorCore first-person hand tracks sample cleanly with finger curls and pinch/remote support', () => {
+  assert.ok(HAND_POSES.pinch, 'HAND_POSES.pinch must exist for key turning');
+  assert.equal(ACTIONS.unlockDoor.hand, 'pinch');
+  assert.equal(ACTIONS.grabRemote.prop?.name, 'remote');
+
+  for (const file of FP_ACTORCORE_FILES) {
+    const full = path.join(FP_ACTIONS_DIR, file);
+    assert.ok(fs.existsSync(full), `Missing baked FP clip ${file}`);
+    const track = JSON.parse(fs.readFileSync(full, 'utf8'));
+    assert.ok(track.frames >= 12, `${file} should have at least 12 frames`);
+    assert.equal(track.R.length, track.frames * 6, `${file} R stride mismatch`);
+    assert.equal(track.fR.length, track.frames * 5, `${file} fR stride mismatch`);
+    const s = sampleFpTrack(track, 0.5, { loop: false, both: track.both });
+    assert.ok(s && s.R.p.every(Number.isFinite) && s.R.r.every(Number.isFinite), `${file} sampled pose must be finite`);
+    assert.ok(s.fR && Number.isFinite(s.fR.index), `${file} sampled finger curls must be finite`);
   }
 });
 

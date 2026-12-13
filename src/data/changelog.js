@@ -8,6 +8,15 @@
 
 export const CHANGELOG = [
   {
+    version: '0.46',
+    date: '2026-12-13',
+    title: 'ActorCore First-Person Hand Mocap, 3D TV Remote & Key-Turn Polish',
+    notes: [
+      'Extracted 16 camera-space first-person hand & finger tracks (assets/characters/fp-actions/*.json) directly from your ActorCore FBX files so Maria’s first-person hands now play real mocap motion and per-frame finger curls for door pull/push, light switches, TV remote, fridge, drawers, eating/drinking, box lifting/setting, stocking, chores, laundry, and typing.',
+      'Added a 3D TV remote prop for TV interactions, upgraded door-unlocking with a thumb-and-index pinch grip and realistic lock-twist wrist motion, and added organic carry sway when holding moving boxes or laundry baskets.'
+    ]
+  },
+  {
     version: '0.45',
     date: '2026-12-13',
     title: 'New Default Main Character — Maria (Maple Valley)',

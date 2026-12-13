@@ -62,6 +62,8 @@ Twenty-four additional full-body action animations purchased/downloaded from **R
 | iron-clothes.json | `room_ironclothes_m.fbx` | folding/ironing laundry & Dottie's idle work loop (`fold`) |
 | fall-start.json, fall-loop.json, fall-end.json | `fall-reachingout-1s/2l/3e.fbx` | 3-stage fall/reach-out sequence (`fall`, ready for triggers) |
 
+Sixteen matching camera-space first-person hand & finger tracks (`assets/characters/fp-actions/*.json`, ~3–5 KB each) are also baked from the same ActorCore FBX files via `tools/bake_actorcore_fp.py` and replayed on `fp-hands.glb` in `src/systems/playerActions.js`.
+
 ## maria-maple-valley.glb (default playable Maria character)
 
 The user's new Maria (Maple Valley) character, made in Blender with MakeHuman / MPFB (53-bone game-engine armature, MakeHuman CC0 base mesh, skin, ponytail01, eyebrow006, eyelashes01, forest green eyes), wearing a custom Maple Lane blue logo shirt, black spandex pants, and Punkduck cycling shoes (cleats removed). Embedded textures converted to WebP (`EXT_texture_webp`, max 1024 px) and alpha modes normalized for fast real-time browser play.
