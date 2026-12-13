@@ -711,27 +711,27 @@ function buildRemote() {
   g.name = 'fp-remote';
   const body = new THREE.Mesh(
     new THREE.BoxGeometry(0.042, 0.015, 0.145),
-    new THREE.MeshStandardMaterial({ color: 0x22262e, roughness: 0.45, metalness: 0.15, fog: false })
+    new THREE.MeshLambertMaterial({ color: 0x22262e, fog: false })
   );
   const powerBtn = new THREE.Mesh(
     new THREE.CylinderGeometry(0.005, 0.005, 0.004, 10),
-    new THREE.MeshStandardMaterial({ color: 0xd93829, roughness: 0.4, fog: false })
+    new THREE.MeshLambertMaterial({ color: 0xd93829, fog: false })
   );
   powerBtn.position.set(-0.011, 0.0085, -0.052);
   const dpad = new THREE.Mesh(
     new THREE.TorusGeometry(0.011, 0.0026, 6, 14),
-    new THREE.MeshStandardMaterial({ color: 0x454c58, roughness: 0.5, fog: false })
+    new THREE.MeshLambertMaterial({ color: 0x454c58, fog: false })
   );
   dpad.rotation.x = Math.PI / 2;
   dpad.position.set(0, 0.0085, -0.018);
   const okBtn = new THREE.Mesh(
     new THREE.CylinderGeometry(0.0045, 0.0045, 0.004, 10),
-    new THREE.MeshStandardMaterial({ color: 0x626b78, roughness: 0.45, fog: false })
+    new THREE.MeshLambertMaterial({ color: 0x626b78, fog: false })
   );
   okBtn.position.set(0, 0.0085, -0.018);
   const irTip = new THREE.Mesh(
     new THREE.SphereGeometry(0.004, 8, 6),
-    new THREE.MeshStandardMaterial({ color: 0x5c1919, roughness: 0.2, fog: false })
+    new THREE.MeshLambertMaterial({ color: 0x5c1919, fog: false })
   );
   irTip.position.set(0, 0, -0.073);
   g.add(body, powerBtn, dpad, okBtn, irTip);

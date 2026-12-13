@@ -8,6 +8,15 @@
 
 export const CHANGELOG = [
   {
+    version: '0.46.1',
+    date: '2026-12-13',
+    title: 'Fix TV Toggle Freeze & Remote Animation',
+    notes: [
+      'Fixed a multi-second WebGL shader-recompile freeze when turning the living-room TV on or off (kept the TV point light visible at intensity 0 when off and kept the screen canvas texture bound so Three.js never recompiles scene shaders mid-frame).',
+      'Enabled the 3D TV remote animation when turning the TV both on and off, and switched the remote mesh to lightweight Lambert materials for instant display.'
+    ]
+  },
+  {
     version: '0.46',
     date: '2026-12-13',
     title: 'ActorCore First-Person Hand Mocap, 3D TV Remote & Key-Turn Polish',

@@ -110,7 +110,7 @@ export function createTv({ on = false, shadows = false } = {}) {
   }
   const screenMat = new THREE.MeshBasicMaterial({
     color: on ? 0xffffff : OFF_COLOR,
-    map: on && tex ? tex : null
+    map: tex || null
   });
   const screen = new THREE.Mesh(new THREE.BoxGeometry(SCREEN_W, SCREEN_H, 0.012), screenMat);
   screen.name = 'tv-screen';
@@ -137,23 +137,19 @@ export function createTv({ on = false, shadows = false } = {}) {
     if (surface) paintScreen(surface.ctx, surface.canvas, clock, lit);
     if (tex) {
       tex.needsUpdate = true;
-      screenMat.map = lit ? tex : null;
     }
     if (lit) {
       const flick = 0.88 + 0.12 * Math.sin(clock * 7.2);
-      const hue = (clock * 0.07) % 1;
       const col = new THREE.Color().setHSL(0.55 + 0.15 * Math.sin(clock * 0.9), 0.45, 0.55 * flick);
       screenMat.color.copy(col);
       if (glow) {
         glow.color.copy(col);
         glow.intensity = 0.55 * flick;
-        glow.visible = true;
       }
     } else {
       screenMat.color.setHex(OFF_COLOR);
       if (glow) {
         glow.intensity = 0;
-        glow.visible = false;
       }
     }
     void force;

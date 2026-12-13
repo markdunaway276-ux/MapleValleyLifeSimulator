@@ -62,7 +62,7 @@ export function setupInteract(g) {
       talk: (def) => (g.cutscene ? g.cutscene.talkWithIntro(def.id) : g.dialogue.open(def.id))
     });
     // A target can name its own animation by returning it (laundromat steps do).
-    const action = typeof result === 'string' && ACTIONS[result] ? result : ((result || ud.isDoor) ? planned : null);
+    const action = typeof result === 'string' && ACTIONS[result] ? result : ((result || ud.isDoor || ud.isTv) ? planned : null);
     // Something already started its own animation (a job, sitting down): leave it.
     const started = g.actions && g.actions.current && g.actions.current !== actionBefore;
     if (action && g.actions && !started) g.actions.play(action);
