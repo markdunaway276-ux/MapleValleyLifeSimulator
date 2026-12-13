@@ -605,17 +605,17 @@ export function createScene(quality) {
   const doors = [door, ...streetHouses.map((h) => h.userData.door).filter(Boolean)];
   scene.userData.door = door;
   scene.userData.doors = doors;
-  // Shared light pool (lightPool.js): keeps a fixed budget (4 point + 3 spot on
-  // desktop, 1+1 on mobile) that tracks the nearest active fixtures around the
-  // player instead of shading 35+ building/street lights on every pixel.
+  // Shared light pool (lightPool.js): keeps a fixed budget (6 point + 5 spot on
+  // desktop, 1+1 on mobile) with smooth distance fade instead of shading 35+
+  // building/street lights on every pixel.
   const USE_LIGHT_POOL = true;
   scene.userData.lightPool = USE_LIGHT_POOL ? createLightPool({
     scene,
     quality,
     PointLight: THREE.PointLight,
     SpotLight: THREE.SpotLight,
-    pointCount: quality.shadows ? 4 : 1,
-    spotCount: quality.shadows ? 3 : 1
+    pointCount: quality.shadows ? 6 : 1,
+    spotCount: quality.shadows ? 5 : 1
   }) : null;
   scene.userData.streetlights = buildStreetlights(scene, quality);
   scene.userData.street = STREET;

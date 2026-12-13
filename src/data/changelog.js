@@ -8,6 +8,14 @@
 
 export const CHANGELOG = [
   {
+    version: '0.49.1',
+    date: '2026-12-13',
+    title: 'Smooth Light Fade-In (No Pop-On While Walking)',
+    notes: [
+      'Added smooth distance fade-in/out (18 m–34 m) in lightPool.js and expanded the desktop light pool from 4+3 to 6 PointLights + 5 SpotLights so streetlamps and room lights glow in smoothly instead of snapping on as you walk up to them.'
+    ]
+  },
+  {
     version: '0.49',
     date: '2026-12-13',
     title: 'Smooth First-Person Hands & 3-Room Move-In Box Drop-Offs',

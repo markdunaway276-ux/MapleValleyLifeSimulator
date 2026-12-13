@@ -105,6 +105,16 @@ export function createLightPool({
     return fixture;
   }
 
+  const FADE_START = 18;
+  const FADE_END = 34;
+  function distanceFade(f, fx, fz) {
+    const d = Math.hypot(f.x - fx, f.z - fz);
+    if (d <= FADE_START) return 1;
+    if (d >= FADE_END) return 0;
+    const u = (FADE_END - d) / (FADE_END - FADE_START);
+    return u * u * (3 - 2 * u);
+  }
+
   function update(focus) {
     const fx = focus ? (focus.x || 0) : 0;
     const fy = focus ? (focus.y || 0) : 0;
@@ -116,11 +126,12 @@ export function createLightPool({
         const light = pointPool[i];
         if (i < found) {
           const f = topPoints[i];
+          const fade = distanceFade(f, fx, fz);
           if (light.userData._color !== f.color) {
             light.color.setHex(f.color);
             light.userData._color = f.color;
           }
-          light.intensity = f.intensity;
+          light.intensity = f.intensity * fade;
           light.distance = f.distance;
           light.decay = f.decay;
           light.position.set(f.x, f.y, f.z);
@@ -136,11 +147,12 @@ export function createLightPool({
         const light = spotPool[i];
         if (i < found) {
           const f = topSpots[i];
+          const fade = distanceFade(f, fx, fz);
           if (light.userData._color !== f.color) {
             light.color.setHex(f.color);
             light.userData._color = f.color;
           }
-          light.intensity = f.intensity;
+          light.intensity = f.intensity * fade;
           light.distance = f.distance;
           light.angle = f.angle;
           light.penumbra = f.penumbra;
