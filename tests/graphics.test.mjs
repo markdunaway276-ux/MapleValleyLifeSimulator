@@ -177,7 +177,7 @@ test('living world bundle and live Look Presets work cleanly across time, rain, 
   lw.update(0.05, { minutes: 21 * 60, rain: 0.85, driving: false, tvOn: true });
   assert.equal(lw.group.getObjectByName('rain-puddles').visible, true);
   assert.equal(lw.group.getObjectByName('sky-birds').visible, false);
-  assert.ok(lw.group.getObjectByName('tv-wall-glow').intensity > 2);
+  assert.ok(lw.group.getObjectByName('tv-wall-glow').intensity > 0.5);
 
   // Driving with either a Three.js Object3D or car API wrapper never throws and activates exhaust.
   const carMesh = new THREE.Group();

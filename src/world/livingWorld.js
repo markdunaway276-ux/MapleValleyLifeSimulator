@@ -245,7 +245,7 @@ export function buildLivingWorld(scene, quality = {}) {
 
   const dummy = new THREE.Object3D();
   const exhaustWorld = new THREE.Vector3();
-  const tvPalette = [0x6e9eff, 0xd4c47a, 0x7ac6a8, 0xd48e7a];
+  const tvPalette = [0x7aa8ff, 0x94bfe8, 0x72b6c8, 0xa8c4e8];
   const tvColA = new THREE.Color();
   const tvColB = new THREE.Color();
   let clock = 0;
@@ -372,13 +372,13 @@ export function buildLivingWorld(scene, quality = {}) {
       }
 
       if (tvOn) {
-        const nightBoost = 0.55 + 0.85 * THREE.MathUtils.smoothstep(minutes, 18 * 60, 20 * 60);
-        const flicker = 0.82 + 0.18 * Math.sin(clock * 7.5) + 0.08 * Math.sin(clock * 19.3);
-        const ci = Math.floor(clock * 0.7) % tvPalette.length;
+        const nightBoost = 0.45 + 0.55 * THREE.MathUtils.smoothstep(minutes, 18 * 60, 20 * 60);
+        const subtle = 0.92 + 0.08 * Math.sin(clock * 1.8);
+        const ci = Math.floor(clock * 0.25) % tvPalette.length;
         const ni = (ci + 1) % tvPalette.length;
-        const f = (clock * 0.7) % 1;
+        const f = (clock * 0.25) % 1;
         tvGlow.color.copy(tvColA.setHex(tvPalette[ci])).lerp(tvColB.setHex(tvPalette[ni]), f);
-        tvGlow.intensity = 6.5 * nightBoost * flicker;
+        tvGlow.intensity = 1.35 * nightBoost * subtle;
       } else {
         tvGlow.intensity = 0;
       }

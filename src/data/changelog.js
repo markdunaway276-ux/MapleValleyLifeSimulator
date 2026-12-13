@@ -8,6 +8,15 @@
 
 export const CHANGELOG = [
   {
+    version: '0.47',
+    date: '2026-12-13',
+    title: 'Real Animated 3-Channel Maple Valley TV Broadcasts',
+    notes: [
+      'Upgraded the living-room TV from a 48×32 color-bar rectangle to a crisp 256×144 animated 3-channel broadcast that rotates through MVN 4 (Maple Valley News with anchor & scrolling local ticker), CH 07 (Maple Wildlife sunset lake with clouds & birds), and CH 12 (Maple Kitchen cooking show with steaming skillet).',
+      'Replaced the bright warm flickering wall light next to the TV with a subtle, realistic screen bounce glow.'
+    ]
+  },
+  {
     version: '0.46.1',
     date: '2026-12-13',
     title: 'Fix TV Toggle Freeze & Remote Animation',
