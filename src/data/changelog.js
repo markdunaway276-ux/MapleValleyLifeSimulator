@@ -8,6 +8,15 @@
 
 export const CHANGELOG = [
   {
+    version: '0.50.1',
+    date: '2026-12-14',
+    title: 'Move-In Box 2 Drop Spot & Chair Trigger Fix',
+    notes: [
+      'Relocated the second Day 1 moving box drop spot by the office desk onto open floor well clear of the desk chair collider, lowered the drop-target aim height, and increased box drop reach to 2.5 m.',
+      'Disabled chair and sofa sit prompts while carrying a moving box in both hands so nearby seats can never block setting a box down.'
+    ]
+  },
+  {
     version: '0.50',
     date: '2026-12-14',
     title: 'New Default Main Character — Mark',

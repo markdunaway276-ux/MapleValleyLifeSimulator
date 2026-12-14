@@ -179,7 +179,18 @@ export function registerSitInteractables(scene) {
       continue;
     }
     // Seats need you close: about an arm's length, not the 3 m door reach.
-    list.push({ id, kind: 'sit', object: obj, range: SIT_RANGE });
+    // Don't offer to sit while carrying a moving box (or other item) in both hands.
+    list.push({
+      id,
+      kind: 'sit',
+      object: obj,
+      range: SIT_RANGE,
+      enabled: () => {
+        const sit = obj.userData && obj.userData.sit;
+        if (sit && typeof sit.isSeated === 'function' && sit.isSeated()) return true;
+        return !(scene.userData && typeof scene.userData.isCarrying === 'function' && scene.userData.isCarrying());
+      }
+    });
     if (scene.userData.sit) obj.userData.sit = scene.userData.sit;
     added.push(obj);
   }

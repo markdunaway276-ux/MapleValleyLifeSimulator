@@ -84,3 +84,43 @@ test('INTERACT_RANGE is owned by systems/interactables.js with no inverted ui/ i
     assert.equal(src.includes('../ui/interactPrompt.js'), false, `${rel} should not import from ui/interactPrompt.js`);
   }
 });
+
+test('Day 1 moving box spots stay clear of all interior colliders and seats', async () => {
+  const { DAY_ONE_BOX_SPOTS } = await import('../src/game/dayOne.js');
+  const { buildMainHouseInterior } = await import('../src/world/interior.js');
+  const { SEAT_DEFS } = await import('../src/systems/sit.js');
+  const built = buildMainHouseInterior({ outer: { minX: -6, maxX: 6, minZ: -18, maxZ: -5 }, doorX: 0, doorZ: -6 });
+  const BOX_HALF = 0.28;
+  assert.equal(DAY_ONE_BOX_SPOTS.length, 3);
+  for (const spot of DAY_ONE_BOX_SPOTS) {
+    for (const c of built.colliders) {
+      const overlaps =
+        spot.x + BOX_HALF > c.minX && spot.x - BOX_HALF < c.maxX &&
+        spot.z + BOX_HALF > c.minZ && spot.z - BOX_HALF < c.maxZ;
+      assert.equal(overlaps, false, `Box spot "${spot.label}" (${spot.x}, ${spot.z}) overlaps collider ${c.id}`);
+    }
+    for (const seat of SEAT_DEFS) {
+      const dist = Math.hypot(spot.x - seat.center.x, spot.z - seat.center.z);
+      assert.ok(dist >= 1.2, `Box spot "${spot.label}" is too close (${dist.toFixed(2)} m) to seat ${seat.id}`);
+    }
+  }
+});
+
+test('registerSitInteractables disables chair triggers while carrying a box', async () => {
+  const THREE = await import('three');
+  const { createSeats, registerSitInteractables } = await import('../src/systems/sit.js');
+  const scene = new THREE.Scene();
+  scene.userData.seats = createSeats();
+  let carrying = false;
+  scene.userData.isCarrying = () => carrying;
+  registerSitInteractables(scene);
+  const chair2Entry = scene.userData.interactables.find((e) => e.id === 'chair2');
+  assert.ok(chair2Entry, 'chair2 interactable should be registered');
+  assert.equal(chair2Entry.enabled(), true);
+  carrying = true;
+  assert.equal(chair2Entry.enabled(), false);
+  // While carrying, standing right beside chair2 should not target chair2.
+  const hit = nearestActionTarget(scene, { x: 0.4, y: 1.6, z: -9.25 }, INTERACT_RANGE);
+  assert.equal(hit, null);
+});
+

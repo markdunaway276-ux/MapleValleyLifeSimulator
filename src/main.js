@@ -203,6 +203,7 @@ appearance.onChange((state) => {
 const npcs = createNpcs({ scene, shadows: quality.shadows });
 // First-person hands for door / sit / laundry / work animations (see playerActions.js).
 const actions = createPlayerActions({ camera, appearance });
+scene.userData.isCarrying = () => Boolean(actions.carrying);
 Object.assign(g, { money, inbox, appearance, playerBody, npcs, actions });
 window.addEventListener('maple-sat', () => actions.play('sit'));
 window.addEventListener('maple-stood', () => actions.play('stand'));

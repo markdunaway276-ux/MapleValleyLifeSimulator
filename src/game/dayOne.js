@@ -25,6 +25,12 @@ const BOXES = 3;
 const UNPACK_SECONDS = 2.4;
 /** Box pile in the living room: along the front wall, west of the door, clear of the sofa & coffee table. */
 const PILE = { x: -2.45, z: -6.50 };
+/** Three distinct room drop spots for the Day 1 moving boxes (all clear of furniture colliders & seats). */
+export const DAY_ONE_BOX_SPOTS = [
+  { x: PILE.x, z: PILE.z, rotY: 0.05, label: 'living room', prompt: 'in the living room' },
+  { x: 0.95, z: -10.75, rotY: -0.18, label: 'office desk', prompt: 'by the office desk' },
+  { x: 3.35, z: -14.80, rotY: 0.14, label: 'kitchen', prompt: 'in the kitchen' }
+];
 const RITA_TEXT = 'Hope the unpacking went OK! Sam and June down the street are friendly, and Vince at the Market ' +
   'has everything for a first dinner. Dottie at the Laundromat is looking for help too. Welcome to Maple Lane! - Rita';
 const TENANT_NOTE = "If you're reading this, you got the place cheap. Don't trust how quiet Maple Lane looks — " +
@@ -189,11 +195,7 @@ export function createDayOne(g, saveData, beginPlay) {
   }
 
   // --- boxes: trunk, 3 distinct room locations inside the house --------------
-  const BOX_SPOTS = [
-    { x: PILE.x, z: PILE.z, rotY: 0.05, label: 'living room', prompt: 'in the living room' },
-    { x: DESK_CENTER.x - 0.85, z: DESK_CENTER.z, rotY: -0.18, label: 'office desk', prompt: 'by the office desk' },
-    { x: 3.35, z: -14.80, rotY: 0.14, label: 'kitchen', prompt: 'in the kitchen' }
-  ];
+  const BOX_SPOTS = DAY_ONE_BOX_SPOTS;
   const activeSpot = () => {
     const idx = stage === 'unload'
       ? Math.min(BOX_SPOTS.length - 1, unpacked + pile)
@@ -491,7 +493,7 @@ export function createDayOne(g, saveData, beginPlay) {
       pileGroup.add(box);
     }
     const cur = activeSpot();
-    if (pileSpot) pileSpot.position.set(cur.x, 1.2, cur.z);
+    if (pileSpot) pileSpot.position.set(cur.x, 0.65, cur.z);
     dropRing.position.set(cur.x, 0.035, cur.z);
     dropRing.visible = (stage === 'unload' && carrying() === 'box') || (stage === 'unpack' && pile > 0);
     syncKeepsakes();
@@ -599,7 +601,7 @@ export function createDayOne(g, saveData, beginPlay) {
   pileSpot = new THREE.Object3D();
   pileSpot.name = 'day-one-pile';
   const initSpot = activeSpot();
-  pileSpot.position.set(initSpot.x, 1.2, initSpot.z);
+  pileSpot.position.set(initSpot.x, 0.65, initSpot.z);
   scene.add(pileSpot);
   pileSpot.userData.getPrompt = () => {
     const spot = activeSpot();
@@ -648,7 +650,7 @@ export function createDayOne(g, saveData, beginPlay) {
     { id: 'day-one-trunk', kind: 'trunk', object: trunkSpot, range: 2.4,
       getPoint: () => trunkTarget(),
       enabled: () => stage === 'unload' && trunk > 0 && carrying() !== 'box' && !g.mode.driving() && behindCar() },
-    { id: 'day-one-pile', kind: 'boxes', object: pileSpot, range: 2.0,
+    { id: 'day-one-pile', kind: 'boxes', object: pileSpot, range: 2.5,
       enabled: () => (stage === 'unload' && carrying() === 'box') || (stage === 'unpack' && pile > 0) },
     { id: 'day-one-kyle-note', kind: 'note', object: noteSpot, range: 2.2,
       enabled: () => box3Props.visible }
