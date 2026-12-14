@@ -70,7 +70,7 @@ const LAZY_ACTION_FILES = {
   fallEnd: 'actions/fall-end.json'
 };
 /** The player's default character, made in Blender with MPFB (see CUSTOM_BODIES in characterModel.js). */
-const PLAYER_BODY = 'mariaMaple';
+const PLAYER_BODY = 'mark';
 
 /** Bones the Carrying pose owns when it is layered over the walk. */
 const CARRY_BONES = new Set(['spine_02', 'spine_03', 'clavicle_l', 'clavicle_r', 'upperarm_l', 'upperarm_r', 'lowerarm_l', 'lowerarm_r', 'hand_l', 'hand_r']);

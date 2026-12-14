@@ -8,6 +8,15 @@
 
 export const CHANGELOG = [
   {
+    version: '0.50',
+    date: '2026-12-14',
+    title: 'New Default Main Character — Mark',
+    notes: [
+      'Added your custom Mark character (mark-maple-valley.glb, WebP-optimized from 5.9 MB down to 4.7 MB with fast MeshStandardMaterial shaders) to the character roster and set him as the default main character for new games.',
+      'Preserved his authored shirt, jeans, and shoe textures on the default swatches while keeping Maria (Maple Valley), Maria (Cyber Pop), Foundation Casual, Classic Jacket, and every other character/outfit selectable in the Style app.'
+    ]
+  },
+  {
     version: '0.49.1',
     date: '2026-12-13',
     title: 'Smooth Light Fade-In (No Pop-On While Walking)',

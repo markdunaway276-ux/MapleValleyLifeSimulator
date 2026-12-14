@@ -9,6 +9,7 @@ import { getOptionColor } from '../data/appearance.js';
 
 /** Maps Style app `outfit` option IDs to CUSTOM_BODIES keys in characterModel.js. */
 export const OUTFIT_BODIES = Object.freeze({
+  mark: 'mark',
   mariaMaple: 'mariaMaple',
   casual: 'foundation',
   maria: 'maria',
@@ -21,7 +22,7 @@ export const OUTFIT_BODIES = Object.freeze({
 });
 
 export function outfitToBody(outfitId) {
-  return OUTFIT_BODIES[outfitId] || 'mariaMaple';
+  return OUTFIT_BODIES[outfitId] || 'mark';
 }
 
 /**
@@ -53,6 +54,20 @@ export function applyAppearanceToModel(root, look) {
     // Toggle Maria's Cyber Pop outer jacket on/off via the Style app!
     if (/jeack_cloa3|cloa3/.test(name)) {
       mesh.visible = !hideOuterJacket;
+      return;
+    }
+
+    // Preserve Mark's authored outfit textures (shirt, jeans, shoes) in true colors on default swatches.
+    if (/oskar_gear_lores_shirt/.test(name)) {
+      if (mat.color) mat.color.set(look.shirt === 'sky' ? 0xffffff : shirtHex);
+      return;
+    }
+    if (/oskar_gear_lores_jeans/.test(name)) {
+      if (mat.color) mat.color.set(look.pants === 'navy' ? 0xffffff : pantsHex);
+      return;
+    }
+    if (/oskar_gear_lores_shoes/.test(name)) {
+      if (mat.color) mat.color.set(look.shoes === 'charcoal' ? 0xffffff : shoesHex);
       return;
     }
 

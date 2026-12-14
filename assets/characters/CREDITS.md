@@ -64,7 +64,11 @@ Twenty-four additional full-body action animations purchased/downloaded from **R
 
 Sixteen matching camera-space first-person hand & finger tracks (`assets/characters/fp-actions/*.json`, ~3–5 KB each) are also baked from the same ActorCore FBX files via `tools/bake_actorcore_fp.py` and replayed on `fp-hands.glb` in `src/systems/playerActions.js`.
 
-## maria-maple-valley.glb (default playable Maria character)
+## mark-maple-valley.glb (default playable Mark character)
+
+The project owner's custom Mark character (`Maple-Male.glb`), made in Blender with MakeHuman / MPFB (UBC-compatible rigged skeleton, custom facial hair, crop hair, jeans, shirt, and shoes). Embedded textures converted to WebP (`EXT_texture_webp`, max 1024 px), heavy physical shader extensions stripped for fast `MeshStandardMaterial` rendering, and alpha modes normalized to `OPAQUE`.
+
+## maria-maple-valley.glb (playable Maria character)
 
 The user's new Maria (Maple Valley) character, made in Blender with MakeHuman / MPFB (53-bone game-engine armature, MakeHuman CC0 base mesh, skin, ponytail01, eyebrow006, eyelashes01, forest green eyes), wearing a custom Maple Lane blue logo shirt, black spandex pants, and Punkduck cycling shoes (cleats removed). Embedded textures converted to WebP (`EXT_texture_webp`, max 1024 px) and alpha modes normalized for fast real-time browser play.
 
